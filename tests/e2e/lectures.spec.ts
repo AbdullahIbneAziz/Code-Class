@@ -1,9 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { randomBytes } from "node:crypto";
-import { adminClient, cleanupTestUsers, makeTestUser, trackFolder, trackLectureTitle } from "../api/helpers";
-import { loginVia, expectPath } from "./helpers";
+import { adminClient, makeTestUser, trackFolder, trackLectureTitle } from "../api/helpers";
+import { loginVia, expectPath, cleanupAfterAll } from "./helpers";
 
-test.afterAll(cleanupTestUsers);
+cleanupAfterAll();
 
 async function idByTitle(title: string): Promise<string> {
   const { data, error } = await adminClient().from("lectures").select("id").eq("title", title).single();

@@ -5,19 +5,18 @@ import {
   adminSeedAssignment,
   adminSeedSolution,
   adminSeedSubmission,
-  cleanupTestUsers,
   makeTestUser,
   trackAssignmentTitle,
   trackFolder,
   type TestUser,
 } from "../api/helpers";
-import { expectPath, loginVia } from "./helpers";
+import { expectPath, loginVia, cleanupAfterAll } from "./helpers";
 
 const HOUR = 3_600_000;
 const ago = (h: number) => new Date(Date.now() - h * HOUR).toISOString();
 const ahead = (h: number) => new Date(Date.now() + h * HOUR).toISOString();
 
-test.afterAll(cleanupTestUsers);
+cleanupAfterAll();
 
 async function seed(partial: Parameters<typeof adminSeedAssignment>[0], who: TestUser): Promise<{ id: string; title: string }> {
   const title = `t_hw_${randomBytes(3).toString("hex")}`;

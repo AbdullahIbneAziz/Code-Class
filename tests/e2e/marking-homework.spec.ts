@@ -5,13 +5,12 @@ import {
   adminClient,
   adminSeedAssignment,
   adminSeedSubmission,
-  cleanupTestUsers,
   makeTestUser,
   trackAssignmentTitle,
   trackFolder,
   type TestUser,
 } from "../api/helpers";
-import { expectPath, loginVia } from "./helpers";
+import { expectPath, loginVia, cleanupAfterAll } from "./helpers";
 
 const HOUR = 3_600_000;
 let teacher: TestUser;
@@ -19,7 +18,7 @@ let teacher: TestUser;
 test.beforeAll(async () => {
   teacher = await makeTestUser("teacher");
 });
-test.afterAll(cleanupTestUsers);
+cleanupAfterAll();
 
 const hex = () => randomBytes(3).toString("hex");
 

@@ -4,13 +4,12 @@ import {
   adminAssign,
   adminClient,
   adminSeedAssignment,
-  cleanupTestUsers,
   makeTestUser,
   trackAssignmentTitle,
   trackFolder,
   type TestUser,
 } from "../api/helpers";
-import { expectPath, loginVia } from "./helpers";
+import { expectPath, loginVia, cleanupAfterAll } from "./helpers";
 
 // All dates are computed from today, with plain UTC arithmetic (GMT = UTC, BD = UTC+6), so the suite never
 // depends on a fixed year and does not use the app's own formatters to produce expected values.
@@ -43,7 +42,7 @@ test.beforeAll(async () => {
   studentA = await makeTestUser("student");
   studentB = await makeTestUser("student");
 });
-test.afterAll(cleanupTestUsers);
+cleanupAfterAll();
 
 const title = () => {
   const t = `t_hw_${randomBytes(3).toString("hex")}`;

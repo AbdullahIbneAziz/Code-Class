@@ -4,13 +4,12 @@ import {
   adminAssign,
   adminClient,
   adminSeedAssignment,
-  cleanupTestUsers,
   makeTestUser,
   trackAssignmentTitle,
   trackFolder,
   type TestUser,
 } from "../api/helpers";
-import { expectPath, loginVia } from "./helpers";
+import { expectPath, loginVia, cleanupAfterAll } from "./helpers";
 
 const HOUR = 3_600_000;
 let teacher: TestUser;
@@ -22,7 +21,7 @@ test.beforeAll(async () => {
   studentA = await makeTestUser("student");
   studentB = await makeTestUser("student");
 });
-test.afterAll(cleanupTestUsers);
+cleanupAfterAll();
 
 async function seed(
   partial: Parameters<typeof adminSeedAssignment>[0],

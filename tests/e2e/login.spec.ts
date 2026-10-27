@@ -5,6 +5,7 @@ import { expectPath, loginVia } from "./helpers";
 const GENERIC = "Username or password is incorrect";
 
 test.afterAll(async () => {
+  test.setTimeout(120_000);
   await cleanupTestUsers();
 });
 

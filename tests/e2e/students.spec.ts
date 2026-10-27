@@ -6,6 +6,7 @@ import { expectPath, loginVia } from "./helpers";
 let createdId: string | undefined;
 
 test.afterAll(async () => {
+  test.setTimeout(120_000);
   if (createdId) await adminClient().auth.admin.deleteUser(createdId);
   await cleanupTestUsers();
 });

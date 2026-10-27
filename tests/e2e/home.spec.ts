@@ -4,13 +4,12 @@ import {
   adminAssign,
   adminClient,
   adminSeedAssignment,
-  cleanupTestUsers,
   makeTestUser,
   trackAssignmentTitle,
   trackFolder,
   type TestUser,
 } from "../api/helpers";
-import { expectPath, loginVia } from "./helpers";
+import { expectPath, loginVia, cleanupAfterAll } from "./helpers";
 
 const HOUR = 3_600_000;
 let student: TestUser;
@@ -20,7 +19,7 @@ test.beforeAll(async () => {
   student = await makeTestUser("student");
   lonely = await makeTestUser("student");
 });
-test.afterAll(cleanupTestUsers);
+cleanupAfterAll();
 
 async function seed(partial: Parameters<typeof adminSeedAssignment>[0], who: TestUser, withFile?: string) {
   const title = `t_hw_${randomBytes(3).toString("hex")}`;

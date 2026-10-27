@@ -20,6 +20,7 @@ const NB_BYTES = 5 * 1024 * 1024 - 1024;
 const NB_FILE = "test-results/t_hw.ipynb";
 
 test.afterAll(async () => {
+  test.setTimeout(120_000);
   rmSync(FILE, { force: true });
   rmSync(NB_FILE, { force: true });
   await cleanupTestUsers();

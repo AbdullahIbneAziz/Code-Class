@@ -6,13 +6,12 @@ import {
   adminSeedAssignment,
   adminSeedSolution,
   adminSeedSubmission,
-  cleanupTestUsers,
   makeTestUser,
   trackAssignmentTitle,
   trackFolder,
   type TestUser,
 } from "../api/helpers";
-import { expectPath, loginVia } from "./helpers";
+import { expectPath, loginVia, cleanupAfterAll } from "./helpers";
 
 const HOUR = 3_600_000;
 const LABEL = "Choose your notebook (.ipynb or .py)";
@@ -21,7 +20,7 @@ let student: TestUser;
 test.beforeAll(async () => {
   student = await makeTestUser("student", { displayName: "t_student_marks" });
 });
-test.afterAll(cleanupTestUsers);
+cleanupAfterAll();
 
 async function seed(partial: Parameters<typeof adminSeedAssignment>[0] = {}): Promise<{ id: string; title: string }> {
   const title = `t_hw_${randomBytes(3).toString("hex")}`;

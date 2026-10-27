@@ -3,6 +3,7 @@ import { adminClient, cleanupTestUsers, makeTestUser } from "../api/helpers";
 import { expectPath, loginVia } from "./helpers";
 
 test.afterAll(async () => {
+  test.setTimeout(120_000);
   await cleanupTestUsers();
 });
 

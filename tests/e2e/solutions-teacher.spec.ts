@@ -4,13 +4,12 @@ import {
   adminAssign,
   adminClient,
   adminSeedAssignment,
-  cleanupTestUsers,
   makeTestUser,
   trackAssignmentTitle,
   trackFolder,
   type TestUser,
 } from "../api/helpers";
-import { expectPath, loginVia } from "./helpers";
+import { expectPath, loginVia, cleanupAfterAll } from "./helpers";
 
 let teacher: TestUser;
 let student: TestUser;
@@ -19,7 +18,7 @@ test.beforeAll(async () => {
   teacher = await makeTestUser("teacher");
   student = await makeTestUser("student");
 });
-test.afterAll(cleanupTestUsers);
+cleanupAfterAll();
 
 /** Registers cleanup first, then seeds a visible homework (future deadline) assigned to the test student. */
 async function seed(): Promise<string> {

@@ -212,19 +212,21 @@ export async function cleanupTestUsers(): Promise<void> {
       for (const bucket of ["questions", "solutions", "submissions"]) trackedFolders.push({ bucket, folder: a.id });
     }
   }
-  for (const { bucket, folder } of trackedFolders.splice(0)) {
-    try {
-      const paths = await listAllPaths(bucket, folder);
-      if (paths.length) {
-        const { error } = await admin.storage.from(bucket).remove(paths);
-        if (error) errors.push(`remove ${bucket}/${folder}: ${error.message}`);
-        const { error: rErr } = await admin.from("replaced_files").delete().eq("bucket", bucket).in("object_path", paths);
-        if (rErr) errors.push(`replaced_files: ${rErr.message}`);
+  await Promise.all(
+    trackedFolders.splice(0).map(async ({ bucket, folder }) => {
+      try {
+        const paths = await listAllPaths(bucket, folder);
+        if (paths.length) {
+          const { error } = await admin.storage.from(bucket).remove(paths);
+          if (error) errors.push(`remove ${bucket}/${folder}: ${error.message}`);
+          const { error: rErr } = await admin.from("replaced_files").delete().eq("bucket", bucket).in("object_path", paths);
+          if (rErr) errors.push(`replaced_files: ${rErr.message}`);
+        }
+      } catch (e) {
+        errors.push(String(e));
       }
-    } catch (e) {
-      errors.push(String(e));
-    }
-  }
+    }),
+  );
   if (createdLectureIds.length) {
     const { error } = await admin.from("lectures").delete().in("id", createdLectureIds);
     if (error) errors.push(`lectures: ${error.message}`);
@@ -235,10 +237,12 @@ export async function cleanupTestUsers(): Promise<void> {
     if (error) errors.push(`assignments: ${error.message}`);
     createdAssignmentIds.length = 0;
   }
-  for (const id of createdUserIds.splice(0)) {
-    const { error } = await admin.auth.admin.deleteUser(id);
-    if (error) errors.push(`deleteUser ${id}: ${error.message}`);
-  }
+  await Promise.all(
+    createdUserIds.splice(0).map(async (id) => {
+      const { error } = await admin.auth.admin.deleteUser(id);
+      if (error) errors.push(`deleteUser ${id}: ${error.message}`);
+    }),
+  );
   if (errors.length) throw new Error(`cleanup problems: ${errors.join("; ")}`);
 }
 
