@@ -54,7 +54,7 @@ export function mapStudentItem(r: ItemRow): StudentItem {
     mark: r.mark === null || r.mark === undefined ? null : Number(r.mark),
     feedback: r.feedback ?? null,
     markedAt: r.marked_at ?? null,
-    scorePct: r.score_pct === null || r.score_pct === undefined ? null : Number(r.score_pct),
+    scoreRatio: r.score_pct === null || r.score_pct === undefined ? null : Number(r.score_pct),
     solutionUnlockedForAll: r.solution_unlocked_for_all === true,
     studentIsActive: r.student_is_active !== false,
   };

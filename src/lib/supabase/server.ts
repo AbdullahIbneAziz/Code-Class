@@ -1,8 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 
 export async function createServerSupabase(): Promise<SupabaseClient> {
+  // Everything that gets a client is request-time work; stop prerendering here so no caller can read the clock before it (carried l).
+  await connection();
   const cookieStore = await cookies();
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

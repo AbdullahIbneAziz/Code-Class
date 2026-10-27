@@ -26,7 +26,7 @@ export type StudentItem = {
   mark: number | null;
   feedback: string | null;
   markedAt: string | null;
-  scorePct: number | null;
+  scoreRatio: number | null;
   solutionUnlockedForAll: boolean;
   studentIsActive: boolean;
 };

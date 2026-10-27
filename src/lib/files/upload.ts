@@ -7,6 +7,17 @@ export const TUS_THRESHOLD_BYTES = 6 * 1024 * 1024;
 const REFUSED = "The upload was refused. The file may be the wrong type or too big, or uploads may be closed.";
 const FAILED = "The upload failed. Check your internet connection and try again.";
 
+/** Storage errors carry the HTTP status as `status` or `statusCode` (number or numeric string). */
+export function uploadErrorStatus(error: unknown): number | undefined {
+  if (typeof error !== "object" || error === null) return undefined;
+  const e = error as { status?: unknown; statusCode?: unknown };
+  for (const v of [e.status, e.statusCode]) {
+    if (typeof v === "number" && Number.isFinite(v)) return v;
+    if (typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v))) return Number(v);
+  }
+  return undefined;
+}
+
 function failureMessage(status: number | undefined): string {
   return status !== undefined && status >= 400 && status < 500 ? REFUSED : FAILED;
 }
@@ -70,8 +81,7 @@ export async function uploadObject(
   if (file.size <= TUS_THRESHOLD_BYTES) {
     const { error } = await client.storage.from(bucket).upload(path, file, { upsert: false, contentType });
     if (error) {
-      const status = (error as { statusCode?: string | number }).statusCode;
-      return { ok: false, message: failureMessage(status === undefined ? undefined : Number(status)) };
+      return { ok: false, message: failureMessage(uploadErrorStatus(error)) };
     }
     onProgress?.(1);
     return { ok: true };

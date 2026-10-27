@@ -26,7 +26,7 @@ const base: StudentItem = {
   mark: null,
   feedback: null,
   markedAt: null,
-  scorePct: null,
+  scoreRatio: null,
   solutionUnlockedForAll: false,
   studentIsActive: true,
 };
