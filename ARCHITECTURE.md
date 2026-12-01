@@ -241,6 +241,7 @@ Otherwise they see *"Submit your homework to unlock the solution."*
 - **Excuse:** the item disappears from that student's pending list and doesn't count in their counts or averages. If they'd already submitted, the submission is kept but ignored in averages. Excusing can be undone.
 - If a student already has a **mark** and their deadline then changes, the mark stays. Only the late/on-time label is recalculated (§4.2).
 - Solution access always follows §4.4 using the **student's own** deadline.
+- **Phase 5A as built:** exceptions are set from each student's row with `set_exception` (§9.3), which saves the whole state at once (personal start/end or deadline, and excused); a blank time means the class time, and clearing removes the exception. A test's personal start can't be before its `visible_from`, and homework takes no start override. Uploads and solutions never open before `visible_from`, whatever the personal times (`can_upload_now` and `can_read_solution` check it).
 
 ### 4.7 Students who join later
 - ✅ **DECIDED:** A new student only gets homework and tests **created after they join**. Older work never counts as "missed" for them. You can still add them to an older item by hand.
@@ -592,7 +593,7 @@ Both views use **`security_invoker = true`**, so they follow the access rules of
 | `create_lecture(...)`, `update_lecture(...)`, `delete_lecture(id)` | lectures (delete moves its files to `replaced_files`) |
 
 Security rules for these functions:
-- Lock modes (§8.4, §9.4): `attach_file` and `replace_file` lock an **assignment** parent `FOR NO KEY UPDATE`, so a student's `finalize_submission` (KEY SHARE) is never blocked during a test. Lectures keep `FOR UPDATE`.
+- Lock modes (§8.4, §9.4): `set_exception` locks the assignment `FOR SHARE`, then the student's `assignment_students` row `FOR UPDATE`. `attach_file` and `replace_file` lock an **assignment** parent `FOR NO KEY UPDATE`, so a student's `finalize_submission` (KEY SHARE) is never blocked during a test. Lectures keep `FOR UPDATE`.
 - Functions that write data run with elevated rights, so each one **checks `auth.uid()` and the role itself** (`is_teacher()` / `is_active_student()`) and uses a fixed `search_path`. They are the **only** write path: the matching tables grant `SELECT` only to `authenticated`.
 - `EXECUTE` is **revoked from `public` and `anon`** on every function and granted only to `authenticated`. Teacher-only functions also check `is_teacher()` inside.
 

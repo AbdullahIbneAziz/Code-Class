@@ -1,8 +1,8 @@
 # CodeClass: Total Project Introduction
 
 > One document that explains the whole project: what it is, why it exists, what's built, what's next, how it works, and where everything lives.
-> **Last updated:** 1 December 2026 (Phase 4 built and reviewed)
-> **Current stage:** Phases 0–3 built, reviewed and live. Phase 4 (class tests) is built and reviewed, and is being deployed. Phase 5 is next.
+> **Last updated:** 1 December 2026 (Phase 5A built)
+> **Current stage:** Phases 0–4 built, reviewed and live (Phase 4 went live 1 Dec 2026). Phase 5A (per-student exceptions) is the current phase. Phase 5B and 5C are next.
 
 ---
 
@@ -53,7 +53,7 @@ CodeClass replaces the WhatsApp back-and-forth with **one website** where:
 
 ## 4. Features
 
-### ✅ Built (Phases 0–4)
+### ✅ Built (Phases 0–4, plus 5A)
 | Feature | Details |
 |---|---|
 | **Login** | Username + password, with the same error message whatever went wrong ("Username or password is incorrect") |
@@ -65,12 +65,14 @@ CodeClass replaces the WhatsApp back-and-forth with **one website** where:
 | **Homework** | Create and **schedule** homework for chosen students; question files; students upload `.ipynb`/`.py`; on time / **late** / **missed**; the "You have N pending homeworks" banner first on the home page; editing rules after publishing |
 | **Marking and progress (Phase 3)** | Marking queue and dashboard "Needs marking"; mark and comment with a "new version" check; Update mark; solutions with the unlock rules; student marks, feedback and Marked tab; progress tiles, `/progress` page and teacher "Students at a glance" |
 | **Class tests (Phase 4)** | Create and schedule a timed test; students see the title and window first, the questions only at the start (the test's instructions are hidden until then too, enforced in the database); a server-timed countdown with 10/5/1-minute warnings; submission closes completely at the end; edit rules (everything before the start, only a later end while running); marking after the end; deleting before anyone submits |
+| **Exceptions (Phase 5A)** | Per-student exceptions from each student's row: a personal homework deadline, a personal test start and end, or excusing a student; blank means the class time; clearing restores the class times; nothing opens before the item's show-from time |
 | **Database and security** | All tables, safety checks, access rules, homework and solution rules, progress calculations, and private file storage. These are already built and tested, ready for the homework screens. |
 
 ### ⏳ Planned
 | Feature | Phase |
 |---|---|
-| Per-student **exceptions** (extra time, moved test, excuse); deleting data **12 months** after a student leaves; dark mode; phone layout | **5** |
+| **Export**; a **12-month deletion list** (with the date each student was deactivated); **Delete** erasing everything, with an export offered first; file clean-up | **5B** |
+| **Dark mode**; phone layout | **5C** |
 | **Backups and a restore test**; the real teacher and student accounts; final checks | **6** |
 
 ## 5. Key rules (summary)
@@ -93,8 +95,10 @@ The full rules are in [ARCHITECTURE.md](ARCHITECTURE.md) §4.
 | 1 | Foundation | ✅ Done and live |
 | 2 | Lectures + homework | ✅ Done and live (25 Oct 2026) |
 | 3 | Marking + progress | ✅ Done and live (26 Oct 2026) |
-| 4 | Class tests | ✅ Built and reviewed, deploying |
-| 5 | Exceptions + polish | ⏳ Next |
+| 4 | Class tests | ✅ Done and live (1 Dec 2026) |
+| 5A | Per-student exceptions | 🔨 Current |
+| 5B | Export, 12-month deletion, file clean-up | ⏳ Next |
+| 5C | Dark mode, phone layout | ⏳ Next |
 | 6 | Go-live checks (backups, real accounts) | ⏳ |
 
 **Real student accounts are only created in Phase 6.** Until then, only test accounts (usernames starting with `t_`) are used.
@@ -216,5 +220,5 @@ To create the teacher account (once): `npm run -s create-teacher -- --username m
 
 ## 15. What's next
 
-1. Finish deploying **Phase 4: class tests.**
-2. Build **Phase 5** (per-student exceptions such as a sick student's moved test window, clean-up, polish), then **Phase 6**. Real student accounts are only created in Phase 6; until then only `t_` test accounts exist.
+1. Finish **Phase 5A: per-student exceptions** (a sick student's moved test window, extra homework time, excusing).
+2. **Phase 5B** (export, the 12-month deletion list, Delete, file clean-up) and **Phase 5C** (dark mode, phone layout), then **Phase 6**. Real student accounts are only created in Phase 6; until then only `t_` test accounts exist.

@@ -27,12 +27,14 @@ Phase 3 includes:
 
 Phase 3 went live on 26 October 2026. All 58 browser tests for solutions, marking, the dashboard, student marks, progress, the home page, submitting and login passed on the live site, and the test accounts were removed afterwards.
 
-Phase 4 (current) includes:
+Phase 4 includes:
 
 - Class tests: the teacher creates and schedules a timed test; students see the title and times first, then the questions at the start; submission closes completely at the end.
 - A countdown on the test page with warnings at 10, 5 and 1 minutes.
 - Marking a test after it has ended, and the same progress numbers as homework.
 - The app now runs on Next.js 16.4.6 (a security upgrade; nothing changes in how you use it).
+
+Phase 5A (current) adds per-student exceptions: a personal deadline for one student's homework, a personal start and end for one student's test, and excusing a student from an item. See *Exceptions* below.
 
 ## Settings you need
 
@@ -152,7 +154,21 @@ A class test is a timed piece of work. Open **Tests** (`/teacher/tests`), then *
   Before the start, an end time that is already in the past is refused.
 - **Marking:** a student's test can be marked only once that student's test has ended. Then mark it from **Marking** exactly like homework.
 - **Deleting:** you can delete a test only until someone has submitted work for it.
-- **A sick student:** in Phase 5 you will be able to move one student's window (or excuse them) without changing the test for everyone else.
+- **A sick student:** give that student an exception (see *Exceptions* below). It moves their window, or excuses them, without changing the test for everyone else.
+
+## Exceptions
+
+An exception changes one item for one student, without touching it for the rest of the class.
+
+- **Where:** open the homework's page (or the test's page). Each student's row has an **Exception…** link. Press it to open the form.
+- **Homework:** set a **Personal deadline**. It can be later or earlier than the class deadline, and you can set it after the class deadline has passed. Late work can become on time if the new deadline is later.
+- **Test:** set a **Personal start** and a **Personal end** (for example, a new window for a student who was ill). The student sees the questions and can upload only inside their own window, and you can mark their work only after their own end.
+- **Blank means the class time.** Leave a time blank to use the class time. If you fill in only one of the two test times, the other stays at the class time.
+- **Excused:** tick **Excused (doesn't count)**. The item leaves that student's pending list and their averages and counts. If they already uploaded, the file is kept but ignored in the averages. Excused students are not in the marking queue.
+- **Save and clear:** **Save exception** saves exactly what the form shows (it replaces the previous exception). **Clear exception** removes the whole exception, including the excuse, and the student goes back to the class times.
+- **Limits:** times are UK time, as everywhere else. A test's personal start cannot be before the test's **show from** time. Whatever personal times you set, a student can never upload, or see a solution, before the item's show-from time.
+- **Removing a student loses their exception:** if you remove a student from an item and add them again later, their exception is gone and you must set it again. (Removing is blocked once the student has submitted. Excuse them instead.)
+- **Tell the family on WhatsApp.** The student only sees their own times, not that it is an exception, and nothing is sent to them automatically.
 
 ## Edit homework after it's published
 
@@ -185,7 +201,7 @@ All times you type are UK time. On teacher screens the same moment in Bangladesh
 - Each homework shows as pending, on time, late or missed.
 - A student uploads a `.ipynb` or `.py` file (up to 5 MB). Before the deadline it counts as on time; after it, late.
 - A student can replace their file until you mark it or their deadline passes.
-- After the deadline, whatever was uploaded is final, whether it was on time or late, so it cannot be swapped for a different file later. A student who has not uploaded yet can still make a first (late) upload. If a student needs to fix a mistake, give them extra time (coming in Phase 5).
+- After the deadline, whatever was uploaded is final, whether it was on time or late, so it cannot be swapped for a different file later. A student who has not uploaded yet can still make a first (late) upload. If a student needs to fix a mistake, give them extra time with an exception (see *Exceptions* below).
 - If nothing is uploaded by the deadline, the homework shows as missed.
 
 ## Marking
