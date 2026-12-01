@@ -51,7 +51,7 @@ describe("admin client import boundary", () => {
     expect(src).toContain("import 'server-only'");
   });
 
-  it("admin-client.ts is imported only by src/actions/teacher-students.ts", () => {
+  it("admin-client is imported only by teacher-students.ts and maintenance.ts", () => {
     const target = path.join(ROOT, "src/lib/accounts/admin-client");
     const importers = [...walk(path.join(ROOT, "src"), [".ts", ".tsx"]), ...walk(path.join(ROOT, "scripts"), [".ts"])]
       .filter((f) => {
@@ -62,8 +62,9 @@ describe("admin client import boundary", () => {
             (spec.startsWith(".") && path.resolve(path.dirname(f), spec) === target),
         );
       })
-      .map((f) => path.relative(ROOT, f).split(path.sep).join("/"));
-    expect(importers).toEqual(["src/actions/teacher-students.ts"]);
+      .map((f) => path.relative(ROOT, f).split(path.sep).join("/"))
+      .sort();
+    expect(importers).toEqual(["src/actions/maintenance.ts", "src/actions/teacher-students.ts"]);
   });
 
   it("admin-client.ts is server-only", () => {

@@ -1,6 +1,9 @@
 import Link from "next/link";
-import { connection } from "next/server";
+import { after, connection } from "next/server";
+import { cleanUpFilesAction, maybeCleanUp } from "@/actions/maintenance";
+import { requireTeacher } from "@/lib/accounts/guard";
 import { isDueForDeletion } from "@/lib/accounts/retention";
+import { CleanUpFiles } from "@/components/CleanUpFiles";
 import { MarkingQueue } from "@/components/MarkingQueue";
 import { UkTime } from "@/components/UkTime";
 import { UnlockSolution } from "@/components/UnlockSolution";
@@ -20,12 +23,22 @@ export default async function TeacherHome() {
   const client = await createServerSupabase();
   await connection();
   const now = new Date();
-  const [queue, glance, homework, deactivated] = await Promise.all([
+  const [queue, glance, homework, deactivated, lastCleanup, isTeacher] = await Promise.all([
     listMarkingQueue(client),
     listStudentsAtAGlance(client),
     listHomeworkStatus(client, 5, now),
     client.from("profiles").select("deactivated_at").eq("role", "student").eq("is_active", false),
+    client.from("app_meta").select("value").eq("key", "last_cleanup_at").maybeSingle(),
+    requireTeacher(client).then(
+      () => true,
+      () => false,
+    ),
   ]);
+  // The layout's guard runs in parallel with this page, so check again before scheduling admin work.
+  // after() runs once the response is sent; maybeCleanUp never throws.
+  if (isTeacher) after(() => maybeCleanUp());
+  const lastCleanupAt = (lastCleanup.data?.value as string | null | undefined) ?? null;
+  const lastCleanupValid = lastCleanupAt !== null && !Number.isNaN(new Date(lastCleanupAt).getTime());
   const dueCount = (deactivated.data ?? []).filter((r) =>
     isDueForDeletion(r.deactivated_at as string | null, now.getTime()),
   ).length;
@@ -58,6 +71,19 @@ export default async function TeacherHome() {
           {`${dueCount} ${dueCount === 1 ? "student" : "students"} due for deletion. See Students.`}
         </p>
       )}
+
+      <section className="mt-3">
+        <p className="text-sm" data-testid="last-cleanup">
+          {lastCleanupValid ? (
+            <>
+              Files last cleaned up <UkTime at={lastCleanupAt!} teacher />
+            </>
+          ) : (
+            "Files last cleaned up: never"
+          )}
+        </p>
+        <CleanUpFiles action={cleanUpFilesAction} />
+      </section>
 
       <MarkingQueue items={queue} />
       <p className="mt-3">
