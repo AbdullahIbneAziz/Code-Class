@@ -17,6 +17,8 @@ const MSG = {
   max: "The maximum mark must be more than 0.",
   order: "The deadline must be after the 'show from' time.",
   past: "The deadline must be in the future.",
+  testorder: "The end time must be after the start time.",
+  testshow: "The 'show from' time can't be after the start time.",
   none: "Choose at least one student.",
   inactive: "Only active students can be given work.",
   shown: "The 'show from' time is locked because students can already see this.",
@@ -162,8 +164,8 @@ describe("create_assignment", () => {
       expect(await msg({ max: 0 })).toBe(MSG.max);
       expect(await msg({ max: null })).toBe(MSG.max);
       expect(await msg({ visible: at(2 * DAY), due: at(DAY) })).toBe(MSG.order);
-      expect(await msg({ kind: "test", visible: at(3 * HOUR), opens: at(HOUR), due: at(5 * HOUR) })).toBe(MSG.order);
-      expect(await msg({ kind: "test", visible: at(HOUR), opens: at(4 * HOUR), due: at(2 * HOUR) })).toBe(MSG.order);
+      expect(await msg({ kind: "test", visible: at(3 * HOUR), opens: at(HOUR), due: at(5 * HOUR) })).toBe(MSG.testshow);
+      expect(await msg({ kind: "test", visible: at(HOUR), opens: at(4 * HOUR), due: at(2 * HOUR) })).toBe(MSG.testorder);
       expect(await msg({ visible: at(-2 * DAY), due: at(-DAY) })).toBe(MSG.past);
       expect(await msg({ ids: [] })).toBe(MSG.none);
       expect(await msg({ ids: null })).toBe(MSG.none);
@@ -318,8 +320,8 @@ describe("update_assignment: test kind (4.8)", () => {
       await upd(c, a, { visible: at(2 * HOUR), opens: at(4 * HOUR), due: at(6 * HOUR) });
       const r = (await c.query("select visible_from, opens_at, due_at from public.assignments where id = $1", [a])).rows[0];
       expect(r.opens_at.getTime()).toBeGreaterThan(r.visible_from.getTime());
-      expect((await updRefused(c, a, { visible: at(5 * HOUR) }))?.message).toBe(MSG.order);
-      expect((await updRefused(c, a, { due: at(3 * HOUR) }))?.message).toBe(MSG.order);
+      expect((await updRefused(c, a, { visible: at(5 * HOUR) }))?.message).toBe(MSG.testshow);
+      expect((await updRefused(c, a, { due: at(3 * HOUR) }))?.message).toBe(MSG.testorder);
     }));
 
   it("announced but not started: show-from is locked, start and end can still move", () =>
