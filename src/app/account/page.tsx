@@ -11,13 +11,13 @@ export default async function AccountPage() {
     .eq("id", auth.user?.id ?? "")
     .maybeSingle();
   return (
-    <main className="mx-auto w-full max-w-md p-6">
+    <main className="mx-auto w-full max-w-md p-4 sm:p-6">
       <h1 className="text-2xl font-semibold">My account</h1>
       <dl className="mt-4 mb-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         <dt className={muted}>Username</dt>
         <dd>{p?.username}</dd>
         <dt className={muted}>Name</dt>
-        <dd>{p?.display_name}</dd>
+        <dd className="break-words">{p?.display_name}</dd>
       </dl>
       <h2 className="mb-3 text-lg font-medium">Change password</h2>
       <PasswordForm after="stay" />

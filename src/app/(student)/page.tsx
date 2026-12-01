@@ -34,8 +34,8 @@ export default async function StudentHome() {
     .map((t) => ({ t, phase: testPhase(t.effectiveOpensAt, t.effectiveDueAt, now.getTime()) }))
     .filter((x) => x.phase !== "finished");
   return (
-    <main className="mx-auto w-full max-w-2xl p-6">
-      <h1 className="text-2xl font-semibold">Welcome, {p?.display_name}</h1>
+    <main className="mx-auto w-full max-w-2xl p-4 sm:p-6">
+      <h1 className="break-words text-2xl font-semibold">Welcome, {p?.display_name}</h1>
       <p role="status" className={`mt-4 ${cardCompactClass} font-medium`}>
         {banner.text}
       </p>

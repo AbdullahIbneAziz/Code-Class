@@ -22,7 +22,7 @@ export default async function TeacherLayout({ children }: { children: React.Reac
           { href: "/teacher/students", label: "Students" },
         ]}
       />
-      <div className="mx-auto w-full max-w-4xl flex-1 p-6">{children}</div>
+      <div className="mx-auto w-full max-w-4xl flex-1 p-4 sm:p-6">{children}</div>
     </>
   );
 }

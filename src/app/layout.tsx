@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { Geist } from "next/font/google";
 import "./globals.css";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { buttonBase, muted } from "@/lib/ui/styles";
+import { buttonBase, linkButton, muted } from "@/lib/ui/styles";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
@@ -31,9 +31,9 @@ async function UserBar() {
     .eq("id", data.user.id)
     .maybeSingle();
   return (
-    <form action="/auth/signout" method="post" className="flex items-center gap-3 text-sm">
-      <span className={muted}>{p?.display_name}</span>
-      <Link href="/account" className="underline">My account</Link>
+    <form action="/auth/signout" method="post" className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 text-sm">
+      <span className={`${muted} min-w-0 max-w-full truncate`}>{p?.display_name}</span>
+      <Link href="/account" className={linkButton}>My account</Link>
       <button
         type="submit"
         className={buttonBase}
@@ -48,8 +48,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
-        <header className="flex items-center justify-between border-b border-black/10 px-4 py-3 dark:border-white/15">
-          <span className="font-semibold">CodeClass</span>
+        <header className="flex items-center justify-between gap-3 border-b border-black/10 px-4 py-3 dark:border-white/15">
+          <span className="shrink-0 font-semibold">CodeClass</span>
           <Suspense fallback={null}>
             <UserBar />
           </Suspense>

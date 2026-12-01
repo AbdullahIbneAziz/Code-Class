@@ -24,7 +24,7 @@ export default async function StudentTestsPage() {
     },
   ].filter((s) => s.items.length > 0);
   return (
-    <main className="mx-auto w-full max-w-2xl p-6">
+    <main className="mx-auto w-full max-w-2xl p-4 sm:p-6">
       <h1 className="text-2xl font-semibold">Class tests</h1>
       {sections.length === 0 && <p className={`mt-4 ${muted}`}>No class tests yet.</p>}
       {sections.map((s) => (

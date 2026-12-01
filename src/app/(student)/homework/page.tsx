@@ -19,7 +19,7 @@ export default async function StudentHomeworkPage({ searchParams }: { searchPara
     { key: "marked", label: "Marked" },
   ];
   return (
-    <main className="mx-auto w-full max-w-2xl p-6">
+    <main className="mx-auto w-full max-w-2xl p-4 sm:p-6">
       <h1 className="text-2xl font-semibold">Homework</h1>
       <nav aria-label="Homework tabs" className="mt-4 flex gap-2">
         {tabs.map((t) => (
