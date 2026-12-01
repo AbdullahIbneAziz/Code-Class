@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { countdownView } from "@/lib/tests/countdown";
 import { formatUkClock } from "@/lib/time/uk";
+import { alertWarn } from "@/lib/ui/styles";
 
 /**
  * Countdown for a student's test. Time comes from the server's `serverNow`: on mount the browser stores
@@ -50,7 +51,7 @@ export function TestClock({ opensAt, dueAt, serverNow }: { opensAt: string; dueA
         {ended ? "The test has ended." : `Time left: ${text}`}
       </p>
       {warning && (
-        <p role="alert" className="mt-2 rounded border border-amber-500 bg-amber-50 p-2 text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+        <p role="alert" className={`mt-2 rounded border p-2 ${alertWarn}`}>
           {warning}
         </p>
       )}

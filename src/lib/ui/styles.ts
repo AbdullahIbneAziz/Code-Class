@@ -48,3 +48,9 @@ export const mutedFaint = "text-black/60 dark:text-white/60";
 export const badge = "rounded bg-black/10 px-2 py-0.5 text-xs dark:bg-white/15";
 /** Underlined text-link action with a 40 px tap height. */
 export const linkButton = "inline-flex min-h-10 items-center underline";
+
+/** Tinted panels: temp-password box (ok) and delete / due-for-deletion notices (danger). */
+export const noticeOk = "rounded border border-green-600/40 bg-green-600/10 p-3";
+export const noticeDanger = "rounded border border-red-600/40 p-3";
+/** Small red chip. */
+export const chipDanger = `rounded bg-red-600/15 px-2 py-0.5 text-xs ${alertError}`;

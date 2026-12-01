@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { usernameToEmail } from "@/lib/auth/username";
-import { buttonPrimary, inputFieldClass } from "@/lib/ui/styles";
+import { alertError, buttonPrimary, inputFieldClass } from "@/lib/ui/styles";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -58,7 +58,7 @@ export default function LoginForm() {
         />
       </label>
       {error && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+        <p role="alert" className={`text-sm ${alertError}`}>
           {error}
         </p>
       )}

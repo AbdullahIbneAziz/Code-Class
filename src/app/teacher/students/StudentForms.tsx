@@ -11,13 +11,13 @@ import {
   setStudentActiveAction,
   type ActionState,
 } from "@/actions/teacher-students";
-import { alertError, buttonBase as btn, inputClass as input, muted } from "@/lib/ui/styles";
+import { alertError, buttonBase as btn, inputClass as input, muted, noticeDanger, noticeOk, statusOk } from "@/lib/ui/styles";
 
 
 function TempPassword({ value }: { value: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="mt-2 rounded border border-green-600/40 bg-green-600/10 p-3 text-sm">
+    <div className={`mt-2 ${noticeOk} text-sm`}>
       <div>
         Temporary password (shown once):{" "}
         <code data-testid="temp-password" className="font-mono font-semibold">{value}</code>{" "}
@@ -84,7 +84,7 @@ export function DeletedNotice() {
     return () => window.removeEventListener(DELETED_EVENT, on);
   }, []);
   return message ? (
-    <p role="status" className="mt-4 text-sm text-green-700 dark:text-green-400">{message}</p>
+    <p role="status" className={`mt-4 text-sm ${statusOk}`}>{message}</p>
   ) : null;
 }
 
@@ -117,7 +117,7 @@ function DeletePanel({ id, username, displayName }: { id: string; username: stri
     );
   }
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-2 rounded border border-red-600/40 p-3 text-sm">
+    <form onSubmit={onSubmit} className={`flex flex-col gap-2 ${noticeDanger} text-sm`}>
       <input type="hidden" name="studentId" value={id} />
       <p>
         {`This permanently erases ${displayName}'s login, work, marks, feedback and files. It can't be undone. Weekly backups keep a copy for up to 3 months.`}

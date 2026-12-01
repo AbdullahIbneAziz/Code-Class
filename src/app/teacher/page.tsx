@@ -14,7 +14,7 @@ import { formatPct } from "@/lib/progress/format";
 import { listStudentsAtAGlance } from "@/lib/progress/queries";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { lastSeenLabel } from "@/lib/time/uk";
-import { buttonBase as button, cardClass } from "@/lib/ui/styles";
+import { buttonBase as button, cardClass, noticeDanger } from "@/lib/ui/styles";
 
 const cell = "px-2 py-1 text-left";
 
@@ -66,7 +66,7 @@ export default async function TeacherHome() {
         </Link>
       </p>
       {dueCount >= 1 && (
-        <p className="mt-3 rounded border border-red-600/40 p-3 text-sm" data-testid="due-notice">
+        <p className={`mt-3 ${noticeDanger} text-sm`} data-testid="due-notice">
           {`${dueCount} ${dueCount === 1 ? "student" : "students"} due for deletion. See Students.`}
         </p>
       )}

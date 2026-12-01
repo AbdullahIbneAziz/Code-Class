@@ -3,6 +3,7 @@ import { UkTime } from "@/components/UkTime";
 import { isDueForDeletion } from "@/lib/accounts/retention";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { AddStudentForm, DeletedNotice, RowActions } from "./StudentForms";
+import { chipDanger } from "@/lib/ui/styles";
 
 const UK = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/London",
@@ -46,7 +47,7 @@ export default async function StudentsPage() {
               <td>
                 {!s.is_active && s.deactivated_at ? <UkTime at={s.deactivated_at} /> : "—"}
                 {!s.is_active && isDueForDeletion(s.deactivated_at, nowMs) && (
-                  <span className="ml-2 rounded bg-red-600/15 px-2 py-0.5 text-xs text-red-700 dark:text-red-400">
+                  <span className={`ml-2 ${chipDanger}`}>
                     Due for deletion
                   </span>
                 )}

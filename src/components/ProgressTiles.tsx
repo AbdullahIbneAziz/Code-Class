@@ -1,5 +1,6 @@
 import { formatPct } from "@/lib/progress/format";
 import type { Progress } from "@/lib/progress/types";
+import { cardCompactClass } from "@/lib/ui/styles";
 
 export function ProgressTiles({ progress }: { progress: Progress }) {
   const tiles = [
@@ -12,7 +13,7 @@ export function ProgressTiles({ progress }: { progress: Progress }) {
   return (
     <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
       {tiles.map((t) => (
-        <div key={t} className="rounded border border-black/15 p-3 text-center text-sm font-medium dark:border-white/20">
+        <div key={t} className={`${cardCompactClass} text-center text-sm font-medium`}>
           {t}
         </div>
       ))}

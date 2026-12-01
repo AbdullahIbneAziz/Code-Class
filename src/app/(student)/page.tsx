@@ -36,7 +36,7 @@ export default async function StudentHome() {
   return (
     <main className="mx-auto w-full max-w-2xl p-6">
       <h1 className="text-2xl font-semibold">Welcome, {p?.display_name}</h1>
-      <p role="status" className="mt-4 rounded border border-black/15 p-3 font-medium dark:border-white/20">
+      <p role="status" className={`mt-4 ${cardCompactClass} font-medium`}>
         {banner.text}
       </p>
       {banner.count > 0 && (

@@ -17,21 +17,58 @@ function walk(dir: string): string[] {
 const files = walk(path.join(ROOT, "src")).filter((f) => /\.(ts|tsx)$/.test(f));
 const rel = (f: string) => path.relative(ROOT, f).split(path.sep).join("/");
 
-/** Colour classes that have no readable dark-mode contrast on their own. */
-const LIGHT_ONLY = ["text-red-600", "text-gray-500"];
+const COLOURS = "red|green|gray|amber|blue|yellow|orange|slate|zinc|neutral|stone|rose|pink|purple|indigo|teal|emerald|lime|sky|cyan|violet|fuchsia";
+const SCALE = new RegExp(String.raw`(?<![:\w-])(text|bg|border)-(?:` + COLOURS + String.raw`)-(\d+)(?![/\d])`, "g");
+
+/**
+ * Light-only colour classes in one class string: a solid text-/bg- colour scale with no
+ * `dark:text-` / `dark:bg-` pair, or a border scale at the extremes (<=300, >=700) with no
+ * `dark:border-` pair. Mid-tone borders (400-600) and /alpha tints read on both backgrounds.
+ */
+export function lightOnly(classString: string): string[] {
+  const bad: string[] = [];
+  for (const m of classString.matchAll(SCALE)) {
+    const [whole, kind, shade] = m;
+    const n = Number(shade);
+    if (kind === "border" && n > 300 && n < 700) continue;
+    if (!classString.includes(`dark:${kind}-`)) bad.push(whole);
+  }
+  return bad;
+}
+
+function classStrings(src: string): string[] {
+  const nl = String.fromCharCode(10);
+  const re = new RegExp(`"([^"${nl}]*)"|'([^'${nl}]*)'|\`([^\`]*)\``, "g");
+  return [...src.matchAll(re)].map((m) => m[1] ?? m[2] ?? m[3] ?? "");
+}
 
 describe("UI tokens", () => {
-  it("no source file uses an audited light-only colour without a dark: pair", () => {
+  it("the guard flags a deliberate light-only regression and accepts paired colours", () => {
+    expect(lightOnly("text-sm text-red-600")).toEqual(["text-red-600"]);
+    expect(lightOnly("bg-amber-50 text-amber-900")).toEqual(["bg-amber-50", "text-amber-900"]);
+    expect(lightOnly("border-green-200")).toEqual(["border-green-200"]);
+    expect(lightOnly("text-red-700 dark:text-red-400")).toEqual([]);
+    expect(lightOnly("border-amber-500 bg-amber-50 dark:bg-amber-950")).toEqual([]);
+    expect(lightOnly("border-red-600/40 bg-red-600/10")).toEqual([]);
+    // a dark: pair for a different property does not excuse it
+    expect(lightOnly("text-red-600 dark:bg-red-950")).toEqual(["text-red-600"]);
+  });
+
+  it("no source file uses a light-only colour class without a dark: pair in the same class string", () => {
     const hits: string[] = [];
     for (const f of files) {
-      fs.readFileSync(f, "utf8")
-        .split("\n")
-        .forEach((line, i) => {
-          if (LIGHT_ONLY.some((c) => line.includes(c)) && !line.includes("dark:")) {
-            hits.push(`${rel(f)}:${i + 1}`);
-          }
-        });
+      if (rel(f) === "src/lib/ui/styles.ts") continue; // the tokens module defines the pairs
+      for (const str of classStrings(fs.readFileSync(f, "utf8"))) {
+        for (const h of lightOnly(str)) hits.push(`${rel(f)}: ${h}`);
+      }
     }
+    expect(hits).toEqual([]);
+  });
+
+  it("the tokens module's own colours are all paired", () => {
+    const src = fs.readFileSync(path.join(ROOT, "src/lib/ui/styles.ts"), "utf8");
+    const hits = classStrings(src).flatMap(lightOnly);
+    // alertWarn is one string with its pairs; template pieces are checked individually
     expect(hits).toEqual([]);
   });
 
@@ -53,7 +90,7 @@ describe("UI tokens", () => {
 
   it("defines the shared tokens", async () => {
     const t = await import("../../src/lib/ui/styles");
-    for (const k of ["buttonClass", "buttonPrimary", "inputClass", "cardClass", "alertError", "statusOk", "muted", "badge", "linkButton"]) {
+    for (const k of ["buttonClass", "buttonPrimary", "inputClass", "cardClass", "alertError", "statusOk", "alertWarn", "muted", "badge", "linkButton"]) {
       expect(typeof (t as Record<string, unknown>)[k]).toBe("string");
     }
     expect(t.alertError).toContain("text-red-700");

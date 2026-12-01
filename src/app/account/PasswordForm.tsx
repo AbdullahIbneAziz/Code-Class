@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { changePasswordAction } from "@/actions/account";
-import { buttonPrimary, inputFieldClass } from "@/lib/ui/styles";
+import { alertError, buttonPrimary, inputFieldClass, statusOk } from "@/lib/ui/styles";
 
 const input = inputFieldClass;
 
@@ -24,9 +24,9 @@ export default function PasswordForm({ after }: { after: "home" | "stay" }) {
         <input name="confirmPassword" type="password" className={input} autoComplete="new-password" required />
       </label>
       {state && !state.ok && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">{state.message}</p>
+        <p role="alert" className={`text-sm ${alertError}`}>{state.message}</p>
       )}
-      {state?.ok && <p role="status" className="text-sm text-green-700 dark:text-green-400">{state.message}</p>}
+      {state?.ok && <p role="status" className={`text-sm ${statusOk}`}>{state.message}</p>}
       <button
         type="submit"
         disabled={pending}
