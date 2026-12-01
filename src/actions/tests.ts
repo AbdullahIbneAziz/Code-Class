@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { teacherClient } from "@/lib/accounts/teacher-client";
 import { rpcErrorMessage } from "@/lib/db/errors";
 import type { TestFormState } from "@/lib/tests/types";
+import { maxMarks, str } from "@/lib/homework/form-fields";
 import { readUkField } from "@/lib/time/form";
 
 function refresh(id?: string) {
@@ -12,10 +13,6 @@ function refresh(id?: string) {
   if (id) revalidatePath(`/teacher/tests/${id}`);
 }
 
-function str(fd: FormData, k: string): string {
-  const v = fd.get(k);
-  return typeof v === "string" ? v : "";
-}
 
 type Field = "visibleFrom" | "start" | "end";
 
@@ -45,10 +42,6 @@ function readTimes(
   return { ok: true, visibleFrom: iso(0), start: iso(1), end: iso(2) };
 }
 
-function maxMarks(fd: FormData): number {
-  const n = Number(str(fd, "maxMarks"));
-  return Number.isFinite(n) ? n : 0;
-}
 
 export async function createTestAction(fd: FormData): Promise<TestFormState> {
   const gate = await teacherClient();

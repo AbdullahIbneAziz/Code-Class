@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { teacherClient } from "@/lib/accounts/teacher-client";
 import { rpcErrorMessage, type ActionResult } from "@/lib/db/errors";
 import type { HomeworkFormState } from "@/lib/homework/types";
+import { maxMarks, str } from "@/lib/homework/form-fields";
 import { readUkField } from "@/lib/time/form";
 
 function refresh(id?: string) {
@@ -15,10 +16,6 @@ function refresh(id?: string) {
   }
 }
 
-function str(fd: FormData, k: string): string {
-  const v = fd.get(k);
-  return typeof v === "string" ? v : "";
-}
 
 /** Reads both UK fields, collecting every zone choice before reporting. */
 function readTimes(
@@ -40,10 +37,6 @@ function readTimes(
   return { ok: true, visibleFrom: v.instant ? v.instant.toISOString() : null, due: d.instant!.toISOString() };
 }
 
-function maxMarks(fd: FormData): number {
-  const n = Number(str(fd, "maxMarks"));
-  return Number.isFinite(n) ? n : 0;
-}
 
 export async function createHomeworkAction(fd: FormData): Promise<HomeworkFormState> {
   const gate = await teacherClient();

@@ -9,6 +9,7 @@ import {
   trackFolder,
   type TestUser,
 } from "../api/helpers";
+import { formatUkWithZone } from "../../src/lib/time/uk";
 import { expectPath, loginVia, cleanupAfterAll } from "./helpers";
 
 const HOUR = 3_600_000;
@@ -151,9 +152,15 @@ test("the list shows Upcoming, Running and Finished tests with their times and s
   await expect(card(up)).toContainText("Upcoming");
   await expect(card(run)).toContainText("Running");
   await expect(card(fin)).toContainText("Finished");
-  for (const t of [up, run, fin]) {
-    await expect(card(t)).toContainText("Starts");
-    await expect(card(t)).toContainText("Ends");
+  const windows: [string, number, number][] = [
+    [up, now + 2 * HOUR, now + 3 * HOUR],
+    [run, now - HOUR, now + HOUR],
+    [fin, now - 3 * HOUR, now - 2 * HOUR],
+  ];
+  for (const [t, opens, due] of windows) {
+    // The exact seeded instants, formatted by the same helper <UkTime> uses (so a wrong column would show).
+    await expect(card(t)).toContainText(`Starts ${formatUkWithZone(new Date(opens))}`);
+    await expect(card(t)).toContainText(`Ends ${formatUkWithZone(new Date(due))}`);
     await expect(card(t).getByRole("link", { name: t })).toHaveAttribute("href", /^\/teacher\/tests\/[0-9a-f-]{36}$/);
   }
   await expect(card(run)).toContainText("1/1 submitted");
@@ -163,12 +170,14 @@ test("the list shows Upcoming, Running and Finished tests with their times and s
 test("a scheduled test shows the Scheduled badge", async ({ page }) => {
   const now = Date.now();
   const t = title();
-  await seedTest(t, now + 5 * HOUR, now + 6 * HOUR, now + 2 * HOUR);
+  const shows = now + 2 * HOUR;
+  await seedTest(t, now + 5 * HOUR, now + 6 * HOUR, shows);
   await asTeacher(page);
   await page.goto("/teacher/tests");
   const row = page.getByRole("listitem").filter({ hasText: t });
   await expect(row).toContainText("Scheduled");
-  await expect(row).toContainText("Shows from");
+  await expect(row).toContainText(`Shows from ${formatUkWithZone(new Date(shows))}`);
+  await expect(row).toContainText(`Starts ${formatUkWithZone(new Date(now + 5 * HOUR))}`);
 });
 
 test("nav has Tests, and the dashboard links to New class test", async ({ page }) => {
