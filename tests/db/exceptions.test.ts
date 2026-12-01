@@ -419,6 +419,107 @@ describe("set_exception", () => {
     }), 90000);
 });
 
+// Carried (a) at read time (ruling P3): set_exception checks show-from only when it writes, but update_assignment can
+// later move show-from past a personal start or deadline. can_upload_now and can_read_solution must still say no
+// while the item is hidden (migration 20261201000002_visible_guards.sql).
+describe("no upload or solution before show-from, whatever the personal window", () => {
+  async function canUpload(c: Tx, s: string, a: string): Promise<boolean> {
+    await as(c, s);
+    return (await c.query("select public.can_upload_now($1) as v", [a])).rows[0].v as boolean;
+  }
+
+  async function canReadSolution(c: Tx, who: string, a: string): Promise<boolean> {
+    await as(c, who);
+    return (await c.query("select public.can_read_solution($1) as v", [a])).rows[0].v as boolean;
+  }
+
+  /** The student's own storage insert, through the submissions_student_insert policy. */
+  async function storageInsert(c: Tx, s: string, a: string) {
+    await as(c, s);
+    return refused(c, "insert into storage.objects (bucket_id, name, owner_id) values ('submissions', $1, $2)", [
+      `${a}/${s}/${randomUUID()}.py`,
+      s,
+    ]);
+  }
+
+  it("a test whose show-from moved after a personal start: no upload until show-from, then upload again", () =>
+    withTx(async (c) => {
+      const now = await dbNow(c);
+      const { t, s } = await people(c);
+      const show = new Date(now + 10 * MIN);
+      const a = await seedTest(c, now, 10 * MIN, 20 * MIN, 2 * HOUR);
+      await assign(c, a, s);
+      // The personal start equals show-from, then the teacher moves show-from (and the class start) later.
+      await setEx(c, t, a, s, show, null, false);
+      await as(c, t);
+      await c.query("select public.update_assignment($1,'t_ex_test',null,10,$2,$3,null)", [a, new Date(now + HOUR), new Date(now + 90 * MIN)]);
+      expect(ms((await row(c, a, s)).opens_at_override)).toBe(show.getTime());
+
+      // The clock passes the personal start while show-from is still ahead (simulated by moving the start back).
+      await c.query("reset role");
+      await c.query("update public.assignment_students set opens_at_override = $3 where assignment_id = $1 and student_id = $2", [
+        a,
+        s,
+        new Date(now - MIN),
+      ]);
+      expect(await canUpload(c, s, a)).toBe(false);
+      expect((await storageInsert(c, s, a))?.code).toBe("42501");
+
+      // Show-from reached: uploads are allowed again.
+      await c.query("reset role");
+      await c.query("update public.assignments set visible_from = $2 where id = $1", [a, new Date(now - 2 * MIN)]);
+      expect(await canUpload(c, s, a)).toBe(true);
+      expect(await storageInsert(c, s, a)).toBeUndefined();
+    }), 90000);
+
+  it("a homework whose show-from moved past a personal deadline: no solution while hidden", () =>
+    withTx(async (c) => {
+      const now = await dbNow(c);
+      const { s } = await people(c);
+      const s2 = await seedUser(c, { role: "student", username: "t_ex_student2" });
+      const a = await seedHw(c, now, HOUR, 2 * DAY);
+      await assign(c, a, s, { due_at_override: new Date(now - HOUR).toISOString() });
+      await assign(c, a, s2, { due_at_override: new Date(now - HOUR).toISOString(), excused: true });
+      await solutionFile(c, a);
+      await c.query("update public.assignments set solution_unlocked_for_all = true where id = $1", [a]);
+      expect(await canReadSolution(c, s, a)).toBe(false);
+      expect(await canReadSolution(c, s2, a)).toBe(false);
+      expect(await canUpload(c, s, a)).toBe(false);
+
+      await c.query("reset role");
+      await c.query("update public.assignments set visible_from = $2, opens_at = $2 where id = $1", [a, new Date(now - 2 * HOUR)]);
+      expect(await canReadSolution(c, s, a)).toBe(true);
+      expect(await canReadSolution(c, s2, a)).toBe(true);
+    }), 90000);
+
+  it("visible items are unchanged", () =>
+    withTx(async (c) => {
+      const now = await dbNow(c);
+      const { t, s } = await people(c);
+      const done = await seedHw(c, now, -2 * DAY, -HOUR, "t_ex_hw_done");
+      await assign(c, done, s);
+      await submitAt(c, done, s, new Date(now - 2 * HOUR));
+      await solutionFile(c, done);
+      const open = await seedHw(c, now, -DAY, DAY, "t_ex_hw_open");
+      await assign(c, open, s);
+      const running = await seedTest(c, now, -2 * HOUR, -HOUR, HOUR);
+      await assign(c, running, s);
+      const ex = await seedHw(c, now, -DAY, DAY, "t_ex_hw_ex");
+      await assign(c, ex, s, { excused: true });
+      const early = await seedTest(c, now, -2 * HOUR, HOUR, 2 * HOUR);
+      await assign(c, early, s, { opens_at_override: new Date(now - HOUR).toISOString() });
+
+      expect(await canReadSolution(c, s, done)).toBe(true);
+      expect(await canReadSolution(c, s, open)).toBe(false);
+      expect(await canUpload(c, s, done)).toBe(true);
+      expect(await canUpload(c, s, open)).toBe(true);
+      expect(await canUpload(c, s, running)).toBe(true);
+      expect(await canUpload(c, s, ex)).toBe(false);
+      expect(await canUpload(c, s, early)).toBe(true);
+      expect(await canReadSolution(c, t, done)).toBe(true);
+    }), 90000);
+});
+
 // ---------------------------------------------------------------- committed, two sessions
 
 const pidOf = async (cl: pg.PoolClient) => (await cl.query("select pg_backend_pid() as p")).rows[0].p as number;
