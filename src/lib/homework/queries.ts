@@ -134,14 +134,17 @@ export async function listActiveStudents(
   return (data ?? []).map((p) => ({ id: p.id, displayName: p.display_name, username: p.username ?? "" }));
 }
 
-/** The signed-in student's own homework rows (the view hides everything not yet visible or not theirs). */
-export async function listMyItems(client: SupabaseClient): Promise<StudentItem[]> {
+/** The signed-in student's own rows of one kind (the view hides everything not yet visible or not theirs). Homework by due date, tests by start. */
+export async function listMyItems(
+  client: SupabaseClient,
+  kind: "homework" | "test" = "homework",
+): Promise<StudentItem[]> {
   const { data, error } = await client
     .from("student_items")
     .select("*")
-    .eq("kind", "homework")
-    .order("effective_due_at", { ascending: true });
-  if (error) throw new Error(`Could not load homework: ${error.message}`);
+    .eq("kind", kind)
+    .order(kind === "test" ? "effective_opens_at" : "effective_due_at", { ascending: true });
+  if (error) throw new Error(`Could not load ${kind === "test" ? "tests" : "homework"}: ${error.message}`);
   return ((data ?? []) as unknown as ItemRow[]).map(mapStudentItem);
 }
 

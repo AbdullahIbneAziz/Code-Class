@@ -7,6 +7,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
         links={[
           { href: "/", label: "Home" },
           { href: "/homework", label: "Homework" },
+          { href: "/tests", label: "Class Tests" },
           { href: "/lectures", label: "Lectures" },
           { href: "/progress", label: "My Progress" },
         ]}
