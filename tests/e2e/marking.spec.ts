@@ -177,6 +177,27 @@ test("excused and deactivated students' submissions are not in the queue", async
   await expect(row(page, gone.title, gone.name)).toHaveCount(0);
 });
 
+test("a running test's submission is not in the queue, and a finished test's is", async ({ page }) => {
+  const now = Date.now();
+  const running = await seed({
+    kind: "test",
+    visible_from: new Date(now - 2 * HOUR).toISOString(),
+    opens_at: new Date(now - HOUR).toISOString(),
+    due_at: new Date(now + HOUR).toISOString(),
+  });
+  const finished = await seed({
+    kind: "test",
+    visible_from: new Date(now - 4 * HOUR).toISOString(),
+    opens_at: new Date(now - 3 * HOUR).toISOString(),
+    due_at: new Date(now - HOUR).toISOString(),
+  });
+  await adminSeedSubmission(running.id, running.student.id);
+  await adminSeedSubmission(finished.id, finished.student.id);
+  await openQueue(page);
+  await expect(row(page, finished.title, finished.name)).toBeVisible();
+  await expect(row(page, running.title, running.name)).toHaveCount(0);
+});
+
 test("a student visiting /teacher/marking is sent to /", async ({ page }) => {
   const student = await makeTestUser("student");
   await loginVia(page, student.username, student.password);

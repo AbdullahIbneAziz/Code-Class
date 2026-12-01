@@ -6,7 +6,8 @@ import { deleteHomeworkAction } from "@/actions/homework";
 
 const btn = "rounded border border-black/20 px-3 py-1 text-sm hover:bg-black/5 dark:border-white/25 dark:hover:bg-white/10";
 
-export function DeleteHomework({ id }: { id: string }) {
+export function DeleteHomework({ id, kind = "homework" }: { id: string; kind?: "homework" | "test" }) {
+  const base = kind === "test" ? "/teacher/tests" : "/teacher/homework";
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [confirming, setConfirming] = useState(false);
@@ -19,7 +20,7 @@ export function DeleteHomework({ id }: { id: string }) {
       if (!r.ok) {
         setError(r.message);
         setConfirming(false);
-      } else router.push("/teacher/homework");
+      } else router.push(base);
     });
   }
 
@@ -36,7 +37,7 @@ export function DeleteHomework({ id }: { id: string }) {
         </div>
       ) : (
         <button type="button" className={btn} onClick={() => setConfirming(true)}>
-          Delete homework
+          {kind === "test" ? "Delete test" : "Delete homework"}
         </button>
       )}
       {error && (

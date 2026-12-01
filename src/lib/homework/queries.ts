@@ -46,6 +46,7 @@ type DetailRow = {
   instructions: string | null;
   max_marks: number | string;
   visible_from: string;
+  opens_at: string | null;
   due_at: string;
   solution_unlocked_for_all: boolean;
   assignment_files: {
@@ -77,14 +78,18 @@ function toFileRow(f: DetailRow["assignment_files"][number]): FileRow {
   };
 }
 
-export async function getHomeworkForTeacher(client: SupabaseClient, id: string): Promise<TeacherHomeworkDetail | null> {
+export async function getHomeworkForTeacher(
+  client: SupabaseClient,
+  id: string,
+  kind: "homework" | "test" = "homework",
+): Promise<TeacherHomeworkDetail | null> {
   const { data, error } = await client
     .from("assignments")
     .select(
-      "id, title, instructions, max_marks, visible_from, due_at, solution_unlocked_for_all, assignment_files(id, purpose, original_name, object_path, size_bytes, created_at)",
+      "id, title, instructions, max_marks, visible_from, opens_at, due_at, solution_unlocked_for_all, assignment_files(id, purpose, original_name, object_path, size_bytes, created_at)",
     )
     .eq("id", id)
-    .eq("kind", "homework")
+    .eq("kind", kind)
     .order("created_at", { referencedTable: "assignment_files", ascending: true })
     .maybeSingle();
   if (error) throw new Error(`Could not load homework: ${error.message}`);
@@ -100,10 +105,12 @@ export async function getHomeworkForTeacher(client: SupabaseClient, id: string):
   const students = ((items ?? []) as unknown as ItemRow[]).map(mapStudentItem);
   return {
     id: a.id,
+    kind,
     title: a.title,
     instructions: a.instructions,
     maxMarks: Number(a.max_marks),
     visibleFrom: a.visible_from,
+    opensAt: a.opens_at ?? a.due_at,
     dueAt: a.due_at,
     isVisible: new Date(a.visible_from).getTime() <= Date.now(),
     anySubmission: students.some((s) => s.hasSubmission),

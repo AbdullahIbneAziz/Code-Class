@@ -44,10 +44,12 @@ export type TeacherHomework = {
 
 export type TeacherHomeworkDetail = {
   id: string;
+  kind: "homework" | "test";
   title: string;
   instructions: string | null;
   maxMarks: number;
   visibleFrom: string;
+  opensAt: string;
   dueAt: string;
   isVisible: boolean;
   anySubmission: boolean;
