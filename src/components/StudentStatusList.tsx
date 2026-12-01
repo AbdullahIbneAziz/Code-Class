@@ -7,15 +7,10 @@ import type { StudentItem } from "@/lib/homework/types";
  * The teacher's "Student status" section for a homework or a test. `markGate` "afterOwnEnd" (tests)
  * shows the mark form only once the student's own end has passed, judged against the server-read `nowMs`.
  */
-export function StudentStatusList({
-  students,
-  markGate,
-  nowMs,
-}: {
-  students: StudentItem[];
-  markGate: "always" | "afterOwnEnd";
-  nowMs: number;
-}) {
+export function StudentStatusList(
+  props: { students: StudentItem[] } & ({ markGate: "always" } | { markGate: "afterOwnEnd"; nowMs: number }),
+) {
+  const { students } = props;
   return (
     <section className="mt-8">
       <h2 className="text-lg font-semibold">Student status</h2>
@@ -34,7 +29,7 @@ export function StudentStatusList({
                     Marked <UkTime at={s.markedAt} teacher />
                   </p>
                 )}
-                {markGate === "always" || nowMs >= Date.parse(s.effectiveDueAt) ? (
+                {props.markGate === "always" || props.nowMs >= Date.parse(s.effectiveDueAt) ? (
                   <MarkForm item={s} />
                 ) : (
                   <p>Mark after the test ends.</p>
