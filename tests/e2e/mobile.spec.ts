@@ -1,5 +1,18 @@
-import { test, expect, type Page } from "@playwright/test";
-import { makeTestUser } from "../api/helpers";
+import { test, expect, type Locator, type Page } from "@playwright/test";
+import { randomBytes, randomUUID } from "node:crypto";
+import {
+  adminAssign,
+  adminClient,
+  adminSeedAssignment,
+  adminSeedQuestion,
+  adminSeedSolution,
+  adminSeedSubmission,
+  makeTestUser,
+  trackAssignmentTitle,
+  trackFolder,
+  trackLecture,
+  trackObject,
+} from "../api/helpers";
 import { cleanupAfterAll, loginVia } from "./helpers";
 
 test.use({ viewport: { width: 360, height: 740 } });
@@ -7,6 +20,19 @@ cleanupAfterAll();
 
 const noSidewaysScroll = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+
+/** Waits for a page-specific element first, so the check never runs against a half-loaded page. */
+async function expectNoHorizontalOverflow(page: Page, ready: Locator) {
+  await expect(ready).toBeVisible();
+  expect(await noSidewaysScroll(page)).toBe(true);
+}
+
+async function expectInViewport(page: Page, el: Locator) {
+  const box = (await el.boundingBox())!;
+  const vw = page.viewportSize()!.width;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(vw);
+}
 
 async function expectNavTouchable(page: Page, count: number) {
   const links = page.getByRole("navigation", { name: "Main" }).getByRole("link");
@@ -40,8 +66,7 @@ test("the header fits with a 60-character display name", async ({ page }) => {
   const u = await makeTestUser("student", { displayName: "N".repeat(60) });
   await loginVia(page, u.username, u.password);
   await expect(page.getByRole("link", { name: "My account" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
-  expect(await noSidewaysScroll(page)).toBe(true);
+  await expectNoHorizontalOverflow(page, page.getByRole("button", { name: "Sign out" }));
   const vw = page.viewportSize()!.width;
   for (const el of [page.getByRole("link", { name: "My account" }), page.getByRole("button", { name: "Sign out" })]) {
     const box = (await el.boundingBox())!;
@@ -53,12 +78,130 @@ test("the header fits with a 60-character display name", async ({ page }) => {
 test("the dashboard and student home have no horizontal overflow", async ({ page }) => {
   const s = await makeTestUser("student");
   await loginVia(page, s.username, s.password);
-  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
-  expect(await noSidewaysScroll(page)).toBe(true);
+  await expectNoHorizontalOverflow(page, page.getByRole("navigation", { name: "Main" }));
   await page.context().clearCookies();
   const t = await makeTestUser("teacher");
   await loginVia(page, t.username, t.password);
   await page.waitForURL("**/teacher");
+  await expectNoHorizontalOverflow(page, page.getByRole("navigation", { name: "Main" }));
+});
+
+const LONG_NAME = `t_${"a".repeat(94)}.pdf`; // 100 characters, no break opportunities
+
+async function asTeacher(page: Page) {
+  const t = await makeTestUser("teacher");
+  await loginVia(page, t.username, t.password);
+  await page.waitForURL("**/teacher");
+}
+
+test("the Students page has no horizontal overflow and each student shows as a card with its actions", async ({ page }) => {
+  const s = await makeTestUser("student", { displayName: "D".repeat(60) });
+  await asTeacher(page);
+  await page.goto("/teacher/students");
+  const row = page.getByRole("row", { name: new RegExp(s.username) });
+  await expectNoHorizontalOverflow(page, row);
+  for (const el of [
+    row.getByRole("button", { name: "Reset password" }),
+    row.getByRole("button", { name: "Rename" }),
+    row.getByRole("button", { name: "Deactivate" }),
+    row.getByRole("button", { name: "Export data" }),
+    row.getByLabel(`Reset password for ${s.username}`),
+    row.getByLabel(`Rename ${s.username}`),
+  ]) {
+    await expect(el).toBeVisible();
+    await expectInViewport(page, el);
+  }
+  expect((await row.getByRole("button", { name: "Deactivate" }).boundingBox())!.height).toBeGreaterThanOrEqual(40);
+  // a card, not a table row: the header row is hidden and each value carries its label
+  await expect(page.getByRole("columnheader", { name: "Username" })).toBeHidden();
+  await expect(row.getByText("Last login")).toBeVisible();
+});
+
+test("a 100-character file name wraps on the homework and lectures pages", async ({ page }) => {
+  const student = await makeTestUser("student", { displayName: "N".repeat(60) }); // long names show on the teacher pages too
+  const title = `t_mob_${randomBytes(3).toString("hex")}`;
+  trackAssignmentTitle(title);
+  const hw = await adminSeedAssignment({ title, due_at: new Date(Date.now() - 3_600_000).toISOString() });
+  trackFolder("questions", hw);
+  trackFolder("solutions", hw);
+  trackFolder("submissions", hw);
+  await adminAssign(hw, student.id);
+  await adminSeedQuestion(hw, LONG_NAME);
+  await adminSeedSolution(hw, LONG_NAME);
+  await adminSeedSubmission(hw, student.id, { name: LONG_NAME });
+
+  const admin = adminClient();
+  const lec = await admin.from("lectures").insert({ title: `t_mob_lec_${randomBytes(3).toString("hex")}` }).select("id").single();
+  if (lec.error) throw new Error(lec.error.message);
+  trackLecture(lec.data.id);
+  trackFolder("lectures", lec.data.id);
+  const lPath = `${lec.data.id}/${randomUUID()}.pdf`;
+  trackObject("lectures", lPath);
+  const up = await admin.storage.from("lectures").upload(lPath, new Blob(["%PDF-1.4 t"]), { contentType: "application/octet-stream" });
+  if (up.error) throw new Error(up.error.message);
+  const lf = await admin
+    .from("lecture_files")
+    .insert({ lecture_id: lec.data.id, original_name: LONG_NAME, object_path: lPath, size_bytes: 10 });
+  if (lf.error) throw new Error(lf.error.message);
+
+  await loginVia(page, student.username, student.password);
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+  await page.goto(`/homework/${hw}`);
+  await expectNoHorizontalOverflow(page, page.getByText(LONG_NAME).first());
+  await page.goto("/lectures");
+  await expectNoHorizontalOverflow(page, page.getByText(LONG_NAME).first());
+
+  await page.context().clearCookies();
+  await asTeacher(page);
+  await page.goto(`/teacher/homework/${hw}`);
+  await expectNoHorizontalOverflow(page, page.getByText(LONG_NAME).first());
+  await page.goto("/teacher/lectures");
+  await expectNoHorizontalOverflow(page, page.getByText(LONG_NAME).first());
+});
+
+test("the Delete panel fits and Delete works on a phone", async ({ page }) => {
+  const s = await makeTestUser("student", { isActive: false, displayName: "t_Phone Kid" });
+  await asTeacher(page);
+  await page.goto("/teacher/students");
+  const row = page.getByRole("row", { name: new RegExp(s.username) });
+  await row.getByRole("button", { name: "Delete…" }).click();
+  const typed = row.getByLabel(`Type ${s.username} to confirm`);
+  await expectNoHorizontalOverflow(page, typed);
+  for (const el of [typed, row.getByRole("button", { name: "Delete permanently" }), row.getByRole("button", { name: "Cancel" })]) {
+    await expectInViewport(page, el);
+  }
+  await typed.fill(s.username);
+  await row.getByRole("button", { name: "Delete permanently" }).click();
+  await expect(page.getByText(`${s.username} was deleted.`)).toBeVisible();
   expect(await noSidewaysScroll(page)).toBe(true);
+  expect((await adminClient().from("profiles").select("id").eq("id", s.id)).data).toEqual([]);
+});
+
+test("the BST/GMT radios fit on a phone", async ({ page }) => {
+  // Next last Sunday of October whose repeated 01:30 is still in the future (computed once).
+  let day = "";
+  for (let y = new Date().getUTCFullYear(); !day; y++) {
+    const d = new Date(Date.UTC(y, 9, 31));
+    d.setUTCDate(31 - d.getUTCDay());
+    if (Date.UTC(y, 9, d.getUTCDate(), 1, 30) > Date.now()) day = d.toISOString().slice(0, 10);
+  }
+  const title = `t_mob_${randomBytes(3).toString("hex")}`;
+  trackAssignmentTitle(title);
+  await asTeacher(page);
+  await page.goto("/teacher/homework/new");
+  await page.getByLabel("Title", { exact: true }).fill(title);
+  await page.getByLabel("Deadline date", { exact: true }).fill(day);
+  await page.getByLabel("Deadline time", { exact: true }).fill("01:30");
+  await page.getByLabel("Question files").setInputFiles([{ name: "t_q.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(2048, 1) }]);
+  await page.getByRole("button", { name: "Create homework" }).click();
+  const bst = page.getByLabel("BST (first time)");
+  const gmt = page.getByLabel("GMT (second time)");
+  await expectNoHorizontalOverflow(page, bst);
+  for (const radio of [bst, gmt]) {
+    await expect(radio).toBeVisible();
+    await expectInViewport(page, radio);
+  }
+  for (const name of ["BST (first time)", "GMT (second time)"]) {
+    expect((await page.locator("label", { hasText: name }).boundingBox())!.height).toBeGreaterThanOrEqual(40);
+  }
 });

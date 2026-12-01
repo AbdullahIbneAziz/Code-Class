@@ -46,6 +46,8 @@ export const muted = "text-black/70 dark:text-white/70";
 export const mutedFaint = "text-black/60 dark:text-white/60";
 /** Small neutral chip. */
 export const badge = "rounded bg-black/10 px-2 py-0.5 text-xs dark:bg-white/15";
+/** Lets file names, usernames and display names with no spaces break instead of pushing the page sideways. */
+export const breakText = "[overflow-wrap:anywhere]";
 /** Underlined text-link action with a 40 px tap height. */
 export const linkButton = "inline-flex min-h-10 items-center underline";
 

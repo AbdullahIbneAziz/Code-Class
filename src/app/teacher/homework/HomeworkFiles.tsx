@@ -8,7 +8,7 @@ import { uploadAndAttach, uploadAndReplace } from "@/lib/files/attach";
 import type { FileRow } from "@/lib/files/types";
 import { ALLOWED_EXT, BUCKET, validateFile } from "@/lib/files/rules";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
-import { alertError, buttonClass as btn, muted } from "@/lib/ui/styles";
+import { alertError, buttonClass as btn, muted, breakText } from "@/lib/ui/styles";
 
 const ACCEPT = ALLOWED_EXT.question.map((e) => "." + e).join(",");
 
@@ -47,7 +47,7 @@ function FileItem({ assignmentId, file }: { assignmentId: string; file: FileRow 
 
   return (
     <li className="py-1">
-      <span className="mr-3">{file.originalName}</span>
+      <span className={`mr-3 ${breakText}`}>{file.originalName}</span>
       <DownloadButton bucket={BUCKET.question} objectPath={file.objectPath} downloadName={file.originalName} />{" "}
       <button type="button" disabled={!hydrated || pending} className={btn} onClick={() => ref.current?.click()}>
         Replace

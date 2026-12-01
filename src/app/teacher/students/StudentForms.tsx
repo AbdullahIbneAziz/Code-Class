@@ -11,7 +11,7 @@ import {
   setStudentActiveAction,
   type ActionState,
 } from "@/actions/teacher-students";
-import { alertError, buttonBase as btn, inputClass as input, muted, noticeDanger, noticeOk, statusOk } from "@/lib/ui/styles";
+import { alertError, breakText, buttonBase as btn, inputClass as input, muted, noticeDanger, noticeOk, statusOk } from "@/lib/ui/styles";
 
 
 function TempPassword({ value }: { value: string }) {
@@ -20,7 +20,7 @@ function TempPassword({ value }: { value: string }) {
     <div className={`mt-2 ${noticeOk} text-sm`}>
       <div>
         Temporary password (shown once):{" "}
-        <code data-testid="temp-password" className="font-mono font-semibold">{value}</code>{" "}
+        <code data-testid="temp-password" className="break-all font-mono font-semibold">{value}</code>{" "}
         <button
           type="button"
           className={btn}
@@ -135,7 +135,7 @@ function DeletePanel({ id, username, displayName }: { id: string; username: stri
           autoComplete="off"
         />
       </label>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button type="submit" disabled={!hydrated || pending || exporting} className={btn}>Delete permanently</button>
         <button
           type="button"
@@ -175,8 +175,8 @@ export function RowActions({
   const confirming = confirmFor === active;
   const setConfirming = (v: boolean) => setConfirmFor(v ? active : null);
   return (
-    <div className="flex flex-col gap-2">
-      <form action={resetAction} className="flex gap-2">
+    <div className={`flex flex-col gap-2 ${breakText}`}>
+      <form action={resetAction} className="flex flex-wrap gap-2">
         <input type="hidden" name="studentId" value={id} />
         <input
           name="tempPassword"
@@ -184,27 +184,27 @@ export function RowActions({
           minLength={8}
           aria-label={`Reset password for ${username}`}
           placeholder="New temporary password"
-          className={input}
+          className={`${input} min-w-0 grow sm:grow-0`}
           autoComplete="off"
         />
         <button type="submit" className={btn}>Reset password</button>
       </form>
       <Err state={reset} />
       {reset?.ok && reset.tempPassword && <TempPassword value={reset.tempPassword} />}
-      <form action={renameAction} className="flex gap-2">
+      <form action={renameAction} className="flex flex-wrap gap-2">
         <input type="hidden" name="studentId" value={id} />
         <input
           name="username"
           required
           aria-label={`Rename ${username}`}
           placeholder="New name"
-          className={input}
+          className={`${input} min-w-0 grow sm:grow-0`}
           autoComplete="off"
         />
         <button type="submit" className={btn}>Rename</button>
       </form>
       <Err state={rename} />
-      <form action={toggleAction} className="flex gap-2">
+      <form action={toggleAction} className="flex flex-wrap gap-2">
         <input type="hidden" name="studentId" value={id} />
         <input type="hidden" name="active" value={active ? "false" : "true"} />
         {active && !confirming ? (

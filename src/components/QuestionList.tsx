@@ -1,7 +1,7 @@
 import { DownloadButton } from "@/components/DownloadButton";
 import { BUCKET } from "@/lib/files/rules";
 import type { FileRow } from "@/lib/files/types";
-import { muted } from "@/lib/ui/styles";
+import { muted, breakText } from "@/lib/ui/styles";
 
 /** The student's "Questions" section. `headingId` (the test page) links the section to its heading. */
 export function QuestionList({ files, headingId }: { files: FileRow[]; headingId?: string }) {
@@ -14,7 +14,7 @@ export function QuestionList({ files, headingId }: { files: FileRow[]; headingId
       <ul className="mt-2">
         {files.map((f) => (
           <li key={f.id} className="py-1">
-            <span className="mr-3">{f.originalName}</span>
+            <span className={`mr-3 ${breakText}`}>{f.originalName}</span>
             <DownloadButton bucket={BUCKET.question} objectPath={f.objectPath} downloadName={f.originalName} />
           </li>
         ))}

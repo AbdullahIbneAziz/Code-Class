@@ -14,7 +14,7 @@ import { uploadAndAttach, uploadAndReplace } from "@/lib/files/attach";
 import { ALLOWED_EXT, BUCKET, validateFile } from "@/lib/files/rules";
 import type { Lecture } from "@/lib/lectures/queries";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
-import { alertError, buttonClass as btn, cardClass, inputClass as input } from "@/lib/ui/styles";
+import { alertError, buttonClass as btn, cardClass, inputClass as input, breakText } from "@/lib/ui/styles";
 
 const ACCEPT = ALLOWED_EXT.lecture.map((e) => "." + e).join(",");
 
@@ -150,7 +150,7 @@ function FileRowView({ lectureId, file }: { lectureId: string; file: Lecture["fi
 
   return (
     <li className="py-1">
-      <span className="mr-3">{file.originalName}</span>
+      <span className={`mr-3 ${breakText}`}>{file.originalName}</span>
       <DownloadButton bucket={BUCKET.lecture} objectPath={file.objectPath} downloadName={file.originalName} />{" "}
       <button type="button" disabled={!hydrated || pending} className={btn} onClick={() => inputRef.current?.click()}>
         Replace

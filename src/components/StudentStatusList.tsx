@@ -2,6 +2,7 @@ import { ExceptionForm } from "@/components/ExceptionForm";
 import { MarkForm } from "@/components/MarkForm";
 import { UkTime } from "@/components/UkTime";
 import { itemLabel } from "@/lib/homework/status";
+import { breakText } from "@/lib/ui/styles";
 import type { StudentItem, TeacherHomeworkDetail } from "@/lib/homework/types";
 
 /** Which item the per-student exception forms act on; omit to show the list without them. */
@@ -20,7 +21,7 @@ export function StudentStatusList(
       <h2 className="text-lg font-semibold">Student status</h2>
       <ul className="mt-2 text-sm">
         {students.map((s) => (
-          <li key={s.studentId} aria-label={s.studentName} className="mb-3">
+          <li key={s.studentId} aria-label={s.studentName} className={`mb-3 ${breakText}`}>
             {s.studentName}
             {s.studentIsActive ? "" : " (inactive)"}: {itemLabel(s)}
             {exceptions?.overrides[s.studentId] && (

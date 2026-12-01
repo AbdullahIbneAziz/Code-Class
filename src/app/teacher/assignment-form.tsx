@@ -6,7 +6,7 @@ import { uploadAndAttach } from "@/lib/files/attach";
 import { ALLOWED_EXT, validateFile } from "@/lib/files/rules";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { useHydrated } from "@/lib/ui/useHydrated";
-import { alertError, muted } from "@/lib/ui/styles";
+import { alertError, breakText, muted } from "@/lib/ui/styles";
 
 /** What both the homework and the class-test actions return. */
 export type AssignmentFormState =
@@ -77,7 +77,7 @@ export function StudentsFieldset({ students }: { students: { id: string; display
       <legend className="font-medium">Students</legend>
       {students.length === 0 && <p className={muted}>There are no active students yet.</p>}
       {students.map((s) => (
-        <label key={s.id} className="block">
+        <label key={s.id} className={`block ${breakText}`}>
           <input type="checkbox" name="studentIds" value={s.id} defaultChecked /> {s.displayName} ({s.username})
         </label>
       ))}

@@ -10,7 +10,7 @@ import { BUCKET } from "@/lib/files/rules";
 import { statusLabel } from "@/lib/homework/status";
 import type { StudentItem } from "@/lib/homework/types";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
-import { alertError, buttonInverted, muted } from "@/lib/ui/styles";
+import { alertError, buttonInverted, muted, breakText } from "@/lib/ui/styles";
 
 /**
  * `deadlinePassed` (and, for tests, `opened`) are computed on the server at request time. They only
@@ -80,7 +80,7 @@ export function SubmitPanel({
           </p>
           <p>{statusLabel(item)}</p>
           <p className="mt-1">
-            <span className="mr-3">{item.submissionName}</span>
+            <span className={`mr-3 ${breakText}`}>{item.submissionName}</span>
             <DownloadButton bucket={BUCKET.submission} objectPath={item.submissionPath} downloadName={item.submissionName} />
           </p>
           {!locked && (

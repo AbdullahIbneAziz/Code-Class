@@ -1,7 +1,7 @@
 import { MarkForm } from "@/components/MarkForm";
 import { UkTime } from "@/components/UkTime";
 import type { StudentItem } from "@/lib/homework/types";
-import { cardClass, muted } from "@/lib/ui/styles";
+import { breakText, cardClass, muted } from "@/lib/ui/styles";
 
 export function MarkingQueue({ items }: { items: StudentItem[] }) {
   if (items.length === 0) return <p className={`mt-6 ${muted}`}>Nothing to mark.</p>;
@@ -15,7 +15,7 @@ export function MarkingQueue({ items }: { items: StudentItem[] }) {
             aria-label={`${i.title}, ${i.studentName}`}
             className={cardClass}
           >
-            <p className="font-medium">
+            <p className={`font-medium ${breakText}`}>
               {i.title}, {i.studentName}
               {i.isLate ? " (late)" : ""}
             </p>

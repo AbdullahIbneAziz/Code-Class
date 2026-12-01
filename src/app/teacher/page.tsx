@@ -14,7 +14,7 @@ import { formatPct } from "@/lib/progress/format";
 import { listStudentsAtAGlance } from "@/lib/progress/queries";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { lastSeenLabel } from "@/lib/time/uk";
-import { buttonBase as button, cardClass, noticeDanger } from "@/lib/ui/styles";
+import { breakText, buttonBase as button, cardClass, noticeDanger } from "@/lib/ui/styles";
 
 const cell = "px-2 py-1 text-left";
 
@@ -107,7 +107,7 @@ export default async function TeacherHome() {
             <tbody>
               {glance.map((g) => (
                 <tr key={g.studentId} className="border-t border-black/10 dark:border-white/15">
-                  <th scope="row" className={`${cell} font-medium`}>
+                  <th scope="row" className={`${cell} font-medium ${breakText}`}>
                     {g.displayName}
                   </th>
                   <td className={cell}>{g.progress.submitted}</td>
@@ -136,7 +136,7 @@ export default async function TeacherHome() {
               <p className="mt-1 text-sm">
                 Due <UkTime at={h.dueAt} teacher />
               </p>
-              <p className="mt-1 text-sm">
+              <p className={`mt-1 text-sm ${breakText}`}>
                 {h.students.map((s) => `${s.studentName}${s.studentIsActive ? "" : " (inactive)"}: ${itemLabel(s)}`).join(" · ")}
               </p>
               <p className="mt-1 text-sm">Solution: {h.solutionUploaded ? "uploaded" : "not uploaded"}</p>

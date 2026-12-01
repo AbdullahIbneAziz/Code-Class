@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { setHomeworkStudentsAction } from "@/actions/homework";
-import { alertError, buttonClass as btn } from "@/lib/ui/styles";
+import { alertError, breakText, buttonClass as btn } from "@/lib/ui/styles";
 
 
 export type StudentOption = { id: string; label: string };
@@ -42,7 +42,7 @@ export function HomeworkStudents({
       <fieldset className="text-sm">
         <legend className="text-lg font-semibold">Students</legend>
         {options.map((o) => (
-          <label key={o.id} className="block">
+          <label key={o.id} className={`block ${breakText}`}>
             <input
               type="checkbox"
               checked={ticked.has(o.id)}

@@ -1,7 +1,7 @@
 import { DownloadButton } from "@/components/DownloadButton";
 import { BUCKET } from "@/lib/files/rules";
 import type { FileRow } from "@/lib/files/types";
-import { muted } from "@/lib/ui/styles";
+import { muted, breakText } from "@/lib/ui/styles";
 
 /** The solution download, or the notice that explains why there is none. The anchor is `#solution`. */
 export function SolutionSection({ solution, notice }: { solution: FileRow | null; notice: string | null }) {
@@ -12,7 +12,7 @@ export function SolutionSection({ solution, notice }: { solution: FileRow | null
       </h2>
       {solution ? (
         <p className="mt-2">
-          <span className="mr-3">{solution.originalName}</span>
+          <span className={`mr-3 ${breakText}`}>{solution.originalName}</span>
           <DownloadButton
             bucket={BUCKET.solution}
             objectPath={solution.objectPath}

@@ -3,7 +3,7 @@ import { UkTime } from "@/components/UkTime";
 import { BUCKET } from "@/lib/files/rules";
 import { listLectures } from "@/lib/lectures/queries";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { cardClass, muted } from "@/lib/ui/styles";
+import { cardClass, muted, breakText } from "@/lib/ui/styles";
 
 export default async function StudentLecturesPage() {
   const lectures = await listLectures(await createServerSupabase());
@@ -22,7 +22,7 @@ export default async function StudentLecturesPage() {
             <ul className="mt-3">
               {l.files.map((f) => (
                 <li key={f.id} className="py-1">
-                  <span className="mr-3">{f.originalName}</span>
+                  <span className={`mr-3 ${breakText}`}>{f.originalName}</span>
                   <DownloadButton bucket={BUCKET.lecture} objectPath={f.objectPath} downloadName={f.originalName} />
                 </li>
               ))}

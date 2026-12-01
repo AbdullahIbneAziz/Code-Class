@@ -55,11 +55,11 @@ export function UkDateTimeField({
       {showZone && !disabled && (
         <fieldset className="text-sm">
           <legend className="font-medium">BST (first time) or GMT (second time)?</legend>
-          <label className="mr-4">
-            <input type="radio" name={`${name}Zone`} value="BST" defaultChecked={zoneDefault === "BST"} required /> BST (first time)
+          <label className="mr-4 inline-flex min-h-10 items-center gap-2">
+            <input type="radio" name={`${name}Zone`} value="BST" defaultChecked={zoneDefault === "BST"} required />BST (first time)
           </label>
-          <label>
-            <input type="radio" name={`${name}Zone`} value="GMT" defaultChecked={zoneDefault === "GMT"} required /> GMT (second time)
+          <label className="inline-flex min-h-10 items-center gap-2">
+            <input type="radio" name={`${name}Zone`} value="GMT" defaultChecked={zoneDefault === "GMT"} required />GMT (second time)
           </label>
         </fieldset>
       )}

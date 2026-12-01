@@ -8,7 +8,7 @@ import type { FileRow } from "@/lib/files/types";
 import { ALLOWED_EXT, BUCKET, validateFile } from "@/lib/files/rules";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { useHydrated } from "@/lib/ui/useHydrated";
-import { alertError, buttonClass as btn, muted } from "@/lib/ui/styles";
+import { alertError, buttonClass as btn, muted, breakText } from "@/lib/ui/styles";
 
 const ACCEPT = ALLOWED_EXT.solution.map((e) => "." + e).join(",");
 
@@ -49,7 +49,7 @@ export function HomeworkSolution({ assignmentId, solution }: { assignmentId: str
       <h2 className="text-lg font-semibold">Solution</h2>
       {solution ? (
         <p className="mt-1">
-          <span className="mr-3">{solution.originalName}</span>
+          <span className={`mr-3 ${breakText}`}>{solution.originalName}</span>
           <DownloadButton bucket={BUCKET.solution} objectPath={solution.objectPath} downloadName={solution.originalName} />
         </p>
       ) : (
