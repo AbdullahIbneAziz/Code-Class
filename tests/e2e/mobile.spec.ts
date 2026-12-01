@@ -113,7 +113,7 @@ test("the Students page has no horizontal overflow and each student shows as a c
   }
   expect((await row.getByRole("button", { name: "Deactivate" }).boundingBox())!.height).toBeGreaterThanOrEqual(40);
   // a card, not a table row: the header row is hidden and each value carries its label
-  await expect(page.getByRole("columnheader", { name: "Username" })).toBeHidden();
+  await expect(page.locator("thead")).toBeHidden();
   await expect(row.getByText("Last login")).toBeVisible();
 });
 
