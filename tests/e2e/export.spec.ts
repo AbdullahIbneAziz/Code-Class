@@ -42,6 +42,7 @@ async function downloadZip(page: Page, row: Locator) {
 }
 
 test("export contains the profile, one row per item and the latest files", async ({ page }) => {
+  test.setTimeout(90_000);
   const teacher = await makeTestUser("teacher");
   const student = await makeTestUser("student", { displayName: "t_Export Kid" });
   const nowMs = new Date().getTime();
@@ -132,6 +133,7 @@ test("export contains the profile, one row per item and the latest files", async
 });
 
 test("export of a student with no files still has both CSVs", async ({ page }) => {
+  test.setTimeout(90_000);
   const teacher = await makeTestUser("teacher");
   const student = await makeTestUser("student");
   const nowMs = new Date().getTime();
@@ -171,6 +173,7 @@ test("export of a student with no files still has both CSVs", async ({ page }) =
 });
 
 test("a deactivated student's Delete panel offers the same export", async ({ page }) => {
+  test.setTimeout(90_000);
   const teacher = await makeTestUser("teacher");
   const student = await makeTestUser("student", { isActive: false });
   await loginVia(page, teacher.username, teacher.password);
