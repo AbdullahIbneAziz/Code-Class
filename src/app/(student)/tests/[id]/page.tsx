@@ -1,16 +1,15 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { DownloadButton } from "@/components/DownloadButton";
+import { QuestionList } from "@/components/QuestionList";
 import { TestClock } from "@/components/TestClock";
 import { SolutionSection } from "@/components/SolutionSection";
 import { UkTime } from "@/components/UkTime";
 import { YourMark } from "@/components/YourMark";
-import { BUCKET } from "@/lib/files/rules";
 import { getMyItem, listMySolutions, listQuestionFiles } from "@/lib/homework/queries";
 import { itemLabel, solutionNotice } from "@/lib/homework/status";
 import { testPhase } from "@/lib/tests/phase";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { SubmitPanel } from "../../homework/[id]/SubmitPanel";
+import { SubmitPanel } from "@/components/SubmitPanel";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -63,20 +62,7 @@ export default async function StudentTestDetail({ params }: { params: Promise<{ 
       ) : (
         <>
           {instructions && <p className="mt-4 whitespace-pre-wrap">{instructions}</p>}
-          <section className="mt-6" aria-labelledby="questions-heading">
-            <h2 id="questions-heading" className="text-lg font-semibold">
-              Questions
-            </h2>
-            {files.length === 0 && <p className="mt-2 text-sm text-black/70 dark:text-white/70">No question files.</p>}
-            <ul className="mt-2">
-              {files.map((f) => (
-                <li key={f.id} className="py-1">
-                  <span className="mr-3">{f.originalName}</span>
-                  <DownloadButton bucket={BUCKET.question} objectPath={f.objectPath} downloadName={f.originalName} />
-                </li>
-              ))}
-            </ul>
-          </section>
+          <QuestionList files={files} headingId="questions-heading" />
         </>
       )}
       <YourMark item={item} />

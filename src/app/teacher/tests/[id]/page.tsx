@@ -1,10 +1,9 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { UkTime } from "@/components/UkTime";
-import { MarkForm } from "@/components/MarkForm";
+import { StudentStatusList } from "@/components/StudentStatusList";
 import { UnlockSolution } from "@/components/UnlockSolution";
 import { getHomeworkForTeacher, listActiveStudents } from "@/lib/homework/queries";
-import { hasPassed, itemLabel } from "@/lib/homework/status";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { testPhase } from "@/lib/tests/phase";
 import { toUkInputParts } from "@/lib/time/uk";
@@ -32,7 +31,8 @@ export default async function EditTestPage({
   const t = await getHomeworkForTeacher(client, id, "test");
   if (!t) notFound();
   const active = await listActiveStudents(client);
-  const phase = testPhase(t.opensAt, t.dueAt, new Date().getTime());
+  const nowMs = new Date().getTime();
+  const phase = testPhase(t.opensAt, t.dueAt, nowMs);
 
   const activeIds = new Set(active.map((s) => s.id));
   const options = [
@@ -64,30 +64,7 @@ export default async function EditTestPage({
         phase={phase}
         isVisible={t.isVisible}
       />
-      <section className="mt-8">
-        <h2 className="text-lg font-semibold">Student status</h2>
-        <ul className="mt-2 text-sm">
-          {t.students.map((s) => (
-            <li key={s.studentId} aria-label={s.studentName} className="mb-3">
-              {s.studentName}
-              {s.studentIsActive ? "" : " (inactive)"}: {itemLabel(s)}
-              {s.submissionId && (
-                <div className="mt-1">
-                  <p>
-                    Submitted {s.submittedAt && <UkTime at={s.submittedAt} teacher />}
-                  </p>
-                  {s.isMarked && s.markedAt && (
-                    <p>
-                      Marked <UkTime at={s.markedAt} teacher />
-                    </p>
-                  )}
-                  {hasPassed(s.effectiveDueAt) ? <MarkForm item={s} /> : <p>Mark after the test ends.</p>}
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
+      <StudentStatusList students={t.students} markGate="afterOwnEnd" nowMs={nowMs} />
       <HomeworkFiles assignmentId={t.id} files={t.files} anySubmission={t.anySubmission} />
       <HomeworkSolution assignmentId={t.id} solution={t.solution} />
       <UnlockSolution assignmentId={t.id} unlocked={t.solutionUnlockedForAll} />

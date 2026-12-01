@@ -1,8 +1,7 @@
 import { notFound } from "next/navigation";
 import { UkTime } from "@/components/UkTime";
 import { getHomeworkForTeacher, listActiveStudents } from "@/lib/homework/queries";
-import { itemLabel } from "@/lib/homework/status";
-import { MarkForm } from "@/components/MarkForm";
+import { StudentStatusList } from "@/components/StudentStatusList";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { toUkInputParts } from "@/lib/time/uk";
 import { DeleteHomework } from "../DeleteHomework";
@@ -56,30 +55,7 @@ export default async function EditHomeworkPage({
         due={toUkInputParts(new Date(hw.dueAt))}
         isVisible={hw.isVisible}
       />
-      <section className="mt-8">
-        <h2 className="text-lg font-semibold">Student status</h2>
-        <ul className="mt-2 text-sm">
-          {hw.students.map((s) => (
-            <li key={s.studentId} aria-label={s.studentName} className="mb-3">
-              {s.studentName}
-              {s.studentIsActive ? "" : " (inactive)"}: {itemLabel(s)}
-              {s.submissionId && (
-                <div className="mt-1">
-                  <p>
-                    Submitted {s.submittedAt && <UkTime at={s.submittedAt} teacher />}
-                  </p>
-                  {s.isMarked && s.markedAt && (
-                    <p>
-                      Marked <UkTime at={s.markedAt} teacher />
-                    </p>
-                  )}
-                  <MarkForm item={s} />
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
+      <StudentStatusList students={hw.students} markGate="always" nowMs={0} />
       <HomeworkFiles assignmentId={hw.id} files={hw.files} anySubmission={hw.anySubmission} />
       <HomeworkSolution assignmentId={hw.id} solution={hw.solution} />
       <UnlockSolution assignmentId={hw.id} unlocked={hw.solutionUnlockedForAll} />
