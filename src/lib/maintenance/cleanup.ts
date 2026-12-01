@@ -143,9 +143,18 @@ async function removeBatches(
  * Order: (1) snapshot every live path; (2) replaced files older than 1 h: objects, then their rows;
  * (3) per bucket, objects no row points to, not in replaced_files, older than 1 h.
  * Each delete batch is re-checked against the live tables immediately before it is sent.
- * Writes app_meta.last_cleanup_at = nowMs only when every step succeeded.
+ * Records app_meta.last_cleanup_at = nowMs BEFORE the work (a claim), so a slow, timed-out or partly
+ * failing run is not restarted on every dashboard visit; failures still throw (and are logged).
  */
 export async function runCleanup(admin: SupabaseClient, nowMs: number): Promise<{ removed: number }> {
+  const { error } = await admin
+    .from("app_meta")
+    .upsert({ key: META_KEY, value: new Date(nowMs).toISOString() }, { onConflict: "key" });
+  if (error) throw new Error(`clean-up: writing ${META_KEY}: ${error.message}`);
+  return sweep(admin, nowMs);
+}
+
+async function sweep(admin: SupabaseClient, nowMs: number): Promise<{ removed: number }> {
   const live = await livePaths(admin);
   const replaced = await replacedRows(admin);
   const isOld = (stamp: number) => nowMs - stamp > MIN_AGE_MS;
@@ -180,15 +189,14 @@ export async function runCleanup(admin: SupabaseClient, nowMs: number): Promise<
   }
 
   if (errors.length) throw new Error(`clean-up: ${errors.join("; ")}`);
-
-  const { error } = await admin
-    .from("app_meta")
-    .upsert({ key: META_KEY, value: new Date(nowMs).toISOString() }, { onConflict: "key" });
-  if (error) throw new Error(`clean-up: writing ${META_KEY}: ${error.message}`);
   return { removed };
 }
 
-/** Runs clean-up only if the last run was 6+ hours ago, or never (or unreadable). */
+/**
+ * Runs clean-up only if the last run started 6+ hours ago, or never (or unreadable).
+ * The run is claimed first with a compare-and-set on last_cleanup_at: only the caller whose write
+ * changed the value it read goes on, so two dashboard loads at once start at most one run.
+ */
 export async function cleanUpIfDue(
   admin: SupabaseClient,
   nowMs: number,
@@ -197,6 +205,18 @@ export async function cleanUpIfDue(
   if (error) throw new Error(`clean-up: reading ${META_KEY}: ${error.message}`);
   const last = Date.parse((data?.value as string | null | undefined) ?? "");
   if (!Number.isNaN(last) && nowMs - last < AUTO_INTERVAL_MS) return { ran: false };
-  const r = await runCleanup(admin, nowMs);
+  const value = new Date(nowMs).toISOString();
+  if (!data) {
+    const ins = await admin.from("app_meta").insert({ key: META_KEY, value });
+    if (ins.error?.code === "23505") return { ran: false }; // another caller claimed it first
+    if (ins.error) throw new Error(`clean-up: claiming ${META_KEY}: ${ins.error.message}`);
+  } else {
+    const old = data.value as string | null;
+    const q = admin.from("app_meta").update({ value }).eq("key", META_KEY);
+    const upd = await (old === null ? q.is("value", null) : q.eq("value", old)).select("key");
+    if (upd.error) throw new Error(`clean-up: claiming ${META_KEY}: ${upd.error.message}`);
+    if ((upd.data ?? []).length !== 1) return { ran: false };
+  }
+  const r = await sweep(admin, nowMs);
   return { ran: true, removed: r.removed };
 }

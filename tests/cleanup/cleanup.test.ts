@@ -1,5 +1,6 @@
 // Runs runCleanup over the WHOLE test project with an injected clock (nowMs = now + 2 h makes every
-// orphan "old"). Run this file only when no other suite is using the test project (parallel rule).
+// orphan "old"). It lives outside tests/api so `npm run test:api` never runs it beside other suites: run it
+// alone with `npm run test:cleanup` when nothing else is using the test project (parallel rule).
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
@@ -17,7 +18,7 @@ import {
   trackLecture,
   trackObject,
   type TestUser,
-} from "./helpers";
+} from "../api/helpers";
 import { cleanUpIfDue, cleanupMessage, runCleanup } from "@/lib/maintenance/cleanup";
 
 const HOUR = 3_600_000;
@@ -161,6 +162,33 @@ describe("file clean-up", () => {
     const r = await runCleanup(admin, Date.now() + 2 * HOUR);
     expect(r.removed).toBeGreaterThanOrEqual(3);
     for (const [bucket, path] of Object.entries(t)) expect(await exists(bucket, path), bucket).toBe(false);
+    await expectLiveKept();
+  });
+
+  it("an old object whose replaced_files row is younger than 1 hour is kept with its row", { timeout: 120_000 }, async () => {
+    const nowMs = Date.now() + 2 * HOUR;
+    const path = await orphan("submissions", subPath());
+    const row = { bucket: "submissions", object_path: path, replaced_at: new Date(nowMs - 30 * 60_000).toISOString() };
+    expect((await admin.from("replaced_files").insert(row)).error).toBeNull();
+    await runCleanup(admin, nowMs);
+    expect(await exists("submissions", path)).toBe(true);
+    const left = await admin.from("replaced_files").select("object_path").eq("bucket", "submissions").eq("object_path", path);
+    expect(left.data).toHaveLength(1);
+    await expectLiveKept();
+  });
+
+  it("two due checks at once start exactly one run, claimed before it starts", { timeout: 120_000 }, async () => {
+    const now = Date.now();
+    await setMeta(new Date(now - 7 * HOUR).toISOString());
+    const results = await Promise.all([cleanUpIfDue(admin, now), cleanUpIfDue(admin, now + 1)]);
+    expect(results.filter((r) => r.ran)).toHaveLength(1);
+    const meta = await readMeta();
+    expect([new Date(now).toISOString(), new Date(now + 1).toISOString()]).toContain(meta);
+
+    // With no row at all, the claim is an insert; the second concurrent insert loses.
+    await admin.from("app_meta").delete().eq("key", "last_cleanup_at");
+    const r2 = await Promise.all([cleanUpIfDue(admin, now), cleanUpIfDue(admin, now + 1)]);
+    expect(r2.filter((r) => r.ran)).toHaveLength(1);
     await expectLiveKept();
   });
 

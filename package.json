@@ -10,6 +10,7 @@
     "test": "vitest run tests/unit",
     "test:db": "vitest run tests/db",
     "test:api": "vitest run tests/api",
+    "test:cleanup": "vitest run tests/cleanup",
     "test:e2e": "playwright test",
     "db:push": "tsx scripts/db-push.ts",
     "db:push:test": "tsx scripts/db-push-test.ts",
