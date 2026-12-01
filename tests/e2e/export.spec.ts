@@ -28,7 +28,7 @@ async function putObject(assignmentId: string, studentId: string, ext: string, b
   trackObject("submissions", path);
   const { error } = await admin.storage
     .from("submissions")
-    .upload(path, new Blob([bytes], { type: "application/octet-stream" }), { upsert: false });
+    .upload(path, new Blob([bytes], { type: "application/octet-stream" }), { upsert: false, contentType: "application/octet-stream" });
   if (error) throw new Error(`upload failed: ${error.message}`);
   return path;
 }

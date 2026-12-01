@@ -21,7 +21,7 @@ function admin() {
 /** Uploads a 1-byte object with the admin Storage API and records it for cleanup (call before relying on it). */
 export async function uploadObject(track: Committed, bucket: string, name: string): Promise<void> {
   track.objects.push({ bucket, name });
-  const { error } = await admin().storage.from(bucket).upload(name, new Blob(["x"]), { upsert: false });
+  const { error } = await admin().storage.from(bucket).upload(name, new Blob(["x"], { type: "application/octet-stream" }), { upsert: false, contentType: "application/octet-stream" });
   if (error) throw new Error(`upload ${bucket}/${name}: ${error.message}`);
 }
 

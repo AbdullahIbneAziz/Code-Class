@@ -31,7 +31,7 @@ async function seed(partial: Parameters<typeof adminSeedAssignment>[0], who: Tes
   if (withFile) {
     const path = `${id}/${randomUUID()}.pdf`;
     const a = adminClient();
-    const up = await a.storage.from("questions").upload(path, Buffer.alloc(512, 1), { contentType: "application/pdf", upsert: false });
+    const up = await a.storage.from("questions").upload(path, Buffer.alloc(512, 1), { contentType: "application/octet-stream", upsert: false });
     if (up.error) throw new Error(up.error.message);
     const ins = await a
       .from("assignment_files")

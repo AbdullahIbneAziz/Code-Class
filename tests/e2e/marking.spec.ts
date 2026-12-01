@@ -128,7 +128,7 @@ test("a new upload after the page loaded is refused with the new-version message
   trackObject("submissions", newPath);
   const up = await adminClient()
     .storage.from("submissions")
-    .upload(newPath, new Blob([NEW_BODY], { type: "application/json" }));
+    .upload(newPath, new Blob([NEW_BODY], { type: "application/octet-stream" }), { contentType: "application/octet-stream" });
   expect(up.error).toBeNull();
   const upd = await adminClient().from("submissions").update({ revision: 2, object_path: newPath }).eq("id", sub.id);
   expect(upd.error).toBeNull();

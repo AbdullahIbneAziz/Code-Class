@@ -155,8 +155,8 @@ export async function adminSeedSubmission(
   const admin = adminClient();
   const objectPath = `${assignmentId}/${studentId}/${randomUUID()}.ipynb`;
   trackObject("submissions", objectPath);
-  const body = new Blob(['{"cells":[]}'], { type: "application/json" });
-  const { error: uErr } = await admin.storage.from("submissions").upload(objectPath, body, { upsert: false });
+  const body = new Blob(['{"cells":[]}'], { type: "application/octet-stream" });
+  const { error: uErr } = await admin.storage.from("submissions").upload(objectPath, body, { upsert: false, contentType: "application/octet-stream" });
   if (uErr) throw new Error(`seed upload failed: ${uErr.message}`);
   const { data, error } = await admin
     .from("submissions")
@@ -255,8 +255,8 @@ export async function adminSeedSolution(
   const admin = adminClient();
   const objectPath = `${assignmentId}/${randomUUID()}.ipynb`;
   trackObject("solutions", objectPath);
-  const body = new Blob(['{"cells":[]}'], { type: "application/json" });
-  const { error: uErr } = await admin.storage.from("solutions").upload(objectPath, body, { upsert: false });
+  const body = new Blob(['{"cells":[]}'], { type: "application/octet-stream" });
+  const { error: uErr } = await admin.storage.from("solutions").upload(objectPath, body, { upsert: false, contentType: "application/octet-stream" });
   if (uErr) throw new Error(`seed solution upload failed: ${uErr.message}`);
   const { data, error } = await admin
     .from("assignment_files")
@@ -281,8 +281,8 @@ export async function adminSeedQuestion(
   const admin = adminClient();
   const objectPath = `${assignmentId}/${randomUUID()}.pdf`;
   trackObject("questions", objectPath);
-  const body = new Blob(["%PDF-1.4 t_question"], { type: "application/pdf" });
-  const { error: uErr } = await admin.storage.from("questions").upload(objectPath, body, { upsert: false });
+  const body = new Blob(["%PDF-1.4 t_question"], { type: "application/octet-stream" });
+  const { error: uErr } = await admin.storage.from("questions").upload(objectPath, body, { upsert: false, contentType: "application/octet-stream" });
   if (uErr) throw new Error(`seed question upload failed: ${uErr.message}`);
   const { data, error } = await admin
     .from("assignment_files")

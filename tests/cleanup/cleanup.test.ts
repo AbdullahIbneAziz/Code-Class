@@ -38,7 +38,7 @@ async function exists(bucket: string, path: string): Promise<boolean> {
 /** Uploads an object with no row (cleanup registered first). */
 async function orphan(bucket: string, path: string): Promise<string> {
   trackObject(bucket, path);
-  const { error } = await admin.storage.from(bucket).upload(path, fileOfSize(8), { upsert: false });
+  const { error } = await admin.storage.from(bucket).upload(path, fileOfSize(8), { upsert: false, contentType: "application/octet-stream" });
   if (error) throw new Error(`orphan upload ${bucket}/${path}: ${error.message}`);
   return path;
 }
@@ -84,7 +84,7 @@ beforeAll(async () => {
   trackFolder("lectures", lectureId);
   const lPath = `${lectureId}/${randomUUID()}.pdf`;
   trackObject("lectures", lPath);
-  expect((await admin.storage.from("lectures").upload(lPath, fileOfSize(8))).error).toBeNull();
+  expect((await admin.storage.from("lectures").upload(lPath, fileOfSize(8), { contentType: "application/octet-stream" })).error).toBeNull();
   const lf = await admin
     .from("lecture_files")
     .insert({ lecture_id: lectureId, original_name: "t_l.pdf", object_path: lPath, size_bytes: 8 });

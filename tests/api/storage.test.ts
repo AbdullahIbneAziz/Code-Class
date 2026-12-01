@@ -27,7 +27,7 @@ const subPath = (a: string, s: string, ext = "ipynb") => `${a}/${s}/${uuid()}.${
 
 async function put(u: TestUser, bucket: string, path: string, body: Blob, upsert = false) {
   trackObject(bucket, path);
-  return u.client.storage.from(bucket).upload(path, body, { upsert });
+  return u.client.storage.from(bucket).upload(path, body, { upsert, contentType: "application/octet-stream" });
 }
 
 beforeAll(async () => {
@@ -192,7 +192,7 @@ describe("storage policies", () => {
       expect((await anon.storage.from(b).createSignedUrl(ownPath, 60)).error).not.toBeNull();
       expect((await anon.storage.from(b).download(ownPath)).error).not.toBeNull();
     }
-    const up = await anon.storage.from("submissions").upload(subPath(openHw, s1.id), fileOfSize(5));
+    const up = await anon.storage.from("submissions").upload(subPath(openHw, s1.id), fileOfSize(5), { contentType: "application/octet-stream" });
     expect(up.error).not.toBeNull();
   });
 
@@ -254,5 +254,17 @@ describe("solutions live rows", () => {
     expect((await s1.client.storage.from("solutions").createSignedUrl(newS, 60)).error).toBeNull();
     expect((await s1.client.storage.from("solutions").createSignedUrl(loose, 60)).error).not.toBeNull();
     expect((await s2.client.storage.from("solutions").createSignedUrl(newS, 60)).error).not.toBeNull();
+  });
+
+  it("an upload with a non-octet-stream content type is refused by the bucket", async () => {
+    for (const bucket of ["submissions", "lectures"] as const) {
+      const path = bucket === "submissions" ? subPath(openHw, s1.id) : `${uuid()}/${uuid()}.pdf`;
+      trackObject(bucket, path);
+      const client = bucket === "submissions" ? s1.client : teacher.client;
+      const { error } = await client.storage
+        .from(bucket)
+        .upload(path, new Blob([new Uint8Array(8)], { type: "application/pdf" }), { upsert: false, contentType: "application/pdf" });
+      expect(error, bucket).not.toBeNull();
+    }
   });
 });

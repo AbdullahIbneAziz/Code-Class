@@ -4,6 +4,9 @@ import type { ActionResult } from "@/lib/db/errors";
 
 export const TUS_THRESHOLD_BYTES = 6 * 1024 * 1024;
 
+/** Every upload is sent as this type; the buckets accept nothing else (the file's own type is never trusted). */
+export const UPLOAD_CONTENT_TYPE = "application/octet-stream";
+
 const REFUSED = "The upload was refused. The file may be the wrong type or too big, or uploads may be closed.";
 const FAILED = "The upload failed. Check your internet connection and try again.";
 
@@ -27,7 +30,6 @@ export function tusOptions(
   client: SupabaseClient,
   bucket: string,
   path: string,
-  contentType: string,
   cb: { onProgress: (fraction: number) => void; onSuccess: () => void; onError: (status: number | undefined) => void },
 ): tus.UploadOptions {
   // onShouldRetry is synchronous in tus-js-client, so the refresh is started there and awaited before the retry's request.
@@ -35,7 +37,7 @@ export function tusOptions(
   return {
     endpoint: `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/upload/resumable`,
     headers: { "x-upsert": "false" },
-    metadata: { bucketName: bucket, objectName: path, contentType, cacheControl: "3600" },
+    metadata: { bucketName: bucket, objectName: path, contentType: UPLOAD_CONTENT_TYPE, cacheControl: "3600" },
     chunkSize: 6 * 1024 * 1024,
     uploadDataDuringCreation: true,
     removeFingerprintOnSuccess: true,
@@ -77,9 +79,10 @@ export async function uploadObject(
   file: File,
   onProgress?: (fraction: number) => void,
 ): Promise<ActionResult> {
-  const contentType = file.type || "application/octet-stream";
   if (file.size <= TUS_THRESHOLD_BYTES) {
-    const { error } = await client.storage.from(bucket).upload(path, file, { upsert: false, contentType });
+    // storage-js sends a File/Blob as a multipart part with its own type, so re-wrap it: contentType alone would not override file.type.
+    const body = new Blob([file], { type: UPLOAD_CONTENT_TYPE });
+    const { error } = await client.storage.from(bucket).upload(path, body, { upsert: false, contentType: UPLOAD_CONTENT_TYPE });
     if (error) {
       return { ok: false, message: failureMessage(uploadErrorStatus(error)) };
     }
@@ -90,7 +93,7 @@ export async function uploadObject(
   return new Promise<ActionResult>((resolve) => {
     const upload = new tus.Upload(
       file,
-      tusOptions(client, bucket, path, contentType, {
+      tusOptions(client, bucket, path, {
         onProgress: (fraction) => onProgress?.(fraction),
         onSuccess: () => resolve({ ok: true }),
         onError: (status) => resolve({ ok: false, message: failureMessage(status) }),

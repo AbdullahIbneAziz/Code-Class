@@ -75,13 +75,14 @@ describe("tusOptions", () => {
   it("has no static authorization header and sets it per request", async () => {
     let token = "tok1";
     const client = { auth: { getSession: async () => ({ data: { session: { access_token: token } } }) } };
-    const o = tusOptions(client as never, "lectures", "x/y.pdf", "application/pdf", {
+    const o = tusOptions(client as never, "lectures", "x/y.pdf", {
       onProgress: () => {},
       onSuccess: () => {},
       onError: () => {},
     });
     expect(Object.keys(o.headers ?? {}).map((k) => k.toLowerCase())).not.toContain("authorization");
     expect(o.headers).toMatchObject({ "x-upsert": "false" });
+    expect(o.metadata).toMatchObject({ contentType: "application/octet-stream" });
     const set: Record<string, string> = {};
     await o.onBeforeRequest!({ setHeader: (k: string, v: string) => (set[k] = v) } as never);
     expect(set.authorization).toBe("Bearer tok1");

@@ -28,7 +28,7 @@ async function exists(path: string): Promise<boolean> {
 async function studentSubmits(u: TestUser, assignmentId: string): Promise<string> {
   const path = `${assignmentId}/${u.id}/${randomUUID()}.ipynb`;
   trackObject("submissions", path);
-  const up = await u.client.storage.from("submissions").upload(path, fileOfSize(8), { upsert: false });
+  const up = await u.client.storage.from("submissions").upload(path, fileOfSize(8), { upsert: false, contentType: "application/octet-stream" });
   expect(up.error).toBeNull();
   const { error } = await u.client.rpc("finalize_submission", {
     p_assignment_id: assignmentId,
@@ -71,12 +71,12 @@ describe("deleteStudent", () => {
     const aCurrent2 = await studentSubmits(A, hw2);
     const aAbandoned = `${hw1}/${A.id}/${randomUUID()}.ipynb`;
     trackObject("submissions", aAbandoned);
-    expect((await A.client.storage.from("submissions").upload(aAbandoned, fileOfSize(8))).error).toBeNull();
+    expect((await A.client.storage.from("submissions").upload(aAbandoned, fileOfSize(8), { contentType: "application/octet-stream" })).error).toBeNull();
     const b = await adminSeedSubmission(hw1, B.id);
     // A replaced_files row for B too, which must survive.
     const bReplaced = `${hw2}/${B.id}/${randomUUID()}.ipynb`;
     trackObject("submissions", bReplaced);
-    expect((await admin.storage.from("submissions").upload(bReplaced, fileOfSize(8))).error).toBeNull();
+    expect((await admin.storage.from("submissions").upload(bReplaced, fileOfSize(8), { contentType: "application/octet-stream" })).error).toBeNull();
     expect((await admin.from("replaced_files").insert({ bucket: "submissions", object_path: bReplaced })).error).toBeNull();
 
     const aPaths = [aReplaced, aCurrent1, aCurrent2, aAbandoned];
