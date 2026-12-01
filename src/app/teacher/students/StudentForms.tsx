@@ -1,8 +1,10 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
+import { useHydrated } from "@/lib/ui/useHydrated";
 import {
   createStudentAction,
+  deleteStudentAction,
   renameStudentAction,
   resetStudentPasswordAction,
   setStudentActiveAction,
@@ -71,7 +73,93 @@ export function AddStudentForm() {
   );
 }
 
-export function RowActions({ id, username, active }: { id: string; username: string; active: boolean }) {
+const DELETED_EVENT = "student-deleted";
+
+/** Shows the success line after a delete (the deleted row disappears with its own panel). */
+export function DeletedNotice() {
+  const [message, setMessage] = useState<string | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => setMessage((e as CustomEvent<string>).detail);
+    window.addEventListener(DELETED_EVENT, on);
+    return () => window.removeEventListener(DELETED_EVENT, on);
+  }, []);
+  return message ? (
+    <p role="status" className="mt-4 text-sm text-green-700 dark:text-green-400">{message}</p>
+  ) : null;
+}
+
+function DeletePanel({ id, username, displayName }: { id: string; username: string; displayName: string }) {
+  const hydrated = useHydrated();
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    setError(null);
+    startTransition(async () => {
+      const r = await deleteStudentAction(fd);
+      if (r.ok) {
+        window.dispatchEvent(new CustomEvent(DELETED_EVENT, { detail: `${r.username} was deleted.` }));
+      } else setError(r.message);
+    });
+  }
+
+  if (!open) {
+    return (
+      <button type="button" disabled={!hydrated} className={btn} onClick={() => setOpen(true)}>
+        Delete…
+      </button>
+    );
+  }
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-2 rounded border border-red-600/40 p-3 text-sm">
+      <input type="hidden" name="studentId" value={id} />
+      <p>
+        {`This permanently erases ${displayName}'s login, work, marks, feedback and files. It can't be undone. Weekly backups keep a copy for up to 3 months.`}
+      </p>
+      <label className="flex flex-col">
+        {`Type ${username} to confirm`}
+        <input
+          name="typedUsername"
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          className={input}
+          autoComplete="off"
+        />
+      </label>
+      <div className="flex gap-2">
+        <button type="submit" disabled={!hydrated || pending} className={btn}>Delete permanently</button>
+        <button
+          type="button"
+          className={btn}
+          onClick={() => {
+            setOpen(false);
+            setTyped("");
+            setError(null);
+          }}
+        >
+          Cancel
+        </button>
+      </div>
+      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+    </form>
+  );
+}
+
+export function RowActions({
+  id,
+  username,
+  displayName,
+  active,
+}: {
+  id: string;
+  username: string;
+  displayName: string;
+  active: boolean;
+}) {
   const [reset, resetAction] = useActionState(resetStudentPasswordAction, null);
   const [rename, renameAction] = useActionState(renameStudentAction, null);
   const [toggle, toggleAction] = useActionState(setStudentActiveAction, null);
@@ -128,6 +216,7 @@ export function RowActions({ id, username, active }: { id: string; username: str
         )}
       </form>
       <Err state={toggle} />
+      {!active && <DeletePanel id={id} username={username} displayName={displayName} />}
     </div>
   );
 }

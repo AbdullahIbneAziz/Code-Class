@@ -241,7 +241,7 @@ export async function cleanupTestUsers(): Promise<void> {
   await Promise.all(
     createdUserIds.splice(0).map(async (id) => {
       const { error } = await admin.auth.admin.deleteUser(id);
-      if (error) errors.push(`deleteUser ${id}: ${error.message}`);
+      if (error && error.status !== 404) errors.push(`deleteUser ${id}: ${error.message}`); // 404: already deleted by the test
     }),
   );
   if (errors.length) throw new Error(`cleanup problems: ${errors.join("; ")}`);

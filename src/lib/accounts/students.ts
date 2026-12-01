@@ -142,11 +142,93 @@ export async function setStudentActive(
     ban_duration: active ? "none" : BAN_FOREVER,
   });
   if (error) return fail("Could not update the account. Please try again.");
-  const ra = await updateStudentProfile(admin, studentId, { is_active: active });
+  const ra = await updateStudentProfile(admin, studentId, {
+    is_active: active,
+    deactivated_at: active ? null : new Date().toISOString(),
+  });
   if (ra.error || ra.affected !== 1) {
     // Keep the ban and the flag in step.
     await admin.auth.admin.updateUserById(studentId, { ban_duration: active ? BAN_FOREVER : "none" });
     return fail("Could not update the account. Please try again.");
   }
   return { ok: true };
+}
+
+const DEACTIVATE_FIRST = "Deactivate the student before deleting them.";
+const NAME_MISMATCH = "The username doesn't match.";
+const GONE = "That student no longer exists.";
+const SUBMISSIONS = "submissions";
+
+async function listFolder(admin: SupabaseClient, folder: string) {
+  const out: { name: string; isFolder: boolean }[] = [];
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error } = await admin.storage.from(SUBMISSIONS).list(folder, { limit: 1000, offset });
+    if (error) throw new Error(error.message);
+    for (const e of data ?? []) out.push({ name: e.name, isFolder: e.id === null });
+    if ((data?.length ?? 0) < 1000) break;
+  }
+  return out;
+}
+
+/** Every object under submissions/{assignment}/{studentId}/ across all assignment folders. */
+async function studentObjectPaths(admin: SupabaseClient, studentId: string): Promise<string[]> {
+  const paths: string[] = [];
+  for (const a of await listFolder(admin, "")) {
+    if (!a.isFolder) continue;
+    for (const f of await listFolder(admin, `${a.name}/${studentId}`)) {
+      if (!f.isFolder) paths.push(`${a.name}/${studentId}/${f.name}`);
+    }
+  }
+  return paths;
+}
+
+/**
+ * Permanently erases a deactivated student: the Auth user first (cascades profile, assignment rows
+ * and submissions), then their replaced_files rows, then every object in their folders.
+ * Refusals are checked before anything is deleted. A storage failure after the user is gone leaves
+ * orphans for the clean-up task; the student is still deleted.
+ */
+const refuse = (message: string) => ({ ok: false as const, message });
+
+export async function deleteStudent(
+  admin: SupabaseClient,
+  studentId: string,
+  typedUsername: string,
+): Promise<{ ok: true; username: string } | { ok: false; message: string }> {
+  const { data: p } = await admin
+    .from("profiles")
+    .select("role, username, is_active")
+    .eq("id", studentId)
+    .maybeSingle();
+  if (!p || p.role !== "student" || !p.username) return refuse(GONE);
+  if (p.is_active !== false) return refuse(DEACTIVATE_FIRST);
+  if (typedUsername.trim().toLowerCase() !== p.username) return refuse(NAME_MISMATCH);
+
+  const { error } = await admin.auth.admin.deleteUser(studentId);
+  if (error) return refuse("Could not delete the student. Please try again.");
+
+  try {
+    const paths = await studentObjectPaths(admin, studentId);
+    const { data: rows } = await admin
+      .from("replaced_files")
+      .select("object_path")
+      .eq("bucket", SUBMISSIONS)
+      .like("object_path", `%/${studentId}/%`);
+    const rowPaths = (rows ?? [])
+      .map((r) => r.object_path as string)
+      .filter((o) => o.split("/")[1] === studentId);
+    for (let i = 0; i < rowPaths.length; i += 100) {
+      await admin
+        .from("replaced_files")
+        .delete()
+        .eq("bucket", SUBMISSIONS)
+        .in("object_path", rowPaths.slice(i, i + 100));
+    }
+    for (let i = 0; i < paths.length; i += 100) {
+      await admin.storage.from(SUBMISSIONS).remove(paths.slice(i, i + 100));
+    }
+  } catch {
+    // Leftovers are orphans; clean-up removes them later.
+  }
+  return { ok: true, username: p.username };
 }

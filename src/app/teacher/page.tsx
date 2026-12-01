@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
+import { isDueForDeletion } from "@/lib/accounts/retention";
 import { MarkingQueue } from "@/components/MarkingQueue";
 import { UkTime } from "@/components/UkTime";
 import { UnlockSolution } from "@/components/UnlockSolution";
@@ -19,11 +20,15 @@ export default async function TeacherHome() {
   const client = await createServerSupabase();
   await connection();
   const now = new Date();
-  const [queue, glance, homework] = await Promise.all([
+  const [queue, glance, homework, deactivated] = await Promise.all([
     listMarkingQueue(client),
     listStudentsAtAGlance(client),
     listHomeworkStatus(client, 5, now),
+    client.from("profiles").select("deactivated_at").eq("role", "student").eq("is_active", false),
   ]);
+  const dueCount = (deactivated.data ?? []).filter((r) =>
+    isDueForDeletion(r.deactivated_at as string | null, now.getTime()),
+  ).length;
 
   return (
     <main>
@@ -48,6 +53,11 @@ export default async function TeacherHome() {
           Students
         </Link>
       </p>
+      {dueCount >= 1 && (
+        <p className="mt-3 rounded border border-red-600/40 p-3 text-sm" data-testid="due-notice">
+          {`${dueCount} ${dueCount === 1 ? "student" : "students"} due for deletion. See Students.`}
+        </p>
+      )}
 
       <MarkingQueue items={queue} />
       <p className="mt-3">

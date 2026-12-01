@@ -5,6 +5,7 @@ import { getAdminClient } from "@/lib/accounts/admin-client";
 import { requireTeacher } from "@/lib/accounts/guard";
 import {
   createStudent,
+  deleteStudent,
   renameStudent,
   resetStudentPassword,
   setStudentActive,
@@ -61,4 +62,21 @@ export async function setStudentActiveAction(_prev: ActionState, fd: FormData): 
     setStudentActive(getAdminClient(), str(fd, "studentId"), str(fd, "active") === "true"),
   );
   return r.ok ? { ok: true } : { ok: false, message: r.message };
+}
+
+/** Permanently deletes a deactivated student after the typed username matches. */
+export async function deleteStudentAction(
+  fd: FormData,
+): Promise<{ ok: true; username: string } | { ok: false; message: string }> {
+  try {
+    await requireTeacher(await createServerSupabase());
+  } catch {
+    return { ok: false, message: "Teacher access required." };
+  }
+  const r = await deleteStudent(getAdminClient(), str(fd, "studentId"), str(fd, "typedUsername"));
+  if (r.ok) {
+    revalidatePath("/teacher/students");
+    revalidatePath("/teacher");
+  }
+  return r;
 }
