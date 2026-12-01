@@ -5,6 +5,10 @@ import { actAs, assign, closePool, getPool, seedAssignment, seedUser, withTx } f
 
 afterAll(closePool);
 
+// Teachers read instructions through the accessor (column privilege, migration 20261027000002).
+const TEACHER_ROW_SQL =
+  "select id, kind, title, public.assignment_instructions(id) as instructions, max_marks, visible_from, opens_at, due_at, solution_unlocked_for_all, created_at from public.assignments where id = $1";
+
 type Tx = Parameters<Parameters<typeof withTx>[0]>[0];
 
 const MIN = 60e3;
@@ -51,7 +55,7 @@ const createParams = (ids: string[], a: CreateArgs) => [
 const UPD_SQL = "select public.update_assignment($1,$2,$3,$4,$5,$6,$7)";
 type Upd = { visible?: Date; opens?: Date; due?: Date };
 async function updParams(c: Tx, id: string, o: Upd) {
-  const cur = (await c.query("select * from public.assignments where id = $1", [id])).rows[0];
+  const cur = (await c.query(TEACHER_ROW_SQL, [id])).rows[0];
   return [id, cur.title, cur.instructions, cur.max_marks, o.visible ?? cur.visible_from, o.opens ?? cur.opens_at, o.due ?? cur.due_at];
 }
 const updRefused = async (c: Tx, id: string, o: Upd) => refused(c, UPD_SQL, await updParams(c, id, o));
@@ -280,4 +284,128 @@ async function finalizeNotBlockedBy(op: TeacherOp) {
 describe("attach_file / replace_file lock mode (committed, two sessions)", () => {
   it("finalize during a running test is not blocked by attach_file", () => finalizeNotBlockedBy("attach"), 30000);
   it("finalize during a running test is not blocked by replace_file", () => finalizeNotBlockedBy("replace"), 30000);
+});
+
+// F2 (rulings R8, R9): a test's instructions stay in the DB until the student's own start, on every read path.
+describe("test instructions are hidden until the student's own start", () => {
+  const SECRET = "t_ct_secret_instructions";
+
+  async function withInstructions(c: Tx, id: string, text: string) {
+    await c.query("reset role");
+    await c.query("update public.assignments set instructions = $2 where id = $1", [id, text]);
+  }
+
+  /** The student's direct table read: either refused (column privilege) or null. Never the text. */
+  async function tableRead(c: Tx, id: string): Promise<string | null> {
+    const e = await refused(c, "select instructions from public.assignments where id = $1", [id]);
+    if (e) {
+      expect(e.code).toBe("42501");
+      return null;
+    }
+    return (await c.query("select instructions from public.assignments where id = $1", [id])).rows[0]?.instructions ?? null;
+  }
+  const viewRead = async (c: Tx, id: string) =>
+    (await c.query("select instructions from public.student_items where assignment_id = $1", [id])).rows[0]?.instructions ?? null;
+  const accessorRead = async (c: Tx, id: string) =>
+    (await c.query("select public.assignment_instructions($1) as v", [id])).rows[0].v as string | null;
+
+  it("before the student's start: no table, view, select-star or accessor read returns a test's instructions", () =>
+    withTx(async (c) => {
+      const { s } = await people(c);
+      const test = await seedTest(c, -HOUR, HOUR, 2 * HOUR); // visible, not started
+      await assign(c, test, s);
+      await withInstructions(c, test, SECRET);
+      await as(c, s);
+      expect((await c.query("select title from public.student_items where assignment_id = $1", [test])).rows).toHaveLength(1);
+      expect(await tableRead(c, test)).toBeNull();
+      const star = await refused(c, "select * from public.assignments where id = $1", [test]);
+      if (!star) {
+        const row = (await c.query("select * from public.assignments where id = $1", [test])).rows[0];
+        expect(row?.instructions ?? null).toBeNull();
+      }
+      expect(await viewRead(c, test)).toBeNull();
+      expect(JSON.stringify((await c.query("select * from public.student_items where assignment_id = $1", [test])).rows)).not.toContain(SECRET);
+      expect(JSON.stringify((await c.query("select * from public.student_assignment_facts where assignment_id = $1", [test])).rows)).not.toContain(SECRET);
+      expect(await accessorRead(c, test)).toBeNull();
+    }));
+
+  it("from the student's start: the view and the accessor return the instructions", () =>
+    withTx(async (c) => {
+      const { s } = await people(c);
+      const test = await seedTest(c, -2 * HOUR, -HOUR, HOUR); // running
+      await assign(c, test, s);
+      await withInstructions(c, test, SECRET);
+      await as(c, s);
+      expect(await viewRead(c, test)).toBe(SECRET);
+      expect(await accessorRead(c, test)).toBe(SECRET);
+    }));
+
+  it("an opens_at_override later than the class start keeps them hidden while the class is running", () =>
+    withTx(async (c) => {
+      const { s } = await people(c);
+      const other = await seedUser(c, { role: "student", username: "t_ct_student2" });
+      const test = await seedTest(c, -2 * HOUR, -HOUR, 2 * HOUR); // class running
+      await assign(c, test, s, { opens_at_override: at(HOUR).toISOString() });
+      await assign(c, test, other);
+      await withInstructions(c, test, SECRET);
+      await as(c, s);
+      expect(await tableRead(c, test)).toBeNull();
+      expect(await viewRead(c, test)).toBeNull();
+      expect(await accessorRead(c, test)).toBeNull();
+      await as(c, other);
+      expect(await viewRead(c, test)).toBe(SECRET);
+      expect(await accessorRead(c, test)).toBe(SECRET);
+    }));
+
+  it("homework instructions are readable as before (view and accessor)", () =>
+    withTx(async (c) => {
+      const { s } = await people(c);
+      const hw = await seedAssignment(c, { title: "t_ct_hw" });
+      await assign(c, hw, s);
+      await withInstructions(c, hw, "t_ct_hw_text");
+      await as(c, s);
+      expect(await viewRead(c, hw)).toBe("t_ct_hw_text");
+      expect(await accessorRead(c, hw)).toBe("t_ct_hw_text");
+    }));
+
+  it("a student who cannot see the item gets null from the accessor", () =>
+    withTx(async (c) => {
+      const { s } = await people(c);
+      const other = await seedUser(c, { role: "student", username: "t_ct_student2" });
+      const hidden = await seedAssignment(c, { title: "t_ct_hw_hidden", visible_from: at(HOUR).toISOString(), opens_at: at(HOUR).toISOString() });
+      const notMine = await seedAssignment(c, { title: "t_ct_hw_other" });
+      await assign(c, hidden, s);
+      await assign(c, notMine, other);
+      await withInstructions(c, hidden, SECRET);
+      await withInstructions(c, notMine, SECRET);
+      await as(c, s);
+      expect(await accessorRead(c, hidden)).toBeNull();
+      expect(await accessorRead(c, notMine)).toBeNull();
+      await as(c, null);
+      expect((await refused(c, "select public.assignment_instructions($1)", [hidden]))?.code).toBe("42501");
+    }));
+
+  it("authenticated has no SELECT on assignments.instructions; every other column stays readable", () =>
+    withTx(async (c) => {
+      const r = (
+        await c.query(
+          `select column_name, has_column_privilege('authenticated', 'public.assignments', column_name, 'select') as ok
+           from information_schema.columns where table_schema = 'public' and table_name = 'assignments' order by column_name`,
+        )
+      ).rows as { column_name: string; ok: boolean }[];
+      for (const x of r) expect(x.ok, x.column_name).toBe(x.column_name !== "instructions");
+    }));
+
+  it("the teacher reads a test's instructions before the start (accessor and student_items)", () =>
+    withTx(async (c) => {
+      const { t, s } = await people(c);
+      const test = await seedTest(c, HOUR, 2 * HOUR, 3 * HOUR); // not even visible yet
+      await assign(c, test, s);
+      await withInstructions(c, test, SECRET);
+      await as(c, t);
+      expect(await accessorRead(c, test)).toBe(SECRET);
+      expect(await viewRead(c, test)).toBe(SECRET);
+      const r = (await c.query("select id, title, max_marks, visible_from, opens_at, due_at, solution_unlocked_for_all from public.assignments where id = $1", [test])).rows;
+      expect(r).toHaveLength(1);
+    }));
 });

@@ -43,7 +43,6 @@ export async function listHomeworkForTeacher(
 type DetailRow = {
   id: string;
   title: string;
-  instructions: string | null;
   max_marks: number | string;
   visible_from: string;
   opens_at: string | null;
@@ -86,7 +85,7 @@ export async function getHomeworkForTeacher(
   const { data, error } = await client
     .from("assignments")
     .select(
-      "id, title, instructions, max_marks, visible_from, opens_at, due_at, solution_unlocked_for_all, assignment_files(id, purpose, original_name, object_path, size_bytes, created_at)",
+      "id, title, max_marks, visible_from, opens_at, due_at, solution_unlocked_for_all, assignment_files(id, purpose, original_name, object_path, size_bytes, created_at)",
     )
     .eq("id", id)
     .eq("kind", kind)
@@ -95,6 +94,9 @@ export async function getHomeworkForTeacher(
   if (error) throw new Error(`Could not load homework: ${error.message}`);
   if (!data) return null;
   const a = data as unknown as DetailRow;
+  // Instructions are not a readable column (migration 20261027000002); the accessor gives the teacher the text.
+  const { data: instructions, error: inErr } = await client.rpc("assignment_instructions", { p_assignment_id: id });
+  if (inErr) throw new Error(`Could not load homework: ${inErr.message}`);
   const { data: items, error: iErr } = await client
     .from("student_items")
     .select("*")
@@ -107,7 +109,7 @@ export async function getHomeworkForTeacher(
     id: a.id,
     kind,
     title: a.title,
-    instructions: a.instructions,
+    instructions: (instructions as string | null) ?? null,
     maxMarks: Number(a.max_marks),
     visibleFrom: a.visible_from,
     opensAt: a.opens_at ?? a.due_at,

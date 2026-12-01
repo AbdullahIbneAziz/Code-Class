@@ -5,6 +5,10 @@ import { actAs, assign, closePool, seedAssignment, seedUser, withTx } from "./he
 
 afterAll(closePool);
 
+// Teachers read instructions through the accessor (column privilege, migration 20261027000002).
+const TEACHER_ROW_SQL =
+  "select id, kind, title, public.assignment_instructions(id) as instructions, max_marks, visible_from, opens_at, due_at, solution_unlocked_for_all, created_at from public.assignments where id = $1";
+
 type Tx = Parameters<Parameters<typeof withTx>[0]>[0];
 
 const HOUR = 3600e3;
@@ -81,7 +85,7 @@ async function create(c: Tx, a: CreateArgs): Promise<string> {
 type Upd = { title?: string; instructions?: string | null; max?: string | number; visible?: Date; opens?: Date; due?: Date };
 const UPD_SQL = "select public.update_assignment($1,$2,$3,$4,$5,$6,$7)";
 async function updParams(c: Tx, id: string, o: Upd) {
-  const cur = (await c.query("select * from public.assignments where id = $1", [id])).rows[0];
+  const cur = (await c.query(TEACHER_ROW_SQL, [id])).rows[0];
   return [
     id,
     o.title ?? cur.title,
@@ -117,7 +121,7 @@ describe("create_assignment", () => {
       const { t, s1, s2 } = await people(c);
       await actAs(c, t);
       const id = await create(c, { visible: at(DAY), opens: at(3 * DAY), due: at(5 * DAY), ids: [s1, s2, s1], instructions: "do it" });
-      const a = (await c.query("select * from public.assignments where id = $1", [id])).rows[0];
+      const a = (await c.query(TEACHER_ROW_SQL, [id])).rows[0];
       expect(a.kind).toBe("homework");
       expect(a.opens_at.getTime()).toBe(a.visible_from.getTime());
       expect(a.instructions).toBe("do it");
@@ -221,7 +225,7 @@ describe("update_assignment: homework (4.8)", () => {
       await submit(c, a, s1);
       await as(c, t);
       await upd(c, a, { title: "  t_new  ", instructions: "new text" });
-      const r = (await c.query("select title, instructions from public.assignments where id = $1", [a])).rows[0];
+      const r = (await c.query("select title, public.assignment_instructions(id) as instructions from public.assignments where id = $1", [a])).rows[0];
       expect(r).toEqual({ title: "t_new", instructions: "new text" });
       expect((await updRefused(c, a, { title: "" }))?.message).toBe(MSG.titleEmpty);
     }));
