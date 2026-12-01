@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isValidUsername, normalizeUsername, usernameToEmail } from "@/lib/auth/username";
+import { listStorageObjects } from "@/lib/maintenance/cleanup";
 
 export type AccountResult = { ok: true } | { ok: false; message: string };
 
@@ -159,37 +160,14 @@ const NAME_MISMATCH = "The username doesn't match.";
 const GONE = "That student no longer exists.";
 const SUBMISSIONS = "submissions";
 
-async function listFolder(admin: SupabaseClient, folder: string) {
-  const out: { name: string; isFolder: boolean }[] = [];
-  for (let offset = 0; ; offset += 1000) {
-    const { data, error } = await admin.storage.from(SUBMISSIONS).list(folder, { limit: 1000, offset });
-    if (error) throw new Error(error.message);
-    for (const e of data ?? []) out.push({ name: e.name, isFolder: e.id === null });
-    if ((data?.length ?? 0) < 1000) break;
-  }
-  return out;
-}
-
-/** Every object under submissions/{assignment}/{studentId}/ across all assignment folders. */
-async function studentObjectPaths(admin: SupabaseClient, studentId: string): Promise<string[]> {
-  const paths: string[] = [];
-  for (const a of await listFolder(admin, "")) {
-    if (!a.isFolder) continue;
-    for (const f of await listFolder(admin, `${a.name}/${studentId}`)) {
-      if (!f.isFolder) paths.push(`${a.name}/${studentId}/${f.name}`);
-    }
-  }
-  return paths;
-}
+const refuse = (message: string) => ({ ok: false as const, message });
 
 /**
  * Permanently erases a deactivated student: the Auth user first (cascades profile, assignment rows
  * and submissions), then their replaced_files rows, then every object in their folders.
  * Refusals are checked before anything is deleted. A storage failure after the user is gone leaves
- * orphans for the clean-up task; the student is still deleted.
+ * orphans for the clean-up task; the student is still deleted (each failed step is logged).
  */
-const refuse = (message: string) => ({ ok: false as const, message });
-
 export async function deleteStudent(
   admin: SupabaseClient,
   studentId: string,
@@ -207,28 +185,35 @@ export async function deleteStudent(
   const { error } = await admin.auth.admin.deleteUser(studentId);
   if (error) return refuse("Could not delete the student. Please try again.");
 
+  const logFail = (step: string, message: string) =>
+    console.error(`deleteStudent ${studentId}: ${step} failed: ${message}`);
   try {
-    const paths = await studentObjectPaths(admin, studentId);
-    const { data: rows } = await admin
+    // Every object under submissions/{assignment}/{studentId}/ in one listing.
+    const paths = (await listStorageObjects(admin, [SUBMISSIONS], studentId)).map((o) => o.path);
+    const { data: rows, error: rowsErr } = await admin
       .from("replaced_files")
       .select("object_path")
       .eq("bucket", SUBMISSIONS)
       .like("object_path", `%/${studentId}/%`);
+    if (rowsErr) logFail("reading replaced_files", rowsErr.message);
     const rowPaths = (rows ?? [])
       .map((r) => r.object_path as string)
       .filter((o) => o.split("/")[1] === studentId);
     for (let i = 0; i < rowPaths.length; i += 100) {
-      await admin
+      const { error: delErr } = await admin
         .from("replaced_files")
         .delete()
         .eq("bucket", SUBMISSIONS)
         .in("object_path", rowPaths.slice(i, i + 100));
+      if (delErr) logFail("deleting replaced_files rows", delErr.message);
     }
     for (let i = 0; i < paths.length; i += 100) {
-      await admin.storage.from(SUBMISSIONS).remove(paths.slice(i, i + 100));
+      const { error: rmErr } = await admin.storage.from(SUBMISSIONS).remove(paths.slice(i, i + 100));
+      if (rmErr) logFail("removing storage objects", rmErr.message);
     }
-  } catch {
+  } catch (e) {
     // Leftovers are orphans; clean-up removes them later.
+    logFail("erasing files", (e as Error).message);
   }
   return { ok: true, username: p.username };
 }

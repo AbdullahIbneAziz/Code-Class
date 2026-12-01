@@ -170,3 +170,61 @@ describe("set_exception refuses a null excused", () => {
       expect(await excused()).toBe(false);
     }));
 });
+
+// Ruling B6 (migration 20261202000003_storage_listing.sql): list_storage_objects is admin-only.
+describe("list_storage_objects", () => {
+  const SIG = "public.list_storage_objects(text[], uuid)";
+  const LIST = "select * from public.list_storage_objects($1::text[], $2::uuid)";
+  const ALL = ["lectures", "questions", "solutions", "submissions"];
+
+  it("is SECURITY DEFINER with an empty search_path; only service_role may execute it", () =>
+    withTx(async (c) => {
+      const r = (
+        await c.query(
+          `select has_function_privilege('anon', '${SIG}', 'execute') as anon,
+                  has_function_privilege('authenticated', '${SIG}', 'execute') as auth,
+                  has_function_privilege('service_role', '${SIG}', 'execute') as service,
+                  p.prosecdef, p.proconfig
+             from pg_proc p where p.oid = '${SIG}'::regprocedure`,
+        )
+      ).rows[0];
+      expect(r.anon).toBe(false);
+      expect(r.auth).toBe(false);
+      expect(r.service).toBe(true);
+      expect(r.prosecdef).toBe(true);
+      expect(r.proconfig).toEqual(['search_path=""']);
+    }));
+
+  it("teacher, student and anon get 42501", () =>
+    withTx(async (c) => {
+      const t = await seedUser(c, { role: "teacher", username: "t_hk_ls_teacher" });
+      const s = await seedUser(c, { role: "student", username: "t_hk_ls_student" });
+      for (const who of [t, s, null]) {
+        await as(c, who);
+        expect((await refused(c, LIST, [ALL, null]))?.code, String(who)).toBe("42501");
+        expect((await refused(c, LIST, [ALL, s]))?.code, String(who)).toBe("42501");
+      }
+    }));
+
+  it("service_role: the student filter returns only that student's submission objects", () =>
+    withTx(async (c) => {
+      const a = randomUUID();
+      const s = randomUUID();
+      const other = randomUUID();
+      const mine = [`${a}/${s}/${randomUUID()}.ipynb`, `${randomUUID()}/${s}/${randomUUID()}.py`];
+      await seedObject(c, "submissions", mine[0], 8);
+      await seedObject(c, "submissions", mine[1], 8);
+      await seedObject(c, "submissions", `${a}/${other}/${randomUUID()}.ipynb`, 8);
+      await seedObject(c, "questions", `${a}/${s}/${randomUUID()}.pdf`, 8);
+      await seedObject(c, "solutions", `${a}/${s}.ipynb`, 8);
+      await c.query("set local role service_role");
+      const rows = (await c.query(LIST, [ALL, s])).rows as { bucket_id: string; name: string }[];
+      expect(rows.map((r) => `${r.bucket_id}/${r.name}`).sort()).toEqual(mine.map((m) => `submissions/${m}`).sort());
+      // Without the filter: every seeded object in the requested buckets, none from others.
+      const q = (await c.query(LIST, [["questions"], null])).rows as { bucket_id: string; name: string }[];
+      expect(q.every((r) => r.bucket_id === "questions")).toBe(true);
+      expect(q.some((r) => r.name.startsWith(`${a}/`))).toBe(true);
+      // A bucket outside the four app buckets is never listed.
+      expect((await c.query(LIST, [["not-an-app-bucket"], null])).rows).toEqual([]);
+    }));
+});

@@ -4,6 +4,7 @@ import {
   adminAssign,
   adminClient,
   adminSeedAssignment,
+  adminSeedQuestion,
   adminSeedSubmission,
   cleanupTestUsers,
   fileOfSize,
@@ -14,6 +15,7 @@ import {
   type TestUser,
 } from "./helpers";
 import { deleteStudent, setStudentActive } from "@/lib/accounts/students";
+import { BUCKETS, listStorageObjects } from "@/lib/maintenance/cleanup";
 
 const tag = Math.random().toString(16).slice(2, 8);
 const admin = adminClient();
@@ -134,5 +136,35 @@ describe("deleteStudent", () => {
     expect(await deleteStudent(admin, teacher.id, teacher.username)).toEqual(missing);
     expect((await admin.from("profiles").select("id").eq("id", teacher.id)).data).toHaveLength(1);
     expect(await deleteStudent(admin, randomUUID(), "anyone")).toEqual(missing);
+  });
+
+  it("list_storage_objects with a student filter returns only that student's submission objects", { timeout: 120_000 }, async () => {
+    const A = await makeTestUser("student");
+    const B = await makeTestUser("student");
+    const title = `t_delstu_${tag}_list`;
+    trackAssignmentTitle(title);
+    const hw = await adminSeedAssignment({ title });
+    trackFolder("submissions", hw);
+    trackFolder("questions", hw);
+    await adminAssign(hw, A.id);
+    await adminAssign(hw, B.id);
+    const a1 = await studentSubmits(A, hw);
+    const aLoose = `${hw}/${A.id}/${randomUUID()}.ipynb`;
+    trackObject("submissions", aLoose);
+    expect((await admin.storage.from("submissions").upload(aLoose, fileOfSize(8), { contentType: "application/octet-stream" })).error).toBeNull();
+    const b = await adminSeedSubmission(hw, B.id);
+    const q = await adminSeedQuestion(hw, "t_q.pdf");
+
+    const listed = await listStorageObjects(admin, BUCKETS, A.id);
+    expect(listed.map((o) => `${o.bucket}/${o.path}`).sort()).toEqual([`submissions/${a1}`, `submissions/${aLoose}`].sort());
+    expect(listed.every((o) => Number.isFinite(o.stamp))).toBe(true);
+    // Unfiltered, the same call sees B's submission and the question file.
+    const all = new Set((await listStorageObjects(admin, BUCKETS)).map((o) => `${o.bucket}/${o.path}`));
+    expect(all.has(`submissions/${b.objectPath}`)).toBe(true);
+    expect(all.has(`questions/${q.objectPath}`)).toBe(true);
+    // The teacher's session cannot call it.
+    const t = await teacher.client.rpc("list_storage_objects", { p_buckets: [...BUCKETS], p_student_id: A.id });
+    expect(t.error?.code).toBe("42501");
+    expect(t.data).toBeNull();
   });
 });

@@ -87,25 +87,31 @@ function stampMs(e: { created_at?: string | null; updated_at?: string | null }):
   return Number.isNaN(u) ? c : Math.max(c, u);
 }
 
-/** Every object in a bucket, recursively, paginating each folder until an empty page. */
-async function listBucket(admin: SupabaseClient, bucket: string): Promise<{ path: string; stamp: number }[]> {
-  const out: { path: string; stamp: number }[] = [];
-  const stack = [""];
-  while (stack.length) {
-    const dir = stack.pop()!;
-    for (let offset = 0; ; ) {
-      const { data, error } = await admin.storage
-        .from(bucket)
-        .list(dir, { limit: PAGE, offset, sortBy: { column: "name", order: "asc" } });
-      if (error) throw new Error(`clean-up: listing ${bucket}/${dir}: ${error.message}`);
-      if (!data || data.length === 0) break;
-      for (const e of data) {
-        const p = dir ? `${dir}/${e.name}` : e.name;
-        if (e.id === null) stack.push(p);
-        else out.push({ path: p, stamp: stampMs(e) });
-      }
-      offset += data.length;
-    }
+export type StorageObject = { bucket: string; path: string; stamp: number };
+
+/**
+ * Every object in the given app buckets, from public.list_storage_objects (service_role only; one
+ * round trip per 1,000 objects instead of one storage list call per folder). With studentId, only
+ * submissions/{assignment}/{studentId}/... objects. Pages, in a stable order, until an EMPTY page so a
+ * server-side row cap smaller than PAGE can never truncate the list. Any error throws.
+ */
+export async function listStorageObjects(
+  admin: SupabaseClient,
+  buckets: readonly string[],
+  studentId?: string,
+): Promise<StorageObject[]> {
+  const out: StorageObject[] = [];
+  for (let from = 0; ; ) {
+    const { data, error } = await admin
+      .rpc("list_storage_objects", { p_buckets: [...buckets], p_student_id: studentId ?? null })
+      .order("bucket_id")
+      .order("name")
+      .range(from, from + PAGE - 1);
+    if (error) throw new Error(`listing storage: ${error.message}`);
+    const rows = (data ?? []) as { bucket_id: string; name: string; created_at: string | null; updated_at: string | null }[];
+    if (rows.length === 0) break;
+    for (const r of rows) out.push({ bucket: r.bucket_id, path: r.name, stamp: stampMs(r) });
+    from += rows.length;
   }
   return out;
 }
@@ -180,9 +186,15 @@ async function sweep(admin: SupabaseClient, nowMs: number): Promise<{ removed: n
 
   // (b) Orphans: no live row, not listed in replaced_files (at any age), older than 1 hour.
   const listedReplaced = new Set(replaced.map((r) => `${r.bucket}/${r.object_path}`));
+  let objects: StorageObject[];
+  try {
+    objects = await listStorageObjects(admin, BUCKETS);
+  } catch (e) {
+    throw new Error(`clean-up: ${(e as Error).message}`);
+  }
   for (const bucket of BUCKETS) {
-    const objects = await listBucket(admin, bucket);
     const due = objects
+      .filter((o) => o.bucket === bucket)
       .filter((o) => !live.has(o.path) && !listedReplaced.has(`${bucket}/${o.path}`) && isOld(o.stamp))
       .map((o) => o.path);
     removed += (await removeBatches(admin, bucket, due, errors)).removed;
