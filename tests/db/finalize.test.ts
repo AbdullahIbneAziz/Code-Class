@@ -502,7 +502,7 @@ describe("lock then clock (committed, two sessions)", () => {
         try {
           await A.query("select 1");
           await B.query("select 1");
-          const due = (await A.query("select clock_timestamp() + interval '2 seconds' as d")).rows[0].d as Date;
+          const due = (await A.query("select clock_timestamp() + interval '10 seconds' as d")).rows[0].d as Date;
           await A.query("update public.assignments set due_at = $2 where id = $1", [fix.a, due]);
           await A.query("begin");
           await A.query("select 1 from public.assignment_students where assignment_id = $1 for update", [fix.a]);
@@ -515,7 +515,8 @@ describe("lock then clock (committed, two sessions)", () => {
             (e: Error) => e,
           );
           await new Promise((r) => setTimeout(r, 300));
-          await A.query("select pg_sleep(3)");
+          // Hold the lock until 1 s past the end time, however long the round trips above took.
+          await A.query("select pg_sleep(greatest(0, extract(epoch from ($1::timestamptz - clock_timestamp()))) + 1)", [due]);
           await A.query("commit");
           const e = await pending;
           expect(e?.message).toBe(MSG.closed);
@@ -542,7 +543,7 @@ describe("lock then clock (committed, two sessions)", () => {
         try {
           await A.query("select 1");
           await B.query("select 1");
-          const due = (await A.query("select clock_timestamp() + interval '2 seconds' as d")).rows[0].d as Date;
+          const due = (await A.query("select clock_timestamp() + interval '10 seconds' as d")).rows[0].d as Date;
           await A.query("update public.assignments set due_at = $2 where id = $1", [fix.a, due]);
           await A.query("begin");
           await A.query("select 1 from public.assignment_students where assignment_id = $1 for update", [fix.a]);
@@ -551,7 +552,8 @@ describe("lock then clock (committed, two sessions)", () => {
           const pending = B.query(FIN, [fix.a, fix.paths[0], "hw.py"]);
           pending.catch(() => {});
           await new Promise((r) => setTimeout(r, 300));
-          await A.query("select pg_sleep(3)");
+          // Hold the lock until 1 s past the end time, however long the round trips above took.
+          await A.query("select pg_sleep(greatest(0, extract(epoch from ($1::timestamptz - clock_timestamp()))) + 1)", [due]);
           const readClock = (await A.query("select clock_timestamp() as c")).rows[0].c as Date;
           await A.query("commit");
           await pending;
