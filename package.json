@@ -9,7 +9,7 @@
     "lint": "eslint",
     "test": "vitest run tests/unit",
     "test:db": "vitest run tests/db",
-    "test:api": "vitest run tests/api",
+    "test:api": "vitest run tests/api --no-file-parallelism",
     "test:cleanup": "vitest run tests/cleanup",
     "test:e2e": "playwright test",
     "db:push": "tsx scripts/db-push.ts",
