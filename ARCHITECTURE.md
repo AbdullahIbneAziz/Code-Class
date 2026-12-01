@@ -200,7 +200,7 @@ Supabase Auth only logs people in with an **email or phone number**, not a bare 
 
 | When | What the student sees or can do |
 |---|---|
-| Before the start time | The test's title and time window. **Can't download questions.** |
+| Before the start time | The test's title and time window. **Can't download questions**, and the test's **Instructions** are not shown either (enforced in the database, so put the questions in the question files). |
 | Between start and end | Download questions, upload answers. |
 | At or after the end time | **Submission closed completely.** No submission means **Missed**. |
 
@@ -254,7 +254,7 @@ Otherwise they see *"Submit your homework to unlock the solution."*
 | "Show from" time | ✅ Before it's visible | ❌ Locked once visible |
 | **Homework deadline: later** | ✅ | ✅ (late submissions may become on time) |
 | **Homework deadline: earlier** | ✅ (not before now) | ❌ Blocked. Use a per-student exception instead. |
-| Test start / end time | ✅ Before the test starts | Only **extending the end** while the test runs (e.g. technical problems). Everything else is locked. Use per-student exceptions after that. |
+| Test start / end time | ✅ Before the test starts (an end time already in the past is refused) | Only **extending the end** while the test runs (e.g. technical problems). Everything else is locked. Use per-student exceptions after that. |
 | Maximum mark | ✅ | ❌ Locked once **any** submission has been marked |
 | Add a student | ✅ | ✅ |
 | Remove a student | ✅ | ❌ If that student has submitted, excuse them instead |
@@ -267,7 +267,7 @@ Otherwise they see *"Submit your homework to unlock the solution."*
 - `max_marks > 0`
 - `0 ≤ mark ≤ max_marks`
 - homework: `visible_from ≤ due_at`
-- test: `visible_from ≤ opens_at < due_at`
+- test: `visible_from ≤ opens_at < due_at`. A test created with a blank "show from" is shown from the earlier of now and its start.
 - overrides: `opens_at_override < due_at_override` when both are set
 
 ### 4.9 How counts and averages are worked out
@@ -592,6 +592,7 @@ Both views use **`security_invoker = true`**, so they follow the access rules of
 | `create_lecture(...)`, `update_lecture(...)`, `delete_lecture(id)` | lectures (delete moves its files to `replaced_files`) |
 
 Security rules for these functions:
+- Lock modes (§8.4, §9.4): `attach_file` and `replace_file` lock an **assignment** parent `FOR NO KEY UPDATE`, so a student's `finalize_submission` (KEY SHARE) is never blocked during a test. Lectures keep `FOR UPDATE`.
 - Functions that write data run with elevated rights, so each one **checks `auth.uid()` and the role itself** (`is_teacher()` / `is_active_student()`) and uses a fixed `search_path`. They are the **only** write path: the matching tables grant `SELECT` only to `authenticated`.
 - `EXECUTE` is **revoked from `public` and `anon`** on every function and granted only to `authenticated`. Teacher-only functions also check `is_teacher()` inside.
 

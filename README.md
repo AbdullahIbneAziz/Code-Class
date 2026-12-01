@@ -19,13 +19,20 @@ Phase 2 included:
 - Student upload: on time, late, replace until marked or the deadline passes, and missed work.
 - A student home page with a "pending homework" banner.
 
-Phase 3 (current) includes:
+Phase 3 includes:
 
 - Marking: a queue of work waiting for a mark, and a mark and comment for each student.
 - Solutions: the teacher uploads a solution and students see it under fixed rules.
 - Progress: marks, averages and counts for the teacher dashboard and for each student.
 
 Phase 3 went live on 26 October 2026. All 58 browser tests for solutions, marking, the dashboard, student marks, progress, the home page, submitting and login passed on the live site, and the test accounts were removed afterwards.
+
+Phase 4 (current) includes:
+
+- Class tests: the teacher creates and schedules a timed test; students see the title and times first, then the questions at the start; submission closes completely at the end.
+- A countdown on the test page with warnings at 10, 5 and 1 minutes.
+- Marking a test after it has ended, and the same progress numbers as homework.
+- The app now runs on Next.js 16.4.6 (a security upgrade; nothing changes in how you use it).
 
 ## Settings you need
 
@@ -68,11 +75,11 @@ Useful commands:
 
 ## Test database
 
-All the tests (database, API and browser) use a separate Supabase project called `codeclass-test`. The live site never uses it, and the tests refuse to run if they are pointed at the live project.
+All the tests (database, API and browser) use a separate Supabase project called `codeclass-test` (in Frankfurt). The live site never uses it, and the tests refuse to run if they are pointed at the live project.
 
 Set it up once:
 
-1. Create the `codeclass-test` project on supabase.com (London).
+1. Create the `codeclass-test` project on supabase.com (Frankfurt, eu-central-1).
 2. Copy `.env.test.example` to `.env.test.local` and fill in its values from that project. The file is never committed to git.
 3. Set the same Auth options as `supabase/project-settings.md`: public sign-up OFF, Confirm email OFF, Secure password change OFF, no custom SMTP, minimum password length 8.
 4. Run `npm run db:push:test` to build the database tables.
@@ -126,6 +133,27 @@ Open **Homework**, then New homework. Fill in the title, instructions, maximum m
 - Every active student is ticked by default. Untick anyone who should not get it.
 - New students only get work created after they join. Older homework is not added to them automatically.
 
+## Class tests
+
+A class test is a timed piece of work. Open **Tests** (`/teacher/tests`), then **+ New class test**.
+
+- **Create and schedule:** give it a title, instructions, a maximum mark, a **start** and an **end** time (UK time), and attach the question files. **Show from** is optional: leave it blank and students see the test straight away. Students see the title and the start and end times before the test starts, but not the questions.
+- **Put the questions in the attached question files, not in the Instructions box.** A student cannot see a test's Instructions until their own start time, and the database enforces this too, but the question files are the proper place for the questions.
+- **Countdown and warnings:** once the test is running, the student's page shows a countdown to the end. It warns them at 10, 5 and 1 minutes: "Upload now. Uploads that finish after the end time will not be accepted." The countdown is timed from the server, so on a slow connection it may run a second or two behind. The end time printed in the warning is the authoritative one.
+- **Uploads must finish before the end.** There is no grace period. An upload that is still in progress when the end time arrives is refused, and the page closes completely. A student with no accepted upload is shown as missed.
+- **Editing a test:**
+
+| When | What you can change |
+| --- | --- |
+| Before the start | Everything (title, instructions, times, maximum mark, students, question files) |
+| While it is running | Only the end time, and only to make it later (for example after a technical problem) |
+| After the end | Nothing |
+
+  Before the start, an end time that is already in the past is refused.
+- **Marking:** a student's test can be marked only once that student's test has ended. Then mark it from **Marking** exactly like homework.
+- **Deleting:** you can delete a test only until someone has submitted work for it.
+- **A sick student:** in Phase 5 you will be able to move one student's window (or excuse them) without changing the test for everyone else.
+
 ## Edit homework after it's published
 
 The database enforces these rules, so the pages cannot get around them.
@@ -171,7 +199,7 @@ Work waiting for a mark is listed at **Marking** (`/teacher/marking`). The dashb
 - If you see "This student uploaded a new version. Please download it again.", the student has uploaded again since you opened the page. Download the new file, then press Save.
 - To correct a mark, change it and press **Update mark**.
 - Marking locks the student's file. They cannot replace it any more.
-- A class test cannot be marked until that student's test has ended. Tests arrive in Phase 4, but this rule is already in place.
+- A class test cannot be marked until that student's test has ended.
 - Excused students and deactivated students are not in the queue. You can still mark them from the homework's own page.
 
 ## Solutions
@@ -213,7 +241,7 @@ The site is on Netlify as `codeclass-tuition`. Netlify rebuilds the live site au
 
 Keep it to a few deploys a month: each deploy uses Netlify credits on the free plan. Check Netlify → Usage now and then. Before merging, run `npm run lint`, `npm test` and `npm run build` so you do not spend a deploy on a broken build.
 
-After a deploy, `BASE_URL=https://codeclass-tuition.netlify.app npm run test:e2e -- login must-change students upload-proof lectures homework-teacher homework-student submit home solutions-teacher marking marking-homework marks-student dashboard progress` runs the browser tests against the live site.
+After a deploy, `BASE_URL=https://codeclass-tuition.netlify.app npm run test:e2e -- login must-change students upload-proof lectures homework-teacher homework-student submit home solutions-teacher marking marking-homework marks-student dashboard progress tests-teacher test-page test-clock tests-student` runs the browser tests against the live site.
 
 To check the security headers, request a page such as `/login` (for example `curl -sI https://codeclass-tuition.netlify.app/login`). The redirect on `/` has an empty body, so it carries no frame headers, and that is harmless.
 
