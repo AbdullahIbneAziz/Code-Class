@@ -16,8 +16,8 @@ const button =
 const cell = "px-2 py-1 text-left";
 
 export default async function TeacherHome() {
+  await connection(); // before the client: auth reads the clock (ruling R2)
   const client = await createServerSupabase();
-  await connection();
   const now = new Date();
   const [queue, glance, homework] = await Promise.all([
     listMarkingQueue(client),
@@ -36,6 +36,11 @@ export default async function TeacherHome() {
       <p className="mt-3">
         <Link href="/teacher/homework/new" className={button}>
           + New homework
+        </Link>
+      </p>
+      <p className="mt-3">
+        <Link href="/teacher/tests/new" className={button}>
+          + New class test
         </Link>
       </p>
       <p className="mt-3">

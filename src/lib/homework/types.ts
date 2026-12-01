@@ -36,6 +36,7 @@ export type TeacherHomework = {
   title: string;
   visibleFrom: string;
   dueAt: string;
+  opensAt: string;
   isScheduled: boolean;
   studentCount: number;
   submittedCount: number;

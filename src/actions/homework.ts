@@ -8,7 +8,11 @@ import { readUkField } from "@/lib/time/form";
 
 function refresh(id?: string) {
   revalidatePath("/teacher/homework");
-  if (id) revalidatePath(`/teacher/homework/${id}`);
+  revalidatePath("/teacher/tests");
+  if (id) {
+    revalidatePath(`/teacher/homework/${id}`);
+    revalidatePath(`/teacher/tests/${id}`);
+  }
 }
 
 function str(fd: FormData, k: string): string {

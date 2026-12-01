@@ -11,15 +11,19 @@ type ListRow = {
   title: string;
   visible_from: string;
   due_at: string;
+  opens_at: string | null;
   assignment_students: { count: number }[];
   submissions: { count: number }[];
 };
 
-export async function listHomeworkForTeacher(client: SupabaseClient): Promise<TeacherHomework[]> {
+export async function listHomeworkForTeacher(
+  client: SupabaseClient,
+  kind: "homework" | "test" = "homework",
+): Promise<TeacherHomework[]> {
   const { data, error } = await client
     .from("assignments")
-    .select("id, title, visible_from, due_at, assignment_students(count), submissions(count)")
-    .eq("kind", "homework")
+    .select("id, title, visible_from, due_at, opens_at, assignment_students(count), submissions(count)")
+    .eq("kind", kind)
     .order("due_at", { ascending: false });
   if (error) throw new Error(`Could not load homework: ${error.message}`);
   await connection(); // request time: the clock below must not be prerendered
@@ -29,6 +33,7 @@ export async function listHomeworkForTeacher(client: SupabaseClient): Promise<Te
     title: r.title,
     visibleFrom: r.visible_from,
     dueAt: r.due_at,
+    opensAt: r.opens_at ?? r.due_at,
     isScheduled: new Date(r.visible_from).getTime() > now,
     studentCount: r.assignment_students[0]?.count ?? 0,
     submittedCount: r.submissions[0]?.count ?? 0,

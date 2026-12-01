@@ -11,7 +11,7 @@ function text(fd: FormData, key: string): string {
 
 export function readUkField(
   fd: FormData,
-  name: "visibleFrom" | "due",
+  name: "visibleFrom" | "due" | "start" | "end",
   opts: { optional: boolean },
 ): UkFieldResult {
   const date = text(fd, `${name}Date`);
