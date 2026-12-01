@@ -51,6 +51,24 @@ describe("export", () => {
     );
   });
 
+  it("zip path parts drop trailing dots and spaces and are capped at 80 characters (extension kept)", () => {
+    const taken = new Set<string>();
+    expect(zipPath(1, "Revision...", "notes.py", taken)).toBe("files/01 Revision/notes.py");
+    expect(zipPath(2, "Ends with space ", "work. ", taken)).toBe("files/02 Ends with space/work");
+    expect(zipPath(3, "...", ". .", taken)).toBe("files/03 item/file");
+    const long = "x".repeat(200);
+    const p = zipPath(4, long, `${"y".repeat(200)}.ipynb`, taken);
+    const [, dir, file] = p.split("/");
+    expect(dir).toBe(`04 ${"x".repeat(80)}`);
+    expect(file).toBe(`${"y".repeat(74)}.ipynb`);
+    expect(file.length).toBe(80);
+    // Capping that exposes a trailing space or dot strips it too.
+    const q = zipPath(5, `${"a".repeat(79)} b`, `${"c".repeat(76)}.${"d".repeat(10)}.py`, taken);
+    expect(q.split("/")[1]).toBe(`05 ${"a".repeat(79)}`);
+    expect(q.split("/")[2]).toBe(`${"c".repeat(76)}.py`);
+    for (const part of [p, q].flatMap((x) => x.split("/"))) expect(part).not.toMatch(/[. ]$/);
+  });
+
   it("itemsCsv maps an excused item, a late marked item and an unsubmitted item", () => {
     const excused: StudentItem = { ...base, assignmentId: "a0", title: "Ex", actionState: "excused", isExcused: true };
     const late: StudentItem = {

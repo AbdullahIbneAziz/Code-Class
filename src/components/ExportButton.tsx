@@ -63,11 +63,14 @@ export function ExportButton({
   username,
   label = "Export data",
   className,
+  onBusyChange,
 }: {
   studentId: string;
   username: string;
   label?: string;
   className?: string;
+  /** Told when an export starts and ends (e.g. so Delete stays disabled meanwhile). */
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const hydrated = useHydrated();
   const [busy, setBusy] = useState(false);
@@ -75,6 +78,7 @@ export function ExportButton({
 
   async function run() {
     setBusy(true);
+    onBusyChange?.(true);
     setFailed(false);
     try {
       const { blob, name } = await buildZip(studentId, username);
@@ -90,6 +94,7 @@ export function ExportButton({
       setFailed(true);
     } finally {
       setBusy(false);
+      onBusyChange?.(false);
     }
   }
 

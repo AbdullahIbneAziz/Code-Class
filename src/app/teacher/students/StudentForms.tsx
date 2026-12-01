@@ -94,10 +94,12 @@ function DeletePanel({ id, username, displayName }: { id: string; username: stri
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [pending, startTransition] = useTransition();
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (exporting) return;
     const fd = new FormData(e.currentTarget);
     setError(null);
     startTransition(async () => {
@@ -122,7 +124,7 @@ function DeletePanel({ id, username, displayName }: { id: string; username: stri
         {`This permanently erases ${displayName}'s login, work, marks, feedback and files. It can't be undone. Weekly backups keep a copy for up to 3 months.`}
       </p>
       <div>
-        <ExportButton studentId={id} username={username} label="Export their data first" className="underline" />
+        <ExportButton studentId={id} username={username} label="Export their data first" className="underline" onBusyChange={setExporting} />
       </div>
       <label className="flex flex-col">
         {`Type ${username} to confirm`}
@@ -135,7 +137,7 @@ function DeletePanel({ id, username, displayName }: { id: string; username: stri
         />
       </label>
       <div className="flex gap-2">
-        <button type="submit" disabled={!hydrated || pending} className={btn}>Delete permanently</button>
+        <button type="submit" disabled={!hydrated || pending || exporting} className={btn}>Delete permanently</button>
         <button
           type="button"
           className={btn}

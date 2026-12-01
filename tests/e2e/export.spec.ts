@@ -178,8 +178,21 @@ test("a deactivated student's Delete panel offers the same export", async ({ pag
   await page.goto("/teacher/students");
   const row = page.getByRole("row", { name: new RegExp(student.username) });
   await row.getByRole("button", { name: "Delete…" }).click();
+  // Hold the export's items request so the export stays running: Delete permanently is disabled meanwhile.
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  await page.route("**/rest/v1/student_items*", async (route) => {
+    await held;
+    await route.continue();
+  });
+  const del = row.getByRole("button", { name: "Delete permanently" });
+  await expect(del).toBeEnabled();
   const dl = page.waitForEvent("download");
   await row.getByRole("button", { name: "Export their data first" }).click();
+  await expect(row.getByRole("button", { name: "Preparing export…" })).toBeVisible();
+  await expect(del).toBeDisabled();
+  release();
   const download = await dl;
   expect(download.suggestedFilename()).toMatch(new RegExp(`^codeclass-${student.username}-`));
+  await expect(del).toBeEnabled();
 });
