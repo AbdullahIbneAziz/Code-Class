@@ -1,6 +1,6 @@
 # CodeClass
 
-A private homework platform for one teacher and her students. Students log in with a username and password, and the teacher manages their accounts. The site runs on Netlify; accounts, data and files live in Supabase (London). The UI is English only.
+A private homework platform for one teacher and their students. Students log in with a username and password, and the teacher manages their accounts. The site runs on Netlify; accounts, data and files live in Supabase (London). The UI is English only.
 
 Design details: [ARCHITECTURE.md](ARCHITECTURE.md). Live site: https://codeclass-tuition.netlify.app
 
@@ -270,4 +270,5 @@ Netlify free plan: 300 credits a month (billing period 22nd to 21st).
 - 25 October 2026, after the Phase 1 and Phase 2 deploys plus the live browser tests: **15 credits used** this period (2 builds, about 2,300 web requests, 21 MB bandwidth). Each production deploy costs a few credits, so about 10 deploys a month stays well inside the free limit.
 - 26 October 2026, after the Phase 3 deploy and its live browser tests: Netlify shows **253 credits available** (it was 269 after Phase 2), so Phase 3's deploy and tests used about 16 credits.
 - 1 December 2026, Phase 4 (class tests) deploy: one production deploy of `main` at commit `dcd76b5` (Netlify deploy `6b0eb6ac`, built in 43 s), after the live database got migrations `20261027000001` and `20261027000002` (17 in total). Live checks: 57 browser tests against https://codeclass-tuition.netlify.app all pass (one test-only timing fix, `6c62f0e`, re-run live 5/5), `/` redirects to `/login` with the security headers on the login page, and no `t_` test data was left in the live database. Credits used: read them in Netlify → Usage (the Netlify tools used here can't report them). This was deploy 1 of at most 2 for Phase 4.
+- 1 December 2026, Phase 5A (per-student exceptions) deploy: one production deploy of `main` at commit `d8b0017` (Netlify deploy `6b0f0ac0`, built in 29 s), after the live database got migrations `20261201000001` and `20261201000002` (19 in total). Live checks: 38 browser tests (exceptions on homework and tests, marking, test page, login) all pass, the login page has the security headers, no `t_` test data was left, and `miraz` is unchanged. Credits used: read them in Netlify → Usage. This was the only deploy for Phase 5A.
 - Supabase: free plan, £0.
