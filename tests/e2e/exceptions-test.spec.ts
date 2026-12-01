@@ -152,7 +152,7 @@ test("pretend sick day: a missed test is moved to a new window for one student",
     )
     .toBe(1);
   await expect(sa.sp.getByRole("region", { name: "Questions" }).getByRole("button", { name: "Download" })).toBeVisible();
-  await expect(sa.sp.getByText(/Ends in|left|remaining/i).first()).toBeVisible();
+  await expect(sa.sp.getByTestId("test-clock")).toHaveText(/^Time left: /);
   const upload = sa.sp.getByRole("button", { name: "Upload" });
   await sa.sp.getByLabel(LABEL).setInputFiles(nb("t_answer.ipynb", '{"a":1}'));
   await expect(upload).toBeEnabled({ timeout: 20_000 });

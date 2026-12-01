@@ -38,6 +38,7 @@ export async function setExceptionAction(fd: FormData): Promise<ExceptionFormSta
   if (error) return { ok: false, message: rpcErrorMessage(error) };
   revalidatePath("/teacher");
   revalidatePath("/teacher/marking");
-  revalidatePath(kind === "test" ? `/teacher/tests/${assignmentId}` : `/teacher/homework/${assignmentId}`);
+  revalidatePath(`/teacher/homework/${assignmentId}`);
+  revalidatePath(`/teacher/tests/${assignmentId}`); // the same id may be a class test
   return { ok: true, message: clear ? "Exception cleared." : "Exception saved." };
 }

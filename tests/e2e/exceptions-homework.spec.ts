@@ -141,7 +141,7 @@ test("extending a late student's deadline makes their submission on time", async
   expect((await dbRow(hw.id, b.user.id)).due_at_override).toBeNull();
 });
 
-test("excusing removes the homework from the student's pending list and averages", async ({ page, browser }) => {
+test("excusing removes the homework from the student's pending list", async ({ page, browser }) => {
   test.setTimeout(120_000);
   const a = await student();
   const hw = await seed({}, [a]);

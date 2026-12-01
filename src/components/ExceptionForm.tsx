@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { setExceptionAction } from "@/actions/exceptions";
 import { buttonClass } from "@/app/teacher/assignment-form";
@@ -25,11 +25,15 @@ export function ExceptionForm(props: {
   const router = useRouter();
   const hydrated = useHydrated();
   const [pending, startTransition] = useTransition();
+  const clearRef = useRef(false);
   const [state, setState] = useState<ExceptionFormState>(null);
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const fd = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+    const fd = new FormData(e.currentTarget);
+    // Not FormData(form, submitter): older Safari lacks it, so the Clear button is read from its own flag.
+    fd.set("clear", clearRef.current ? "1" : "");
+    clearRef.current = false;
     startTransition(async () => {
       const r = await setExceptionAction(fd);
       setState(r);
@@ -79,10 +83,10 @@ export function ExceptionForm(props: {
           <input type="checkbox" name="excused" defaultChecked={current.excused} /> Excused (doesn&apos;t count)
         </label>
         <div className="flex gap-2">
-          <button type="submit" disabled={!hydrated || pending} className={buttonClass}>
+          <button type="submit" onClick={() => (clearRef.current = false)} disabled={!hydrated || pending} className={buttonClass}>
             Save exception
           </button>
-          <button type="submit" name="clear" value="1" formNoValidate disabled={!hydrated || pending} className={buttonClass}>
+          <button type="submit" onClick={() => (clearRef.current = true)} formNoValidate disabled={!hydrated || pending} className={buttonClass}>
             Clear exception
           </button>
         </div>

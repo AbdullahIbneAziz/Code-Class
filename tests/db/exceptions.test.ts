@@ -661,7 +661,7 @@ describe("set_exception locks (committed, two sessions)", () => {
             () => "done",
             (e: Error) => `error: ${e.message}`,
           );
-          const outcome = await Promise.race([finished, new Promise<string>((r2) => setTimeout(() => r2("waited"), 2000))]);
+          const outcome = await Promise.race([finished, new Promise<string>((r2) => setTimeout(() => r2("waited"), 10_000))]);
           stop = true;
           await watcher;
           await A.query("commit");
