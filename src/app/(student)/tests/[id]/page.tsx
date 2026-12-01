@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { DownloadButton } from "@/components/DownloadButton";
+import { TestClock } from "@/components/TestClock";
 import { SolutionSection } from "@/components/SolutionSection";
 import { UkTime } from "@/components/UkTime";
 import { YourMark } from "@/components/YourMark";
@@ -20,7 +21,17 @@ export default async function StudentTestDetail({ params }: { params: Promise<{ 
   const item = await getMyItem(client, id, "test");
   if (!item) notFound(); // hidden, unassigned, a homework or unknown: nothing is rendered
   await connection(); // the clock is read below
-  const phase = testPhase(item.effectiveOpensAt, item.effectiveDueAt, new Date().getTime());
+  const serverNow = new Date().getTime();
+  const phase = testPhase(item.effectiveOpensAt, item.effectiveDueAt, serverNow);
+  const clock =
+    phase === "finished" ? null : (
+      <TestClock
+        key={phase}
+        opensAt={item.effectiveOpensAt}
+        dueAt={item.effectiveDueAt}
+        serverNow={serverNow}
+      />
+    );
   // The question list is whatever RLS returns; it is not even requested before this student's own start.
   const files = phase === "upcoming" ? [] : await listQuestionFiles(client, id);
   const solution = phase === "upcoming" ? null : ((await listMySolutions(client, [id])).get(id) ?? null);
@@ -42,6 +53,7 @@ export default async function StudentTestDetail({ params }: { params: Promise<{ 
         Ends <UkTime at={item.effectiveDueAt} />
       </p>
       <p className="mt-1 text-sm text-black/70 dark:text-white/70">{itemLabel(item)}</p>
+      {clock}
       {phase === "upcoming" ? (
         <p className="mt-4">The questions will appear here when the test starts.</p>
       ) : (
