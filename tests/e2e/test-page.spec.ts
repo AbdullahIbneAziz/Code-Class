@@ -186,6 +186,24 @@ test("excused: You've been excused from this test. It doesn't count.", async ({ 
   await expect(page.getByRole("button", { name: "Upload" })).toHaveCount(0);
 });
 
+test("excused while the test is running: no countdown and no upload warnings, only the excused copy", async ({ page }) => {
+  test.setTimeout(90_000);
+  await login(page);
+  const t = await seed({ visible: -2, opens: -1, due: 5 / 60 }); // 5 minutes left: a clock would warn
+  const { error } = await adminClient()
+    .from("assignment_students")
+    .update({ excused: true })
+    .eq("assignment_id", t.id)
+    .eq("student_id", student.id);
+  expect(error).toBeNull();
+  await page.goto(`/tests/${t.id}`);
+  await expect(page.getByText("You've been excused from this test. It doesn't count.")).toBeVisible();
+  await expect(status(page, "Excused")).toBeVisible();
+  await expect(page.getByTestId("test-clock")).toHaveCount(0);
+  await expect(page.getByText(/Upload now\./)).toHaveCount(0);
+  await expect(page.locator("main").getByRole("alert")).toHaveCount(0); // Next's route announcer lives outside main
+});
+
 test("instructions are not in the page or its source before the start, and are shown once the test is running", async ({
   page,
 }) => {

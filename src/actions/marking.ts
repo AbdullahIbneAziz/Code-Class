@@ -31,5 +31,6 @@ export async function saveMarkAction(i: {
   revalidatePath("/teacher");
   revalidatePath("/teacher/marking");
   revalidatePath(`/teacher/homework/${i.assignmentId}`);
+  revalidatePath(`/teacher/tests/${i.assignmentId}`); // the same id may be a class test
   return { ok: true };
 }

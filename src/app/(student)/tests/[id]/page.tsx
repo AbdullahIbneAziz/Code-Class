@@ -23,8 +23,9 @@ export default async function StudentTestDetail({ params }: { params: Promise<{ 
   await connection(); // the clock is read below
   const serverNow = new Date().getTime();
   const phase = testPhase(item.effectiveOpensAt, item.effectiveDueAt, serverNow);
+  // No countdown for an excused student: its "Upload now" warnings don't apply to them.
   const clock =
-    phase === "finished" ? null : (
+    phase === "finished" || item.isExcused ? null : (
       <TestClock
         key={phase}
         opensAt={item.effectiveOpensAt}
