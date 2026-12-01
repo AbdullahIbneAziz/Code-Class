@@ -1,6 +1,7 @@
 import { DownloadButton } from "@/components/DownloadButton";
 import { BUCKET } from "@/lib/files/rules";
 import type { FileRow } from "@/lib/files/types";
+import { muted } from "@/lib/ui/styles";
 
 /** The student's "Questions" section. `headingId` (the test page) links the section to its heading. */
 export function QuestionList({ files, headingId }: { files: FileRow[]; headingId?: string }) {
@@ -9,7 +10,7 @@ export function QuestionList({ files, headingId }: { files: FileRow[]; headingId
       <h2 id={headingId} className="text-lg font-semibold">
         Questions
       </h2>
-      {files.length === 0 && <p className="mt-2 text-sm text-black/70 dark:text-white/70">No question files.</p>}
+      {files.length === 0 && <p className={`mt-2 text-sm ${muted}`}>No question files.</p>}
       <ul className="mt-2">
         {files.map((f) => (
           <li key={f.id} className="py-1">

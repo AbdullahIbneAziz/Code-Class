@@ -1,5 +1,6 @@
 import { createServerSupabase } from "@/lib/supabase/server";
 import PasswordForm from "./PasswordForm";
+import { muted } from "@/lib/ui/styles";
 
 export default async function AccountPage() {
   const supabase = await createServerSupabase();
@@ -13,9 +14,9 @@ export default async function AccountPage() {
     <main className="mx-auto w-full max-w-md p-6">
       <h1 className="text-2xl font-semibold">My account</h1>
       <dl className="mt-4 mb-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-        <dt className="text-black/70 dark:text-white/70">Username</dt>
+        <dt className={muted}>Username</dt>
         <dd>{p?.username}</dd>
-        <dt className="text-black/70 dark:text-white/70">Name</dt>
+        <dt className={muted}>Name</dt>
         <dd>{p?.display_name}</dd>
       </dl>
       <h2 className="mb-3 text-lg font-medium">Change password</h2>

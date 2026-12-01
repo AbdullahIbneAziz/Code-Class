@@ -3,11 +3,11 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { setExceptionAction } from "@/actions/exceptions";
-import { buttonClass } from "@/app/teacher/assignment-form";
 import { UkDateTimeField } from "@/components/UkDateTimeField";
 import type { ExceptionFormState } from "@/lib/homework/types";
 import { toUkInputParts } from "@/lib/time/uk";
 import { useHydrated } from "@/lib/ui/useHydrated";
+import { alertError, buttonClass, muted } from "@/lib/ui/styles";
 
 const parts = (iso: string | null) => (iso ? toUkInputParts(new Date(iso)) : undefined);
 
@@ -78,7 +78,7 @@ export function ExceptionForm(props: {
             needsZoneChoice={zone.includes("due")}
           />
         )}
-        <p className="text-sm opacity-70">Leave a time blank to use the class time.</p>
+        <p className={`text-sm ${muted}`}>Leave a time blank to use the class time.</p>
         <label className="text-sm">
           <input type="checkbox" name="excused" defaultChecked={current.excused} /> Excused (doesn&apos;t count)
         </label>
@@ -96,7 +96,7 @@ export function ExceptionForm(props: {
           </p>
         )}
         {refusal && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className={`text-sm ${alertError}`}>
             {refusal}
           </p>
         )}

@@ -14,14 +14,13 @@ import { uploadAndAttach, uploadAndReplace } from "@/lib/files/attach";
 import { ALLOWED_EXT, BUCKET, validateFile } from "@/lib/files/rules";
 import type { Lecture } from "@/lib/lectures/queries";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
+import { alertError, buttonClass as btn, cardClass, inputClass as input } from "@/lib/ui/styles";
 
-const input = "rounded border border-black/20 px-2 py-1 dark:border-white/25 dark:bg-transparent";
-const btn = "rounded border border-black/20 px-3 py-1 text-sm hover:bg-black/5 dark:border-white/25 dark:hover:bg-white/10";
 const ACCEPT = ALLOWED_EXT.lecture.map((e) => "." + e).join(",");
 
 function Err({ message }: { message: string | null }) {
   return message ? (
-    <p role="alert" className="mt-1 text-sm text-red-600">
+    <p role="alert" className={`mt-1 text-sm ${alertError}`}>
       {message}
     </p>
   ) : null;
@@ -108,7 +107,7 @@ export function UploadLectureForm() {
       <Progress progress={progress} />
       <Err message={error} />
       {notes.map((n) => (
-        <p key={n} role="alert" className="text-sm text-red-600">
+        <p key={n} role="alert" className={`text-sm ${alertError}`}>
           {n}
         </p>
       ))}
@@ -242,7 +241,7 @@ export function LectureCard({ lecture }: { lecture: Lecture }) {
   }
 
   return (
-    <article aria-label={lecture.title} className="rounded border border-black/15 p-4 dark:border-white/20">
+    <article aria-label={lecture.title} className={cardClass}>
       {editing ? (
         <form onSubmit={onEdit} className="flex flex-col gap-2">
           <label className="flex flex-col text-sm">

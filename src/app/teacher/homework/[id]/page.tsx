@@ -10,6 +10,7 @@ import { HomeworkForm } from "../HomeworkForm";
 import { HomeworkSolution } from "../HomeworkSolution";
 import { HomeworkStudents } from "../HomeworkStudents";
 import { UnlockSolution } from "@/components/UnlockSolution";
+import { alertError } from "@/lib/ui/styles";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -41,7 +42,7 @@ export default async function EditHomeworkPage({
         Deadline: <UkTime at={hw.dueAt} teacher />
       </p>
       {upload === "failed" && (
-        <p role="alert" className="mt-3 text-sm text-red-600">
+        <p role="alert" className={`mt-3 text-sm ${alertError}`}>
           The homework was saved, but a file didn&apos;t upload. Add it again below.
         </p>
       )}

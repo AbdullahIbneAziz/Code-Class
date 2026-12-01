@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { signedDownloadUrl } from "@/lib/files/download";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
+import { alertError, buttonClass } from "@/lib/ui/styles";
 
 export function DownloadButton({
   bucket,
@@ -24,7 +25,7 @@ export function DownloadButton({
       <button
         type="button"
         disabled={busy}
-        className="rounded border border-black/20 px-3 py-1 text-sm hover:bg-black/5 dark:border-white/25 dark:hover:bg-white/10"
+        className={buttonClass}
         onClick={async () => {
           setBusy(true);
           setError(null);
@@ -40,7 +41,7 @@ export function DownloadButton({
         {label}
       </button>
       {error && (
-        <span role="alert" className="text-sm text-red-600">
+        <span role="alert" className={`text-sm ${alertError}`}>
           {error}
         </span>
       )}

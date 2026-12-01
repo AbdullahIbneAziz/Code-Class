@@ -10,6 +10,7 @@ import { itemLabel, solutionNotice } from "@/lib/homework/status";
 import { testPhase } from "@/lib/tests/phase";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { SubmitPanel } from "@/components/SubmitPanel";
+import { muted } from "@/lib/ui/styles";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -55,7 +56,7 @@ export default async function StudentTestDetail({ params }: { params: Promise<{ 
       <p className="mt-1 text-sm">
         Ends <UkTime at={item.effectiveDueAt} />
       </p>
-      <p className="mt-1 text-sm text-black/70 dark:text-white/70">{itemLabel(item)}</p>
+      <p className={`mt-1 text-sm ${muted}`}>{itemLabel(item)}</p>
       {clock}
       {phase === "upcoming" ? (
         <p className="mt-4">The questions will appear here when the test starts.</p>

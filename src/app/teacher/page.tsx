@@ -14,9 +14,8 @@ import { formatPct } from "@/lib/progress/format";
 import { listStudentsAtAGlance } from "@/lib/progress/queries";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { lastSeenLabel } from "@/lib/time/uk";
+import { buttonBase as button, cardClass } from "@/lib/ui/styles";
 
-const button =
-  "rounded border border-black/20 px-3 py-1 hover:bg-black/5 dark:border-white/25 dark:hover:bg-white/10";
 const cell = "px-2 py-1 text-left";
 
 export default async function TeacherHome() {
@@ -128,7 +127,7 @@ export default async function TeacherHome() {
         <h2 className="text-lg font-semibold">Homework status</h2>
         <ul className="mt-3 flex flex-col gap-4">
           {homework.map((h) => (
-            <li key={h.id} className="rounded border border-black/15 p-4 dark:border-white/20">
+            <li key={h.id} className={cardClass}>
               <p className="font-medium">
                 <Link href={`/teacher/homework/${h.id}`} className="underline">
                   {h.title}

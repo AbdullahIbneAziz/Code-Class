@@ -3,8 +3,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useHydrated } from "@/lib/ui/useHydrated";
+import { alertError, buttonClass as btn } from "@/lib/ui/styles";
 
-const btn = "rounded border border-black/20 px-3 py-1 text-sm hover:bg-black/5 dark:border-white/25 dark:hover:bg-white/10";
 
 export function CleanUpFiles({
   action,
@@ -31,7 +31,7 @@ export function CleanUpFiles({
         Clean up files
       </button>
       {result && (
-        <p role={result.ok ? "status" : "alert"} className={`mt-1 text-sm${result.ok ? "" : " text-red-600"}`}>
+        <p role={result.ok ? "status" : "alert"} className={`mt-1 text-sm${result.ok ? "" : ` ${alertError}`}`}>
           {result.message}
         </p>
       )}

@@ -6,6 +6,7 @@ import { statusLabel } from "@/lib/homework/status";
 import { markText } from "@/lib/marking/format";
 import { getMyProgress, listMyHistory } from "@/lib/progress/queries";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { muted } from "@/lib/ui/styles";
 
 export default async function ProgressPage() {
   const supabase = await createServerSupabase();
@@ -16,7 +17,7 @@ export default async function ProgressPage() {
     <main className="mx-auto w-full max-w-3xl p-6">
       <h1 className="text-2xl font-semibold">My progress</h1>
       <ProgressTiles progress={progress} />
-      <p className="mt-3 text-sm text-black/70 dark:text-white/70">
+      <p className={`mt-3 text-sm ${muted}`}>
         Missed work counts as 0%. Excused work and work not yet marked don&apos;t count in the averages.
       </p>
       <div className="mt-6 overflow-x-auto">

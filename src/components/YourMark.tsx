@@ -1,6 +1,7 @@
 import { UkTime } from "@/components/UkTime";
 import { markText } from "@/lib/marking/format";
 import type { StudentItem } from "@/lib/homework/types";
+import { muted } from "@/lib/ui/styles";
 
 /** The student's mark and the teacher's comment; renders nothing until marked. */
 export function YourMark({ item }: { item: StudentItem }) {
@@ -12,7 +13,7 @@ export function YourMark({ item }: { item: StudentItem }) {
       </h2>
       <p className="mt-2 text-2xl font-semibold">{markText(item.mark, item.maxMarks)}</p>
       {item.markedAt && (
-        <p className="mt-1 text-sm text-black/70 dark:text-white/70">
+        <p className={`mt-1 text-sm ${muted}`}>
           Marked <UkTime at={item.markedAt} />
         </p>
       )}

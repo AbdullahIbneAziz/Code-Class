@@ -11,9 +11,8 @@ import {
   setStudentActiveAction,
   type ActionState,
 } from "@/actions/teacher-students";
+import { alertError, buttonBase as btn, inputClass as input, muted } from "@/lib/ui/styles";
 
-const input = "rounded border border-black/20 px-2 py-1 dark:border-white/25 dark:bg-transparent";
-const btn = "rounded border border-black/20 px-3 py-1 hover:bg-black/5 dark:border-white/25 dark:hover:bg-white/10";
 
 function TempPassword({ value }: { value: string }) {
   const [copied, setCopied] = useState(false);
@@ -38,14 +37,14 @@ function TempPassword({ value }: { value: string }) {
         </button>
         {copied && <span className="ml-2">Copied</span>}
       </div>
-      <p className="mt-1 text-black/70 dark:text-white/70">Send this to the family on WhatsApp.</p>
+      <p className={`mt-1 ${muted}`}>Send this to the family on WhatsApp.</p>
     </div>
   );
 }
 
 function Err({ state }: { state: ActionState }) {
   return state && !state.ok && state.message ? (
-    <p role="alert" className="mt-1 text-sm text-red-600">{state.message}</p>
+    <p role="alert" className={`mt-1 text-sm ${alertError}`}>{state.message}</p>
   ) : null;
 }
 
@@ -150,7 +149,7 @@ function DeletePanel({ id, username, displayName }: { id: string; username: stri
           Cancel
         </button>
       </div>
-      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className={`text-sm ${alertError}`}>{error}</p>}
     </form>
   );
 }

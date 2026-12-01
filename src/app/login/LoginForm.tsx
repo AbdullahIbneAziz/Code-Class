@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { usernameToEmail } from "@/lib/auth/username";
+import { buttonPrimary, inputFieldClass } from "@/lib/ui/styles";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -29,8 +30,7 @@ export default function LoginForm() {
     router.refresh();
   }
 
-  const input =
-    "mt-1 w-full rounded border border-black/20 bg-transparent px-3 py-2 dark:border-white/25";
+  const input = inputFieldClass;
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <label className="text-sm font-medium">
@@ -65,7 +65,7 @@ export default function LoginForm() {
       <button
         type="submit"
         disabled={busy}
-        className="rounded bg-foreground px-4 py-2 font-medium text-background disabled:opacity-60"
+        className={buttonPrimary}
       >
         Log in
       </button>

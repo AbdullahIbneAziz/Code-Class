@@ -12,6 +12,7 @@ import { HomeworkFiles } from "../../homework/HomeworkFiles";
 import { HomeworkSolution } from "../../homework/HomeworkSolution";
 import { HomeworkStudents } from "../../homework/HomeworkStudents";
 import { TestForm } from "../TestForm";
+import { alertError, badge } from "@/lib/ui/styles";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PHASE = { upcoming: "Upcoming", running: "Running", finished: "Finished" } as const;
@@ -45,10 +46,10 @@ export default async function EditTestPage({
       <h1 className="text-2xl font-semibold">Edit class test</h1>
       <p className="mt-1 text-sm">
         Starts <UkTime at={t.opensAt} teacher /> · Ends <UkTime at={t.dueAt} teacher />
-        <span className="ml-2 rounded bg-black/10 px-2 py-0.5 text-xs dark:bg-white/15">{PHASE[phase]}</span>
+        <span className={`ml-2 ${badge}`}>{PHASE[phase]}</span>
       </p>
       {upload === "failed" && (
-        <p role="alert" className="mt-3 text-sm text-red-600">
+        <p role="alert" className={`mt-3 text-sm ${alertError}`}>
           The class test was saved, but a file didn&apos;t upload. Add it again below.
         </p>
       )}

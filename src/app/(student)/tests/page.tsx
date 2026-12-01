@@ -6,6 +6,7 @@ import type { StudentItem } from "@/lib/homework/types";
 import { testPhase } from "@/lib/tests/phase";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { testWindowLabel } from "@/lib/time/uk";
+import { cardClass, cardHover, muted } from "@/lib/ui/styles";
 
 export default async function StudentTestsPage() {
   const items = await listMyItems(await createServerSupabase(), "test");
@@ -25,7 +26,7 @@ export default async function StudentTestsPage() {
   return (
     <main className="mx-auto w-full max-w-2xl p-6">
       <h1 className="text-2xl font-semibold">Class tests</h1>
-      {sections.length === 0 && <p className="mt-4 text-black/70 dark:text-white/70">No class tests yet.</p>}
+      {sections.length === 0 && <p className={`mt-4 ${muted}`}>No class tests yet.</p>}
       {sections.map((s) => (
         <section key={s.title} className="mt-6">
           <h2 className="text-lg font-semibold">{s.title}</h2>
@@ -34,13 +35,13 @@ export default async function StudentTestsPage() {
               <li key={i.assignmentId}>
                 <Link
                   href={`/tests/${i.assignmentId}`}
-                  className="block rounded border border-black/15 p-4 hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10"
+                  className={`block ${cardClass} ${cardHover}`}
                 >
                   <span className="block text-lg font-semibold">{i.title}</span>
                   <span className="block text-sm">
                     {testWindowLabel(new Date(i.effectiveOpensAt), new Date(i.effectiveDueAt))}
                   </span>
-                  <span className="block text-sm text-black/70 dark:text-white/70">{itemLabel(i)}</span>
+                  <span className={`block text-sm ${muted}`}>{itemLabel(i)}</span>
                 </Link>
               </li>
             ))}

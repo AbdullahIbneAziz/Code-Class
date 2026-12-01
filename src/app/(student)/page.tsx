@@ -9,6 +9,7 @@ import { markText } from "@/lib/marking/format";
 import { getMyProgress, listRecentlyMarked } from "@/lib/progress/queries";
 import { pendingBanner } from "@/lib/homework/pending";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { cardCompactClass, muted } from "@/lib/ui/styles";
 
 export default async function StudentHome() {
   const supabase = await createServerSupabase();
@@ -53,7 +54,7 @@ export default async function StudentHome() {
           <h2 className="text-lg font-semibold">Class tests</h2>
           <ul className="mt-3 flex flex-col gap-3">
             {liveTests.map(({ t, phase }) => (
-              <li key={t.assignmentId} className="rounded border border-black/15 p-3 dark:border-white/20">
+              <li key={t.assignmentId} className={cardCompactClass}>
                 {phase === "running" ? (
                   <>
                     <p className="font-medium">{`${t.title}: running now, ends ${formatUkClock(new Date(t.effectiveDueAt))}`}</p>
@@ -84,11 +85,11 @@ export default async function StudentHome() {
       <section className="mt-8">
         <h2 className="text-lg font-semibold">Recently marked</h2>
         {recent.length === 0 ? (
-          <p className="mt-3 text-black/70 dark:text-white/70">Nothing marked yet.</p>
+          <p className={`mt-3 ${muted}`}>Nothing marked yet.</p>
         ) : (
           <ul className="mt-3 flex flex-col gap-3">
             {recent.map((r) => (
-              <li key={r.assignmentId} className="rounded border border-black/15 p-3 dark:border-white/20">
+              <li key={r.assignmentId} className={cardCompactClass}>
                 <p className="font-medium">{`${r.title}, ${markText(r.mark ?? 0, r.maxMarks)}`}</p>
                 {r.feedback && <p className="mt-1 whitespace-pre-wrap text-sm">&ldquo;{r.feedback}&rdquo;</p>}
                 {solutions.has(r.assignmentId) && (

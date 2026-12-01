@@ -2,8 +2,9 @@
 
 import { useActionState } from "react";
 import { changePasswordAction } from "@/actions/account";
+import { buttonPrimary, inputFieldClass } from "@/lib/ui/styles";
 
-const input = "mt-1 w-full rounded border border-black/20 bg-transparent px-3 py-2 dark:border-white/25";
+const input = inputFieldClass;
 
 export default function PasswordForm({ after }: { after: "home" | "stay" }) {
   const [state, action, pending] = useActionState(changePasswordAction, null);
@@ -29,7 +30,7 @@ export default function PasswordForm({ after }: { after: "home" | "stay" }) {
       <button
         type="submit"
         disabled={pending}
-        className="rounded bg-foreground px-4 py-2 font-medium text-background disabled:opacity-60"
+        className={buttonPrimary}
       >
         Change password
       </button>

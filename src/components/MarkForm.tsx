@@ -7,8 +7,9 @@ import { DownloadButton } from "@/components/DownloadButton";
 import type { StudentItem } from "@/lib/homework/types";
 import { formatMark } from "@/lib/marking/format";
 import { useHydrated } from "@/lib/ui/useHydrated";
+import { alertError, buttonClass, inputClass } from "@/lib/ui/styles";
 
-const field = "rounded border border-black/20 px-2 py-1 dark:border-white/25 dark:bg-transparent";
+const field = inputClass;
 
 export function MarkForm({ item }: { item: StudentItem }) {
   const router = useRouter();
@@ -83,7 +84,7 @@ export function MarkForm({ item }: { item: StudentItem }) {
         <button
           type="submit"
           disabled={!hydrated || pending}
-          className="rounded border border-black/20 px-3 py-1 text-sm hover:bg-black/5 disabled:opacity-50 dark:border-white/25 dark:hover:bg-white/10"
+          className={`${buttonClass} disabled:opacity-50`}
         >
           {item.isMarked ? "Update mark" : "Save"}
         </button>
@@ -93,7 +94,7 @@ export function MarkForm({ item }: { item: StudentItem }) {
           </p>
         )}
         {error && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className={`text-sm ${alertError}`}>
             {error}
           </p>
         )}

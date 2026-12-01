@@ -1,6 +1,7 @@
 import { DownloadButton } from "@/components/DownloadButton";
 import { BUCKET } from "@/lib/files/rules";
 import type { FileRow } from "@/lib/files/types";
+import { muted } from "@/lib/ui/styles";
 
 /** The solution download, or the notice that explains why there is none. The anchor is `#solution`. */
 export function SolutionSection({ solution, notice }: { solution: FileRow | null; notice: string | null }) {
@@ -20,7 +21,7 @@ export function SolutionSection({ solution, notice }: { solution: FileRow | null
           />
         </p>
       ) : (
-        <p className="mt-2 text-sm text-black/70 dark:text-white/70">{notice}</p>
+        <p className={`mt-2 text-sm ${muted}`}>{notice}</p>
       )}
     </section>
   );

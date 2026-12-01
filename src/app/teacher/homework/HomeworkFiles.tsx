@@ -8,8 +8,8 @@ import { uploadAndAttach, uploadAndReplace } from "@/lib/files/attach";
 import type { FileRow } from "@/lib/files/types";
 import { ALLOWED_EXT, BUCKET, validateFile } from "@/lib/files/rules";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
+import { alertError, buttonClass as btn, muted } from "@/lib/ui/styles";
 
-const btn = "rounded border border-black/20 px-3 py-1 text-sm hover:bg-black/5 dark:border-white/25 dark:hover:bg-white/10";
 const ACCEPT = ALLOWED_EXT.question.map((e) => "." + e).join(",");
 
 function FileItem({ assignmentId, file }: { assignmentId: string; file: FileRow }) {
@@ -66,7 +66,7 @@ function FileItem({ assignmentId, file }: { assignmentId: string; file: FileRow 
         </p>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className={`text-sm ${alertError}`}>
           {error}
         </p>
       )}
@@ -118,7 +118,7 @@ export function HomeworkFiles({
   return (
     <section className="mt-8">
       <h2 className="text-lg font-semibold">Question files</h2>
-      {files.length === 0 && <p className="mt-1 opacity-70">No question files yet.</p>}
+      {files.length === 0 && <p className={`mt-1 ${muted}`}>No question files yet.</p>}
       <ul className="mt-2">
         {files.map((f) => (
           <FileItem key={f.id} assignmentId={assignmentId} file={f} />
@@ -144,7 +144,7 @@ export function HomeworkFiles({
         />
       </div>
       {error && (
-        <p role="alert" className="mt-1 text-sm text-red-600">
+        <p role="alert" className={`mt-1 text-sm ${alertError}`}>
           {error}
         </p>
       )}

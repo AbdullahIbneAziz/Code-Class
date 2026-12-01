@@ -8,6 +8,7 @@ import { getMyItem, listMySolutions, listQuestionFiles } from "@/lib/homework/qu
 import { hasPassed, itemLabel, solutionNotice } from "@/lib/homework/status";
 import { SubmitPanel } from "@/components/SubmitPanel";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { muted } from "@/lib/ui/styles";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -34,7 +35,7 @@ export default async function StudentHomeworkDetail({ params }: { params: Promis
       <p className="mt-2 text-sm">
         Due <UkTime at={item.effectiveDueAt} />
       </p>
-      <p className="mt-1 text-sm text-black/70 dark:text-white/70">{itemLabel(item)}</p>
+      <p className={`mt-1 text-sm ${muted}`}>{itemLabel(item)}</p>
       {item.instructions && <p className="mt-4 whitespace-pre-wrap">{item.instructions}</p>}
       <QuestionList files={files} />
       <YourMark item={item} />

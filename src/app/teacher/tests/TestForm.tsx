@@ -4,13 +4,12 @@ import { createTestAction, updateTestAction } from "@/actions/tests";
 import { UkDateTimeField } from "@/components/UkDateTimeField";
 import type { UkZone } from "@/lib/time/uk";
 import {
-  buttonClass as btn,
   FormStatus,
-  inputClass as input,
   QuestionFilesInput,
   StudentsFieldset,
   useAssignmentForm,
 } from "../assignment-form";
+import { buttonClass as btn, inputClass as input } from "@/lib/ui/styles";
 
 type Parts = { date: string; time: string; zone: UkZone };
 

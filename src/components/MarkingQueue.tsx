@@ -1,9 +1,10 @@
 import { MarkForm } from "@/components/MarkForm";
 import { UkTime } from "@/components/UkTime";
 import type { StudentItem } from "@/lib/homework/types";
+import { cardClass, muted } from "@/lib/ui/styles";
 
 export function MarkingQueue({ items }: { items: StudentItem[] }) {
-  if (items.length === 0) return <p className="mt-6 text-black/70 dark:text-white/70">Nothing to mark.</p>;
+  if (items.length === 0) return <p className={`mt-6 ${muted}`}>Nothing to mark.</p>;
   return (
     <section className="mt-6">
       <h2 className="text-lg font-semibold">Needs marking ({items.length})</h2>
@@ -12,7 +13,7 @@ export function MarkingQueue({ items }: { items: StudentItem[] }) {
           <li
             key={`${i.assignmentId}:${i.studentId}`}
             aria-label={`${i.title}, ${i.studentName}`}
-            className="rounded border border-black/15 p-4 dark:border-white/20"
+            className={cardClass}
           >
             <p className="font-medium">
               {i.title}, {i.studentName}

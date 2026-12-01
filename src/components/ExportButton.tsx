@@ -6,6 +6,7 @@ import { exportFileName, itemsCsv, profileCsv, zipPath } from "@/lib/export/buil
 import { mapStudentItem, type ItemRow } from "@/lib/homework/map";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { useHydrated } from "@/lib/ui/useHydrated";
+import { alertError } from "@/lib/ui/styles";
 
 const ITEM_COLUMNS =
   "assignment_id, student_id, student_name, kind, title, max_marks, visible_from, effective_opens_at, effective_due_at, action_state, is_excused, has_submission, is_late, is_marked, submitted_at, submission_name, submission_path, revision, submission_id, mark, feedback, marked_at, score_pct, solution_unlocked_for_all, student_is_active";
@@ -104,7 +105,7 @@ export function ExportButton({
         {busy ? "Preparing export…" : label}
       </button>
       {failed && (
-        <span role="alert" className="text-sm text-red-600">
+        <span role="alert" className={`text-sm ${alertError}`}>
           The export failed. Please try again.
         </span>
       )}

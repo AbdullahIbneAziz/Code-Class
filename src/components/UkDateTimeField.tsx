@@ -1,6 +1,7 @@
 import { parseUkLocal, type UkZone } from "@/lib/time/uk";
+import { inputRoomyClass, muted, mutedFaint } from "@/lib/ui/styles";
 
-const input = "mt-1 rounded border border-black/20 bg-transparent px-3 py-2 dark:border-white/25";
+const input = inputRoomyClass;
 
 export function UkDateTimeField({
   name,
@@ -28,7 +29,7 @@ export function UkDateTimeField({
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="text-sm font-medium">
-        {label} <span className="text-xs opacity-60">(UK time{optional ? ", optional" : ""})</span>
+        {label} <span className={`text-xs ${mutedFaint}`}>(UK time{optional ? ", optional" : ""})</span>
       </legend>
       <div className="flex flex-wrap gap-3">
         <input
@@ -50,7 +51,7 @@ export function UkDateTimeField({
           className={input}
         />
       </div>
-      {hint && <p className="text-sm opacity-70">{hint}</p>}
+      {hint && <p className={`text-sm ${muted}`}>{hint}</p>}
       {showZone && !disabled && (
         <fieldset className="text-sm">
           <legend className="font-medium">BST (first time) or GMT (second time)?</legend>

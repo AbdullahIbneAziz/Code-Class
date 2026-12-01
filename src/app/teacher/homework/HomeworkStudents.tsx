@@ -3,8 +3,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { setHomeworkStudentsAction } from "@/actions/homework";
+import { alertError, buttonClass as btn } from "@/lib/ui/styles";
 
-const btn = "rounded border border-black/20 px-3 py-1 text-sm hover:bg-black/5 dark:border-white/25 dark:hover:bg-white/10";
 
 export type StudentOption = { id: string; label: string };
 
@@ -69,7 +69,7 @@ export function HomeworkStudents({
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-1 text-sm text-red-600">
+        <p role="alert" className={`mt-1 text-sm ${alertError}`}>
           {error}
         </p>
       )}

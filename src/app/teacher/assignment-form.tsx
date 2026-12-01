@@ -6,6 +6,7 @@ import { uploadAndAttach } from "@/lib/files/attach";
 import { ALLOWED_EXT, validateFile } from "@/lib/files/rules";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { useHydrated } from "@/lib/ui/useHydrated";
+import { alertError, muted } from "@/lib/ui/styles";
 
 /** What both the homework and the class-test actions return. */
 export type AssignmentFormState =
@@ -13,9 +14,6 @@ export type AssignmentFormState =
   | { ok: false; message: string; zoneChoice?: string[] }
   | null;
 
-export const inputClass = "rounded border border-black/20 px-2 py-1 dark:border-white/25 dark:bg-transparent";
-export const buttonClass =
-  "rounded border border-black/20 px-3 py-1 text-sm hover:bg-black/5 dark:border-white/25 dark:hover:bg-white/10";
 const ACCEPT = ALLOWED_EXT.question.map((e) => "." + e).join(",");
 
 /** Submit flow shared by HomeworkForm and TestForm: validate files, run the action, upload after create, then go to `${basePath}/{id}`. */
@@ -77,7 +75,7 @@ export function StudentsFieldset({ students }: { students: { id: string; display
   return (
     <fieldset className="text-sm">
       <legend className="font-medium">Students</legend>
-      {students.length === 0 && <p className="opacity-70">There are no active students yet.</p>}
+      {students.length === 0 && <p className={muted}>There are no active students yet.</p>}
       {students.map((s) => (
         <label key={s.id} className="block">
           <input type="checkbox" name="studentIds" value={s.id} defaultChecked /> {s.displayName} ({s.username})
@@ -110,7 +108,7 @@ export function FormStatus(p: { progress: string | null; saved: boolean; message
         </p>
       )}
       {(p.message || p.fileError) && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className={`text-sm ${alertError}`}>
           {p.fileError ?? p.message}
         </p>
       )}

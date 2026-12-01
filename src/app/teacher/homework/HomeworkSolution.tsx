@@ -8,8 +8,8 @@ import type { FileRow } from "@/lib/files/types";
 import { ALLOWED_EXT, BUCKET, validateFile } from "@/lib/files/rules";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { useHydrated } from "@/lib/ui/useHydrated";
+import { alertError, buttonClass as btn, muted } from "@/lib/ui/styles";
 
-const btn = "rounded border border-black/20 px-3 py-1 text-sm hover:bg-black/5 dark:border-white/25 dark:hover:bg-white/10";
 const ACCEPT = ALLOWED_EXT.solution.map((e) => "." + e).join(",");
 
 export function HomeworkSolution({ assignmentId, solution }: { assignmentId: string; solution: FileRow | null }) {
@@ -53,7 +53,7 @@ export function HomeworkSolution({ assignmentId, solution }: { assignmentId: str
           <DownloadButton bucket={BUCKET.solution} objectPath={solution.objectPath} downloadName={solution.originalName} />
         </p>
       ) : (
-        <p className="mt-1 opacity-70">No solution uploaded yet.</p>
+        <p className={`mt-1 ${muted}`}>No solution uploaded yet.</p>
       )}
       <div className="mt-2">
         <button type="button" disabled={!hydrated || pending} className={btn} onClick={() => ref.current?.click()}>
@@ -67,7 +67,7 @@ export function HomeworkSolution({ assignmentId, solution }: { assignmentId: str
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-1 text-sm text-red-600">
+        <p role="alert" className={`mt-1 text-sm ${alertError}`}>
           {error}
         </p>
       )}
