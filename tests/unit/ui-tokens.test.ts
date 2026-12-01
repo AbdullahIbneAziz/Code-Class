@@ -21,6 +21,11 @@ const COLOURS = "red|green|gray|amber|blue|yellow|orange|slate|zinc|neutral|ston
 const SCALE = new RegExp(String.raw`(?<![:\w-])(text|bg|border)-(?:` + COLOURS + String.raw`)-(\d+)(?![/\d])`, "g");
 
 /**
+ * Blind spots (this guard is a safety net, not proof of dark-mode correctness): it does not see
+ * variant-prefixed classes other than dark: (hover:, focus:, sm: ...), alpha tints (text-red-600/50),
+ * ring-/outline-/divide-/fill-/stroke-/accent-/decoration-/placeholder- colours, arbitrary values
+ * (bg-[#fff]), or solid black/white (text-black, bg-white).
+ *
  * Light-only colour classes in one class string: a solid text-/bg- colour scale with no
  * `dark:text-` / `dark:bg-` pair, or a border scale at the extremes (<=300, >=700) with no
  * `dark:border-` pair. Mid-tone borders (400-600) and /alpha tints read on both backgrounds.

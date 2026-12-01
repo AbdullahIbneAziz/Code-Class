@@ -36,7 +36,7 @@ export default async function StudentHomeworkDetail({ params }: { params: Promis
         Due <UkTime at={item.effectiveDueAt} />
       </p>
       <p className={`mt-1 text-sm ${muted}`}>{itemLabel(item)}</p>
-      {item.instructions && <p className="mt-4 whitespace-pre-wrap">{item.instructions}</p>}
+      {item.instructions && <p className={`mt-4 whitespace-pre-wrap ${breakText}`}>{item.instructions}</p>}
       <QuestionList files={files} />
       <YourMark item={item} />
       <SubmitPanel item={item} deadlinePassed={deadlinePassed} />

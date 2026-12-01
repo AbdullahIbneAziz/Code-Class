@@ -1,7 +1,7 @@
 import { UkTime } from "@/components/UkTime";
 import { markText } from "@/lib/marking/format";
 import type { StudentItem } from "@/lib/homework/types";
-import { muted } from "@/lib/ui/styles";
+import { breakText, muted } from "@/lib/ui/styles";
 
 /** The student's mark and the teacher's comment; renders nothing until marked. */
 export function YourMark({ item }: { item: StudentItem }) {
@@ -20,7 +20,7 @@ export function YourMark({ item }: { item: StudentItem }) {
       {item.feedback && (
         <>
           <h3 className="mt-4 font-semibold">Teacher&apos;s comment</h3>
-          <p className="mt-1 whitespace-pre-wrap">{item.feedback}</p>
+          <p className={`mt-1 whitespace-pre-wrap ${breakText}`}>{item.feedback}</p>
         </>
       )}
     </section>

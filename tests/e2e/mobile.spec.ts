@@ -144,7 +144,9 @@ test("a 100-character file name wraps on the homework and lectures pages", async
   await adminSeedSubmission(hw, student.id, { name: LONG_NAME });
 
   const admin = adminClient();
-  const lec = await admin.from("lectures").insert({ title: `t_mob_lec_${randomBytes(3).toString("hex")}` }).select("id").single();
+  const lecTitle = `t_mob_lec_${randomBytes(3).toString("hex")}`;
+  trackLectureTitle(lecTitle);
+  const lec = await admin.from("lectures").insert({ title: lecTitle }).select("id").single();
   if (lec.error) throw new Error(lec.error.message);
   trackLecture(lec.data.id);
   trackFolder("lectures", lec.data.id);
@@ -221,6 +223,13 @@ test("the BST/GMT radios fit on a phone", async ({ page }) => {
 
 // ---- full phone sweep: every main page, with long names seeded ----
 
+/** Every element showing the seeded long title must fit the viewport (and the title must show at all). */
+async function expectTitleFits(page: Page, url: string, title: string, exact = true) {
+  const els = await page.getByText(title, { exact }).all(); // the marking queue shows "title, student" in one element
+  expect(els.length, `${url} should show the seeded long title`).toBeGreaterThan(0);
+  for (const el of els) await expectTextFits(page, el);
+}
+
 async function seedSweepData() {
   const student = await makeTestUser("student", { displayName: "S".repeat(60) });
   const hwTitle = `t_mobhw_${randomBytes(3).toString("hex")}_${"H".repeat(70)}`; // long, unbreakable
@@ -230,7 +239,7 @@ async function seedSweepData() {
   trackAssignmentTitle(testTitle);
   const hw = await adminSeedAssignment({ title: hwTitle });
   const test = await adminSeedAssignment({ kind: "test", title: testTitle });
-  const doneTitle = `t_mobdone_${randomBytes(3).toString("hex")}`;
+  const doneTitle = `t_mobdone_${randomBytes(3).toString("hex")}_${"D".repeat(70)}`; // past due, so the dashboard lists it
   trackAssignmentTitle(doneTitle);
   const marked = await adminSeedAssignment({ title: doneTitle, due_at: new Date(now - 3_600_000).toISOString() });
   for (const id of [hw, test, marked]) {
@@ -248,11 +257,11 @@ async function seedSweepData() {
   const lec = await adminClient().from("lectures").insert({ title: lecTitle }).select("id").single();
   if (lec.error) throw new Error(lec.error.message);
   trackLecture(lec.data.id);
-  return { student, hw, test, hwTitle, testTitle, lecTitle };
+  return { student, hw, test, marked, hwTitle, testTitle, doneTitle, lecTitle };
 }
 
 test("every teacher page fits a phone", async ({ page }) => {
-  const { hw, test: tst } = await seedSweepData();
+  const { hw, test: tst, hwTitle, testTitle, doneTitle, lecTitle } = await seedSweepData();
   await asTeacher(page);
   const heading = (name: string | RegExp, exact = false) => page.getByRole("heading", { level: 1, name, exact });
   const pages: [string, Locator][] = [
@@ -268,14 +277,22 @@ test("every teacher page fits a phone", async ({ page }) => {
     ["/teacher/marking", heading("Marking", true)],
     ["/account", heading("My account", true)],
   ];
+  const longTitles: Record<string, string[]> = {
+    "/teacher": [doneTitle],
+    "/teacher/homework": [hwTitle, doneTitle],
+    "/teacher/tests": [testTitle],
+    "/teacher/lectures": [lecTitle],
+    "/teacher/marking": [hwTitle],
+  };
   for (const [url, ready] of pages) {
     await page.goto(url);
     await expectNoHorizontalOverflow(page, ready);
+    for (const title of longTitles[url] ?? []) await expectTitleFits(page, url, title, url !== "/teacher/marking");
   }
 });
 
 test("every student page fits a phone", async ({ page }) => {
-  const { student, hw, test: tst, hwTitle, testTitle, lecTitle } = await seedSweepData();
+  const { student, hw, test: tst, marked, hwTitle, testTitle, doneTitle, lecTitle } = await seedSweepData();
   await loginVia(page, student.username, student.password);
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
   const heading = (name: string | RegExp, exact = false) => page.getByRole("heading", { level: 1, name, exact });
@@ -283,6 +300,7 @@ test("every student page fits a phone", async ({ page }) => {
     ["/", heading(/^Welcome/)],
     ["/homework?tab=submitted", heading("Homework", true)],
     [`/homework/${hw}`, heading(/^t_mobhw_/)],
+    [`/homework/${marked}`, heading(/^t_mobdone_/)],
     ["/tests", heading("Class tests", true)],
     [`/tests/${tst}`, heading(/^t_mobtest_/)],
     ["/progress", heading("My progress", true)],
@@ -292,11 +310,8 @@ test("every student page fits a phone", async ({ page }) => {
   for (const [url, ready] of pages) {
     await page.goto(url);
     await expectNoHorizontalOverflow(page, ready);
-    const long = ({ "/homework?tab=submitted": hwTitle, [`/homework/${hw}`]: hwTitle, "/tests": testTitle, [`/tests/${tst}`]: testTitle, "/lectures": lecTitle } as Record<string, string>)[url];
-    if (long) {
-      const els = await page.getByText(long, { exact: true }).all();
-      expect(els.length, `${url} should show the seeded long title`).toBeGreaterThan(0);
-      for (const el of els) await expectTextFits(page, el);
-    }
+    const long = ({ "/homework?tab=submitted": hwTitle, [`/homework/${hw}`]: hwTitle, "/tests": testTitle, [`/tests/${tst}`]: testTitle, [`/homework/${marked}`]: doneTitle, "/lectures": lecTitle } as Record<string, string>)[url];
+    if (long) await expectTitleFits(page, url, long);
+    if (url === `/homework/${marked}`) await expectTextFits(page, page.getByText("x".repeat(200), { exact: true }));
   }
 });

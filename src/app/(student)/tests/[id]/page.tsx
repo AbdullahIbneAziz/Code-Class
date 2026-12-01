@@ -62,7 +62,7 @@ export default async function StudentTestDetail({ params }: { params: Promise<{ 
         <p className="mt-4">The questions will appear here when the test starts.</p>
       ) : (
         <>
-          {instructions && <p className="mt-4 whitespace-pre-wrap">{instructions}</p>}
+          {instructions && <p className={`mt-4 whitespace-pre-wrap ${breakText}`}>{instructions}</p>}
           <QuestionList files={files} headingId="questions-heading" />
         </>
       )}

@@ -15,7 +15,7 @@ export default async function StudentLecturesPage() {
         {lectures.map((l) => (
           <article key={l.id} aria-label={l.title} className={cardClass}>
             <h2 className={`text-lg font-semibold ${breakText}`}>{l.title}</h2>
-            {l.description && <p className="mt-1 whitespace-pre-wrap">{l.description}</p>}
+            {l.description && <p className={`mt-1 whitespace-pre-wrap ${breakText}`}>{l.description}</p>}
             <p className="mt-1 text-sm">
               <UkTime at={l.createdAt} />
             </p>

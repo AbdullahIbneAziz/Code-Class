@@ -14,7 +14,7 @@ import { formatPct } from "@/lib/progress/format";
 import { listStudentsAtAGlance } from "@/lib/progress/queries";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { lastSeenLabel } from "@/lib/time/uk";
-import { breakText, buttonBase as button, cardClass, noticeDanger } from "@/lib/ui/styles";
+import { breakText, buttonBase as button, cardClass, linkButton, noticeDanger } from "@/lib/ui/styles";
 
 const cell = "px-2 py-1 text-left";
 
@@ -61,7 +61,7 @@ export default async function TeacherHome() {
         </Link>
       </p>
       <p className="mt-3">
-        <Link href="/teacher/students" className="underline">
+        <Link href="/teacher/students" className={linkButton}>
           Students
         </Link>
       </p>
@@ -86,7 +86,7 @@ export default async function TeacherHome() {
 
       <MarkingQueue items={queue} />
       <p className="mt-3">
-        <Link href="/teacher/marking" className="underline">
+        <Link href="/teacher/marking" className={linkButton}>
           Open marking queue
         </Link>
       </p>
@@ -128,7 +128,7 @@ export default async function TeacherHome() {
         <ul className="mt-3 flex flex-col gap-4">
           {homework.map((h) => (
             <li key={h.id} className={cardClass}>
-              <p className="font-medium">
+              <p className={`font-medium ${breakText}`}>
                 <Link href={`/teacher/homework/${h.id}`} className="underline">
                   {h.title}
                 </Link>

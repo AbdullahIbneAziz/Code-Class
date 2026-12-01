@@ -9,7 +9,7 @@ import { markText } from "@/lib/marking/format";
 import { getMyProgress, listRecentlyMarked } from "@/lib/progress/queries";
 import { pendingBanner } from "@/lib/homework/pending";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { breakText, cardCompactClass, muted } from "@/lib/ui/styles";
+import { breakText, cardCompactClass, linkButton, muted } from "@/lib/ui/styles";
 
 export default async function StudentHome() {
   const supabase = await createServerSupabase();
@@ -58,7 +58,7 @@ export default async function StudentHome() {
                 {phase === "running" ? (
                   <>
                     <p className={`font-medium ${breakText}`}>{`${t.title}: running now, ends ${formatUkClock(new Date(t.effectiveDueAt))}`}</p>
-                    <Link href={`/tests/${t.assignmentId}`} className="mt-1 inline-block text-sm underline">
+                    <Link href={`/tests/${t.assignmentId}`} className={`mt-1 text-sm ${linkButton}`}>
                       Open test
                     </Link>
                   </>
@@ -95,7 +95,7 @@ export default async function StudentHome() {
                 {solutions.has(r.assignmentId) && (
                   <Link
                     href={r.kind === "test" ? `/tests/${r.assignmentId}#solution` : `/homework/${r.assignmentId}#solution`}
-                    className="mt-1 inline-block text-sm underline"
+                    className={`mt-1 text-sm ${linkButton}`}
                   >
                     View solution
                   </Link>
