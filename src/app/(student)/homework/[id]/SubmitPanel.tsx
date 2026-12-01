@@ -21,7 +21,8 @@ export function SubmitPanel({
   deadlinePassed = false,
   opened = true,
 }: {
-  item: StudentItem;
+  /** Everything but the instructions: this is a client component, so its props reach the browser. */
+  item: Omit<StudentItem, "instructions">;
   deadlinePassed?: boolean;
   opened?: boolean;
 }) {

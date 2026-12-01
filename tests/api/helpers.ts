@@ -113,6 +113,7 @@ export async function adminSeedAssignment(
     opens_at: string;
     due_at: string;
     max_marks: number;
+    instructions: string;
   }> = {},
 ): Promise<string> {
   const now = Date.now();

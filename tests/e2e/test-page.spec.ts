@@ -24,7 +24,7 @@ test.beforeAll(async () => {
 });
 cleanupAfterAll();
 
-async function seed(o: { visible: number; opens: number; due: number; question?: boolean }) {
+async function seed(o: { visible: number; opens: number; due: number; question?: boolean; instructions?: string }) {
   const title = `t_test_${randomBytes(3).toString("hex")}`;
   trackAssignmentTitle(title); // before anything is created
   const id = await adminSeedAssignment({
@@ -34,6 +34,7 @@ async function seed(o: { visible: number; opens: number; due: number; question?:
     visible_from: at(o.visible).toISOString(),
     opens_at: at(o.opens).toISOString(),
     due_at: at(o.due).toISOString(),
+    ...(o.instructions ? { instructions: o.instructions } : {}),
   });
   trackFolder("questions", id);
   trackFolder("submissions", id);
@@ -183,6 +184,25 @@ test("excused: You've been excused from this test. It doesn't count.", async ({ 
   await expect(page.getByText("You've been excused from this test. It doesn't count.")).toBeVisible();
   await expect(page.getByLabel(LABEL)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Upload" })).toHaveCount(0);
+});
+
+test("instructions are not in the page or its source before the start, and are shown once the test is running", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const secret = `t_instr_${randomBytes(4).toString("hex")}`;
+  const upcoming = await seed({ visible: -2, opens: 2, due: 3, instructions: secret });
+  const running = await seed({ visible: -2, opens: -1, due: 1, instructions: secret });
+  await login(page);
+  await page.goto(`/tests/${upcoming.id}`);
+  await expect(status(page, "Upcoming")).toBeVisible();
+  expect(await page.content()).not.toContain(secret); // includes the inline RSC payload scripts
+  const raw = await page.request.get(`/tests/${upcoming.id}`); // what view-source shows (same cookies)
+  expect(raw.ok()).toBe(true);
+  expect(await raw.text()).not.toContain(secret);
+  await page.goto(`/tests/${running.id}`);
+  await expect(page.getByText(secret)).toBeVisible();
+  expect(await page.content()).toContain(secret);
 });
 
 test("a student whose own window starts later sees the test as upcoming with no questions", async ({ page }) => {

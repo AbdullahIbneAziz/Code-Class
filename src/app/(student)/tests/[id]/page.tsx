@@ -35,6 +35,9 @@ export default async function StudentTestDetail({ params }: { params: Promise<{ 
   // The question list is whatever RLS returns; it is not even requested before this student's own start.
   const files = phase === "upcoming" ? [] : await listQuestionFiles(client, id);
   const solution = phase === "upcoming" ? null : ((await listMySolutions(client, [id])).get(id) ?? null);
+  // SubmitPanel is a client component: its props are serialised into the page, so the instructions
+  // never go to it (they are rendered on the server below, and only once this student's test has started).
+  const { instructions, ...panelItem } = item;
   const notice = solutionNotice({
     available: solution !== null,
     hasSubmission: item.hasSubmission,
@@ -58,7 +61,7 @@ export default async function StudentTestDetail({ params }: { params: Promise<{ 
         <p className="mt-4">The questions will appear here when the test starts.</p>
       ) : (
         <>
-          {item.instructions && <p className="mt-4 whitespace-pre-wrap">{item.instructions}</p>}
+          {instructions && <p className="mt-4 whitespace-pre-wrap">{instructions}</p>}
           <section className="mt-6" aria-labelledby="questions-heading">
             <h2 id="questions-heading" className="text-lg font-semibold">
               Questions
@@ -76,7 +79,7 @@ export default async function StudentTestDetail({ params }: { params: Promise<{ 
         </>
       )}
       <YourMark item={item} />
-      <SubmitPanel item={item} deadlinePassed={phase === "finished"} opened={phase !== "upcoming"} />
+      <SubmitPanel item={panelItem} deadlinePassed={phase === "finished"} opened={phase !== "upcoming"} />
       {phase !== "upcoming" && <SolutionSection solution={solution} notice={notice} />}
     </main>
   );
