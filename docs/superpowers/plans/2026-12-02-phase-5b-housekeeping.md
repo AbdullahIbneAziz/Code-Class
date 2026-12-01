@@ -27,7 +27,7 @@
 8. **Carried (s):** `finalize_submission` refuses before `visible_from` with the existing copy `This isn't open yet.` (redefined from its latest definition).
 9. **5A follow-up:** `set_exception` refuses a null `p_excused` (`22004`, programmer error; no user copy).
 10. **Carried (k):** every upload (standard and TUS) sends content type `application/octet-stream`, and each bucket's `allowed_mime_types` becomes `{application/octet-stream}`. Downloads already use attachment disposition.
-11. **Migrations:** `20261202000001_housekeeping.sql` (Decisions 1, 8, 9) and `20261202000002_octet_stream.sql` (Decision 10). Live needs **21** after 5B.
+11. **Migrations:** `20261202000001_housekeeping.sql` (Decisions 1, 8, 9) and `20261202000002_octet_stream.sql` (Decision 10), and `20261202000003_storage_listing.sql` (ruling B6, final review: admin-only `list_storage_objects` so clean-up and Delete list storage in one round trip instead of one call per folder). Live needs **22** after 5B.
 12. **Deploy:** at most **1** production deploy. Live `db:push` and the push to `main` each need the teacher's go-ahead at that moment.
 
 ## Global Constraints
@@ -68,6 +68,7 @@ Still in force (unchanged from 5A, abbreviated): test DB `codeclass-test` only, 
 ```
 supabase/migrations/20261202000001_housekeeping.sql     (Task 1)
 supabase/migrations/20261202000002_octet_stream.sql     (Task 5)
+supabase/migrations/20261202000003_storage_listing.sql  (final fix wave, ruling B6)
 tests/db/housekeeping.test.ts                           (Task 1)
 src/lib/accounts/retention.ts                           (Task 2, pure)
 src/lib/accounts/students.ts                            (Task 2: setStudentActive dates; deleteStudent)
@@ -202,8 +203,8 @@ tests/e2e/retention.spec.ts, export.spec.ts             (Tasks 2, 3)
 ### Task 6: Full run, docs, deploy, live checks
 
 - [ ] **Step 1:** `npm run lint && npm test && npm run test:db && npm run test:api && npm run test:e2e && npm run build && npm run test:sweep` → all PASS, 0 left.
-- [ ] **Step 2: Docs.** README (*Students who leave*: Deactivate → `Deactivated on` → `Due for deletion` after 12 months → `Delete…`; *Exporting a student's data*; *Clean-up*; take a backup before deleting once Phase 6 backups exist); Total Project Introduction (5B current, 5C next); `project-settings.md` (**21** migrations through `20261202000002_octet_stream.sql`); `carried-requirements.md` ((k), (s) DONE; (e) → Phase 6). Commit `docs: Phase 5B README, restore list, carried requirements`.
-- [ ] **Step 3: Deploy once**, only after the teacher says go: `npm run db:push` (live: 21), then fast-forward `main` and push; wait for Netlify `ready`.
+- [ ] **Step 2: Docs.** README (*Students who leave*: Deactivate → `Deactivated on` → `Due for deletion` after 12 months → `Delete…`; *Exporting a student's data*; *Clean-up*; take a backup before deleting once Phase 6 backups exist); Total Project Introduction (5B current, 5C next); `project-settings.md` (**22** migrations through `20261202000003_storage_listing.sql`, ruling B6); `carried-requirements.md` ((k), (s) DONE; (e) → Phase 6). Commit `docs: Phase 5B README, restore list, carried requirements`.
+- [ ] **Step 3: Deploy once**, only after the teacher says go: `npm run db:push` (live: 22), then fast-forward `main` and push; wait for Netlify `ready`.
 - [ ] **Step 4: Live checks:** `ALLOW_LIVE_DB=1 BASE_URL=https://codeclass-tuition.netlify.app npx playwright test retention export students submit login` → PASS. Clean-up is checked live with `ALLOW_LIVE_DB=1 npx vitest run tests/api/cleanup.test.ts` (it only ever deletes files no row points to, so real files are safe by design); then the live sweep shows 0 and `miraz` (and any lecture files of theirs) is unchanged.
 - [ ] **Step 5:** Record the deploy in the README. Commit `docs: Phase 5B deploy record`.
 

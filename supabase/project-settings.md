@@ -22,13 +22,13 @@ These are dashboard settings that migrations cannot set. Re-check them after any
 
 ## Phase 2 notes
 - `replaced_files` has a `bucket` column: each row records which bucket (lectures, questions, solutions) holds the old file awaiting clean-up. Clean-up must delete from that bucket.
-- A project restore or re-creation needs every migration in `supabase/migrations/`, up to `20261202000002_octet_stream.sql`, 21 in total, applied in order with `npm run db:push`:
+- A project restore or re-creation needs every migration in `supabase/migrations/`, up to `20261202000003_storage_listing.sql`, 22 in total, applied in order with `npm run db:push`:
   - Phase 1: 20261024000001-000007 (schema, access, rules, storage, storage_active_read, profile_checks, touch_last_seen_active).
   - Phase 2: 20261025000001-000006 (rule_helpers, files_lectures, assignments, assignment_lock_modes, finalize_submission, storage_live_rows).
   - Phase 3: 20261025000007 (marking_solutions), 20261026000001 (late_upload_lock).
   - Phase 4: 20261027000001-000002 (class_tests, test_instructions).
   - Phase 5A: 20261201000001-000002 (set_exception, visible_guards).
-  - Phase 5B: 20261202000001 (housekeeping: `profiles.deactivated_at`, `finalize_submission` refuses before show-from, `set_exception` refuses a null excused flag), 20261202000002 (octet_stream: the four buckets only accept `application/octet-stream`).
+  - Phase 5B: 20261202000001 (housekeeping: `profiles.deactivated_at`, `finalize_submission` refuses before show-from, `set_exception` refuses a null excused flag), 20261202000002 (octet_stream: the four buckets only accept `application/octet-stream`), 20261202000003 (storage_listing: `list_storage_objects`, callable only by the service role, lists the four buckets' objects in one call for clean-up and Delete).
 
 ## Auth values (config.toml mirrors these; the hosted dashboard must be set by hand)
 - Minimum password length: **8** (Authentication -> Sign In / Providers -> Password). `supabase/config.toml` sets 8; the teacher changes the hosted dashboard setting.
