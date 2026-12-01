@@ -102,6 +102,23 @@ const dbRow = async (assignmentId: string, studentId: string) => {
   return data;
 };
 
+/** The student's own progress row, read as admin (zeros when the view has no row). */
+async function progress(studentId: string) {
+  const { data, error } = await adminClient()
+    .from("student_progress")
+    .select("pending, missed, hw_avg_pct")
+    .eq("student_id", studentId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return { pending: data?.pending ?? 0, missed: data?.missed ?? 0, hwAvg: data?.hw_avg_pct === null || !data ? null : Number(data.hw_avg_pct) };
+}
+
+/** A second, marked homework (8/10 = 80%) so the student's average is a real number. */
+async function seedMarkedHomework(user: TestUser) {
+  const other = await seed({}, [{ name: "", user }]);
+  await adminSeedSubmission(other.id, user.id, { mark: 8, markedAt: new Date().toISOString() });
+}
+
 test("extending a late student's deadline makes their submission on time", async ({ page }) => {
   test.setTimeout(120_000);
   const a = await student();
@@ -128,6 +145,8 @@ test("excusing removes the homework from the student's pending list and averages
   test.setTimeout(120_000);
   const a = await student();
   const hw = await seed({}, [a]);
+  await seedMarkedHomework(a.user);
+  expect(await progress(a.user.id)).toEqual({ pending: 1, missed: 0, hwAvg: 80 });
   const studentCtx = await browser.newContext();
   const sp = await studentCtx.newPage();
   await loginVia(sp, a.user.username, a.user.password);
@@ -141,6 +160,8 @@ test("excusing removes the homework from the student's pending list and averages
   await expect(li.getByText("Exception saved.")).toBeVisible({ timeout: 20_000 });
   await expect(li).toContainText(`${a.name}: Excused`, { timeout: 20_000 });
   expect((await dbRow(hw.id, a.user.id)).excused).toBe(true);
+  // Excused: no longer pending, and the average is still only the marked item.
+  expect(await progress(a.user.id)).toEqual({ pending: 0, missed: 0, hwAvg: 80 });
 
   await sp.goto("/");
   await expect(sp.getByText(hw.title)).toHaveCount(0);
@@ -153,14 +174,18 @@ test("clearing an exception after the class deadline shows the student as Missed
   test.setTimeout(120_000);
   const a = await student();
   const hw = await seed({ due_at: new Date(Date.now() - HOUR).toISOString() }, [a]);
+  await seedMarkedHomework(a.user);
   await openHomework(page, hw.id);
   await expect(row(page, a.name)).toContainText(`${a.name}: Missed`);
+  // Missed counts as 0%: (80 + 0) / 2.
+  expect(await progress(a.user.id)).toEqual({ pending: 0, missed: 1, hwAvg: 40 });
   const personal = minuteInstant(24 * HOUR);
   const li = await openForm(page, a.name);
   await typeDeadline(li, ukParts(personal));
   await li.getByRole("button", { name: "Save exception" }).click();
   await expect(li).toContainText(`${a.name}: Pending`, { timeout: 20_000 });
   expect(new Date((await dbRow(hw.id, a.user.id)).due_at_override!).toISOString()).toBe(personal.toISOString());
+  expect(await progress(a.user.id)).toEqual({ pending: 1, missed: 0, hwAvg: 80 });
   await li.getByRole("button", { name: "Clear exception" }).click();
   await expect(li.getByText("Exception cleared.")).toBeVisible({ timeout: 20_000 });
   await expect(li).toContainText(`${a.name}: Missed`, { timeout: 20_000 });
@@ -168,6 +193,7 @@ test("clearing an exception after the class deadline shows the student as Missed
   const d = await dbRow(hw.id, a.user.id);
   expect(d.due_at_override).toBeNull();
   expect(d.excused).toBe(false);
+  expect(await progress(a.user.id)).toEqual({ pending: 0, missed: 1, hwAvg: 40 });
 });
 
 test("a refused exception keeps the typed values", async ({ page }) => {

@@ -5,7 +5,7 @@ import { teacherClient } from "@/lib/accounts/teacher-client";
 import { rpcErrorMessage, type ActionResult } from "@/lib/db/errors";
 import type { HomeworkFormState } from "@/lib/homework/types";
 import { maxMarks, str } from "@/lib/homework/form-fields";
-import { readUkField } from "@/lib/time/form";
+import { readUkFields } from "@/lib/time/form";
 
 function refresh(id?: string) {
   revalidatePath("/teacher/homework");
@@ -23,18 +23,8 @@ function readTimes(
 ):
   | { ok: true; visibleFrom: string | null; due: string }
   | { ok: false; message: string; zoneChoice?: ("visibleFrom" | "due")[] } {
-  const v = readUkField(fd, "visibleFrom", { optional: true });
-  const d = readUkField(fd, "due", { optional: false });
-  const zoneChoice: ("visibleFrom" | "due")[] = [];
-  if (!v.ok && v.needsZoneChoice) zoneChoice.push("visibleFrom");
-  if (!d.ok && d.needsZoneChoice) zoneChoice.push("due");
-  if (!v.ok || !d.ok) {
-    const failed = [v, d].filter((x) => !x.ok);
-    const first = failed.find((x) => !x.needsZoneChoice) ?? failed[0];
-    const message = first && !first.ok ? first.message : "Please enter a valid date and time.";
-    return zoneChoice.length ? { ok: false, message, zoneChoice } : { ok: false, message };
-  }
-  return { ok: true, visibleFrom: v.instant ? v.instant.toISOString() : null, due: d.instant!.toISOString() };
+  const r = readUkFields(fd, ["visibleFrom", "due"] as const, (n) => n === "visibleFrom");
+  return r.ok ? { ok: true, visibleFrom: r.values.visibleFrom, due: r.values.due! } : r;
 }
 
 
