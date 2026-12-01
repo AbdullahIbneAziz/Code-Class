@@ -80,3 +80,23 @@ describe("solutionNotice", () => {
       "The solution will be available after your deadline.",
     ));
 });
+
+describe("solutionNotice (test)", () => {
+  const i = {
+    kind: "test" as const,
+    available: false,
+    hasSubmission: true,
+    isExcused: false,
+    unlockedForAll: false,
+    deadlinePassed: true,
+  };
+  it("available shows no notice", () => expect(solutionNotice({ ...i, available: true })).toBeNull());
+  it("before the end time", () =>
+    expect(solutionNotice({ ...i, deadlinePassed: false })).toBe("The solution will be available after the test ends."));
+  it("not submitted, not excused, not unlocked", () =>
+    expect(solutionNotice({ ...i, hasSubmission: false })).toBe(
+      "Your teacher hasn't shared the solution with everyone yet.",
+    ));
+  it("nothing shared yet", () => expect(solutionNotice(i)).toBe("No solution has been shared yet."));
+});
+

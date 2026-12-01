@@ -47,8 +47,16 @@ export function solutionNotice(i: {
   isExcused: boolean;
   unlockedForAll: boolean;
   deadlinePassed: boolean;
+  kind?: "homework" | "test";
 }): string | null {
   if (i.available) return null;
+  if (i.kind === "test") {
+    if (!i.deadlinePassed) return "The solution will be available after the test ends.";
+    if (!i.hasSubmission && !i.isExcused && !i.unlockedForAll) {
+      return "Your teacher hasn't shared the solution with everyone yet.";
+    }
+    return "No solution has been shared yet.";
+  }
   if (!i.hasSubmission && !i.isExcused && !i.unlockedForAll) return "Submit your homework to unlock the solution.";
   if (!i.deadlinePassed) return "The solution will be available after your deadline.";
   return "No solution has been shared yet.";

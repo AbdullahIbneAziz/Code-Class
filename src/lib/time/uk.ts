@@ -93,6 +93,10 @@ export function formatUk(d: Date): string {
   return `${w.weekday} ${w.day} ${w.month} ${w.year}, ${clock12(w)}`;
 }
 
+export function formatUkClock(d: Date): string {
+  return clock12(wall(d, UK_TZ));
+}
+
 export function formatUkWithZone(d: Date): string {
   return `${formatUk(d)} ${ukZoneAt(d)}`;
 }
@@ -109,6 +113,21 @@ export function toUkInputParts(d: Date): { date: string; time: string; zone: UkZ
     time: `${pad(w.hour24)}:${pad(w.minute)}`,
     zone: ukZoneAt(d),
   };
+}
+
+/** "Sat 24 Oct, 4:00–5:00 PM" for a test window, in UK time; clocks carry their zone on a clock-change night. */
+export function testWindowLabel(opens: Date, due: Date): string {
+  const wo = wall(opens, UK_TZ);
+  const wd = wall(due, UK_TZ);
+  const dayOf = (w: Wall) => `${w.weekday} ${w.day} ${w.month}`;
+  const co = clock12(wo);
+  const cd = clock12(wd);
+  const zo = ukZoneAt(opens);
+  const zd = ukZoneAt(due);
+  if (ukDayNumber(opens) !== ukDayNumber(due)) return `${dayOf(wo)}, ${co} – ${dayOf(wd)}, ${cd}`;
+  if (zo !== zd) return `${dayOf(wo)}, ${co} ${zo} – ${cd} ${zd}`;
+  const [to, mo] = co.split(" ");
+  return mo === cd.split(" ")[1] ? `${dayOf(wo)}, ${to}–${cd}` : `${dayOf(wo)}, ${co}–${cd}`;
 }
 
 function ukDayNumber(d: Date): number {
