@@ -159,3 +159,9 @@ export function lastSeenLabel(at: Date | null, now: Date): string {
   if (diff === 1) return `Yesterday, ${clock}`;
   return `${diff} days ago`;
 }
+
+/** "YYYY-MM-DD HH:mm" in UK time, for CSV exports. */
+export function formatUkCsv(d: Date): string {
+  const { date, time } = toUkInputParts(d);
+  return `${date} ${time}`;
+}

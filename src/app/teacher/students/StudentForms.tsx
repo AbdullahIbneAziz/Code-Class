@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState, useTransition } from "react";
+import { ExportButton } from "@/components/ExportButton";
 import { useHydrated } from "@/lib/ui/useHydrated";
 import {
   createStudentAction,
@@ -120,6 +121,9 @@ function DeletePanel({ id, username, displayName }: { id: string; username: stri
       <p>
         {`This permanently erases ${displayName}'s login, work, marks, feedback and files. It can't be undone. Weekly backups keep a copy for up to 3 months.`}
       </p>
+      <div>
+        <ExportButton studentId={id} username={username} label="Export their data first" className="underline" />
+      </div>
       <label className="flex flex-col">
         {`Type ${username} to confirm`}
         <input
@@ -216,6 +220,9 @@ export function RowActions({
         )}
       </form>
       <Err state={toggle} />
+      <div className="flex gap-2">
+        <ExportButton studentId={id} username={username} className={btn} />
+      </div>
       {!active && <DeletePanel id={id} username={username} displayName={displayName} />}
     </div>
   );
