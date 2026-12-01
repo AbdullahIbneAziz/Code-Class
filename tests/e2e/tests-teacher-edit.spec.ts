@@ -26,7 +26,7 @@ cleanupAfterAll();
 const minute = (ms: number) => Math.floor(ms / MINUTE) * MINUTE;
 
 /** A seeded test (cleanup registered before the insert). Times are relative to now. */
-async function seedTest(o: { opens: number; due: number; maxMarks?: number; visibleFrom?: number }) {
+async function seedTest(o: { opens: number; due: number; maxMarks?: number; visibleFrom?: number; instructions?: string }) {
   const title = `t_test_${randomBytes(3).toString("hex")}`;
   trackAssignmentTitle(title);
   const opens = minute(o.opens);
@@ -38,6 +38,7 @@ async function seedTest(o: { opens: number; due: number; maxMarks?: number; visi
     visible_from: new Date(minute(o.visibleFrom ?? Math.min(opens, Date.now()) - HOUR)).toISOString(),
     opens_at: new Date(opens).toISOString(),
     due_at: new Date(due).toISOString(),
+    ...(o.instructions ? { instructions: o.instructions } : {}),
   });
   trackFolder("questions", id);
   trackFolder("submissions", id);
@@ -74,9 +75,11 @@ const dbRow = async (id: string) => {
 test("before the start every time is editable; moving start and end later saves", async ({ page }) => {
   test.setTimeout(90_000);
   const now = Date.now();
-  const t = await seedTest({ opens: now + 3 * HOUR, due: now + 4 * HOUR, visibleFrom: now + HOUR });
+  const instructions = "t_teacher_sees_these_before_the_start";
+  const t = await seedTest({ opens: now + 3 * HOUR, due: now + 4 * HOUR, visibleFrom: now + HOUR, instructions });
   const shows = minute(now + HOUR);
   await openTest(page, t.id);
+  await expect(page.getByLabel("Instructions")).toHaveValue(instructions); // read through assignment_instructions()
   for (const label of ["Show from", "Start", "End"]) {
     await expect(page.getByLabel(`${label} date`, { exact: true })).toBeEnabled();
     await expect(page.getByLabel(`${label} time`, { exact: true })).toBeEnabled();
@@ -92,6 +95,7 @@ test("before the start every time is editable; moving start and end later saves"
   const row = await dbRow(t.id);
   expect(new Date(row.due_at).getTime()).toBe(t.due + HOUR);
   expect(new Date(row.visible_from).getTime()).toBe(shows + HOUR);
+  expect(row.instructions).toBe(instructions); // saving the form keeps them
 });
 
 test("running test: only End is editable; extending works and shortening is refused", async ({ page }) => {
