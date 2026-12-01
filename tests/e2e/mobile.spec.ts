@@ -24,7 +24,7 @@ const noSidewaysScroll = (page: Page) =>
 /** Waits for a page-specific element first, so the check never runs against a half-loaded page. */
 async function expectNoHorizontalOverflow(page: Page, ready: Locator) {
   await expect(ready).toBeVisible();
-  expect(await noSidewaysScroll(page)).toBe(true);
+  expect(await noSidewaysScroll(page), `horizontal overflow at ${page.url()}`).toBe(true);
 }
 
 async function expectInViewport(page: Page, el: Locator) {
@@ -203,5 +203,76 @@ test("the BST/GMT radios fit on a phone", async ({ page }) => {
   }
   for (const name of ["BST (first time)", "GMT (second time)"]) {
     expect((await page.locator("label", { hasText: name }).boundingBox())!.height).toBeGreaterThanOrEqual(40);
+  }
+});
+
+// ---- full phone sweep: every main page, with long names seeded ----
+
+async function seedSweepData() {
+  const student = await makeTestUser("student", { displayName: "S".repeat(60) });
+  const hwTitle = `t_mobhw_${randomBytes(3).toString("hex")}_${"H".repeat(70)}`; // long, unbreakable
+  const testTitle = `t_mobtest_${randomBytes(3).toString("hex")}_${"T".repeat(70)}`;
+  const now = Date.now();
+  trackAssignmentTitle(hwTitle);
+  trackAssignmentTitle(testTitle);
+  const hw = await adminSeedAssignment({ title: hwTitle });
+  const test = await adminSeedAssignment({ kind: "test", title: testTitle });
+  const doneTitle = `t_mobdone_${randomBytes(3).toString("hex")}`;
+  trackAssignmentTitle(doneTitle);
+  const marked = await adminSeedAssignment({ title: doneTitle, due_at: new Date(now - 3_600_000).toISOString() });
+  for (const id of [hw, test, marked]) {
+    trackFolder("questions", id);
+    trackFolder("solutions", id);
+    trackFolder("submissions", id);
+    await adminAssign(id, student.id);
+  }
+  await adminSeedQuestion(hw, LONG_NAME);
+  await adminSeedQuestion(test, LONG_NAME);
+  await adminSeedSubmission(hw, student.id, { name: LONG_NAME });
+  await adminSeedSubmission(marked, student.id, { name: LONG_NAME, mark: 7, feedback: "x".repeat(200), markedAt: new Date(now).toISOString() });
+  return { student, hw, test };
+}
+
+test("every teacher page fits a phone", async ({ page }) => {
+  const { hw, test: tst } = await seedSweepData();
+  await asTeacher(page);
+  const heading = (name: string | RegExp) => page.getByRole("heading", { level: 1, name });
+  const pages: [string, Locator][] = [
+    ["/teacher", heading("Teacher dashboard")],
+    ["/teacher/students", heading("Students")],
+    ["/teacher/lectures", heading("Lectures")],
+    ["/teacher/homework", heading("Homework")],
+    [`/teacher/homework/${hw}`, heading("Edit homework")],
+    ["/teacher/homework/new", heading("New homework")],
+    ["/teacher/tests", heading("Class tests")],
+    [`/teacher/tests/${tst}`, heading("Edit class test")],
+    ["/teacher/tests/new", heading("New class test")],
+    ["/teacher/marking", heading("Marking")],
+    ["/account", heading("My account")],
+  ];
+  for (const [url, ready] of pages) {
+    await page.goto(url);
+    await expectNoHorizontalOverflow(page, ready);
+  }
+});
+
+test("every student page fits a phone", async ({ page }) => {
+  const { student, hw, test: tst } = await seedSweepData();
+  await loginVia(page, student.username, student.password);
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+  const heading = (name: string | RegExp) => page.getByRole("heading", { level: 1, name });
+  const pages: [string, Locator][] = [
+    ["/", heading(/^Welcome/)],
+    ["/homework", heading("Homework")],
+    [`/homework/${hw}`, heading(/^t_mobhw_/)],
+    ["/tests", heading("Class tests")],
+    [`/tests/${tst}`, heading(/^t_mobtest_/)],
+    ["/progress", heading("My progress")],
+    ["/lectures", heading("Lectures")],
+    ["/account", heading("My account")],
+  ];
+  for (const [url, ready] of pages) {
+    await page.goto(url);
+    await expectNoHorizontalOverflow(page, ready);
   }
 });

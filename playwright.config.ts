@@ -18,7 +18,11 @@ export default defineConfig({
     baseURL: baseURL || `http://localhost:${PORT}`,
     trace: "on-first-retry",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", testIgnore: /mobile\.spec\.ts/, use: { ...devices["Desktop Chrome"] } },
+    // mobile.spec.ts overrides the viewport to 360x740 (worst case); this adds isMobile, hasTouch and the phone user agent.
+    { name: "mobile", testMatch: /mobile\.spec\.ts/, use: { ...devices["Pixel 5"] } },
+  ],
   webServer: baseURL
     ? undefined
     : {
