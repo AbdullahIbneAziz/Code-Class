@@ -49,7 +49,7 @@ export default async function StudentTestDetail({ params }: { params: Promise<{ 
   });
   return (
     <main className="mx-auto w-full max-w-2xl p-4 sm:p-6">
-      <h1 className="text-2xl font-semibold">{item.title}</h1>
+      <h1 className="break-words text-2xl font-semibold">{item.title}</h1>
       <p className="mt-2 text-sm">
         Starts <UkTime at={item.effectiveOpensAt} />
       </p>

@@ -29,7 +29,7 @@ export default async function StudentTestsPage() {
       {sections.length === 0 && <p className={`mt-4 ${muted}`}>No class tests yet.</p>}
       {sections.map((s) => (
         <section key={s.title} className="mt-6">
-          <h2 className="text-lg font-semibold">{s.title}</h2>
+          <h2 className="break-words text-lg font-semibold">{s.title}</h2>
           <ul className="mt-3 flex flex-col gap-3">
             {s.items.map((i) => (
               <li key={i.assignmentId}>

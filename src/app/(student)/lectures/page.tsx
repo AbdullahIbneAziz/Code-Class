@@ -14,7 +14,7 @@ export default async function StudentLecturesPage() {
       <div className="mt-4 flex flex-col gap-4">
         {lectures.map((l) => (
           <article key={l.id} aria-label={l.title} className={cardClass}>
-            <h2 className="text-lg font-semibold">{l.title}</h2>
+            <h2 className="break-words text-lg font-semibold">{l.title}</h2>
             {l.description && <p className="mt-1 whitespace-pre-wrap">{l.description}</p>}
             <p className="mt-1 text-sm">
               <UkTime at={l.createdAt} />
