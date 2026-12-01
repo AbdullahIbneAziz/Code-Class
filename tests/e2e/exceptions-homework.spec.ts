@@ -235,3 +235,19 @@ test("a personal deadline in the repeated hour asks for BST or GMT and saves the
   await expect(li.getByText("Exception saved.")).toBeVisible({ timeout: 20_000 });
   expect(new Date((await dbRow(hw.id, a.user.id)).due_at_override!).toISOString()).toBe(`${day}T01:30:00.000Z`);
 });
+
+test("excusing a homework that already counts as missed moves the student's average", async ({ page }) => {
+  test.setTimeout(120_000);
+  const a = await student();
+  const hw = await seed({ due_at: new Date(Date.now() - HOUR).toISOString() }, [a]);
+  await seedMarkedHomework(a.user);
+  // Missed counts as 0%: (80 + 0) / 2.
+  expect(await progress(a.user.id)).toEqual({ pending: 0, missed: 1, hwAvg: 40 });
+  await openHomework(page, hw.id);
+  const li = await openForm(page, a.name);
+  await li.getByLabel("Excused (doesn't count)").check();
+  await li.getByRole("button", { name: "Save exception" }).click();
+  await expect(li).toContainText(`${a.name}: Excused`, { timeout: 20_000 });
+  // The excused item leaves the average and the missed count.
+  expect(await progress(a.user.id)).toEqual({ pending: 0, missed: 0, hwAvg: 80 });
+});
