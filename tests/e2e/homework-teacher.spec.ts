@@ -72,8 +72,8 @@ async function fillNew(page: Page, t: string, due: [string, string], from?: [str
     await page.getByLabel(/^Show from.* date$/).fill(from[0]);
     await page.getByLabel(/^Show from.* time$/).fill(from[1]);
   }
-  await page.getByLabel("Deadline date").fill(due[0]);
-  await page.getByLabel("Deadline time").fill(due[1]);
+  await page.getByLabel("Deadline date", { exact: true }).fill(due[0]);
+  await page.getByLabel("Deadline time", { exact: true }).fill(due[1]);
   await onlyTestStudents(page);
 }
 
@@ -120,8 +120,8 @@ test("new homework has every active student ticked and saves with a question fil
   for (let i = 0; i < (await boxes.count()); i++) await expect(boxes.nth(i)).toBeChecked();
   await page.getByLabel("Title", { exact: true }).fill(t);
   await page.getByLabel("Instructions").fill("t_ do it");
-  await page.getByLabel("Deadline date").fill(JAN12);
-  await page.getByLabel("Deadline time").fill("20:00");
+  await page.getByLabel("Deadline date", { exact: true }).fill(JAN12);
+  await page.getByLabel("Deadline time", { exact: true }).fill("20:00");
   await page.getByLabel("Question files").setInputFiles([pdf()]);
   await page.getByRole("button", { name: "Create homework" }).click();
   await expect.poll(() => new URL(page.url()).pathname, { timeout: 30_000 }).toMatch(HW_PATH);
@@ -152,8 +152,8 @@ test.describe("Bangladesh-time computer", () => {
     await expect(row).toContainText(`${wd(YEAR, 1, 12)} 12 Jan ${YEAR}, 8:00 PM GMT`);
     await expect(row).toContainText(`${wd(YEAR, 1, 13)} 13 Jan, 2:00 AM BD`);
     await page.goto(`/teacher/homework/${id}`);
-    await expect(page.getByLabel("Deadline time")).toHaveValue("20:00");
-    await expect(page.getByLabel("Deadline date")).toHaveValue(JAN12);
+    await expect(page.getByLabel("Deadline time", { exact: true })).toHaveValue("20:00");
+    await expect(page.getByLabel("Deadline date", { exact: true })).toHaveValue(JAN12);
   });
 });
 
@@ -165,7 +165,7 @@ test("ambiguous time asks for BST or GMT and keeps the typed values", async ({ p
   await page.getByRole("button", { name: "Create homework" }).click();
   await expect(page.getByText("BST (first time) or GMT (second time)?", { exact: true }).first()).toBeVisible();
   await expect(page.getByLabel("Title", { exact: true })).toHaveValue(t);
-  await expect(page.getByLabel("Deadline date")).toHaveValue(AMB);
+  await expect(page.getByLabel("Deadline date", { exact: true })).toHaveValue(AMB);
   expect(await page.getByLabel("Question files").evaluate((el) => (el as HTMLInputElement).files?.length)).toBe(1);
   const { data: none } = await adminClient().from("assignments").select("id").eq("title", t);
   expect(none).toHaveLength(0);
@@ -218,10 +218,10 @@ test("after a submission: an earlier deadline is refused with the DB message and
   await expect(page.getByText("Test student: Submitted · On time")).toBeVisible();
   await expect(page.getByText("Test student: Pending")).toBeVisible();
   const earlier = new Date(seedDue().getTime() - 2 * 86_400_000).toISOString().slice(0, 10);
-  await page.getByLabel("Deadline date").fill(earlier);
+  await page.getByLabel("Deadline date", { exact: true }).fill(earlier);
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "You can't move the deadline earlier after someone has submitted. Use a per-student exception instead." })).toBeVisible();
-  await expect(page.getByLabel("Deadline date")).toHaveValue(earlier);
+  await expect(page.getByLabel("Deadline date", { exact: true })).toHaveValue(earlier);
   await page.getByLabel("Add question file").setInputFiles(pdf("t_a.pdf"));
   const li = page.getByRole("listitem").filter({ hasText: "t_a.pdf" });
   await expect(li).toBeVisible({ timeout: 30_000 });

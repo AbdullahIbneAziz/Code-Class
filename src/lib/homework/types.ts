@@ -57,7 +57,14 @@ export type TeacherHomeworkDetail = {
   solution: FileRow | null;
   solutionUnlockedForAll: boolean;
   students: StudentItem[];
+  /** Per-student personal times, keyed by student id (a student with none has no entry). */
+  overrides: Record<string, { opensOverride: string | null; dueOverride: string | null }>;
 };
+
+export type ExceptionFormState =
+  | { ok: true; message: "Exception saved." | "Exception cleared." }
+  | { ok: false; message: string; zoneChoice?: ("start" | "end" | "due")[] }
+  | null;
 
 export type HomeworkFormState =
   | { ok: true; id: string }

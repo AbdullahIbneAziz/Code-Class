@@ -57,7 +57,7 @@ test("homework page shows each student's submission with mark entry and saves a 
   const mine = li(page, s.name);
   await expect(mine).toContainText(`${s.name}: Submitted · On time`);
   await expect(li(page, otherName)).toContainText(`${otherName}: Pending`);
-  await expect(li(page, otherName).locator("form")).toHaveCount(0);
+  await expect(li(page, otherName).getByLabel(/^Mark for/)).toHaveCount(0);
   await expect(mine.getByRole("button", { name: "Save" })).toBeEnabled({ timeout: 20_000 });
   await mine.getByLabel(`Mark for ${s.name} out of 10`).fill("9");
   await mine.getByRole("button", { name: "Save" }).click();

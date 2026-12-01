@@ -5,7 +5,7 @@ import { teacherClient } from "@/lib/accounts/teacher-client";
 import { rpcErrorMessage } from "@/lib/db/errors";
 import type { TestFormState } from "@/lib/tests/types";
 import { maxMarks, str } from "@/lib/homework/form-fields";
-import { readUkField } from "@/lib/time/form";
+import { readUkFields } from "@/lib/time/form";
 
 function refresh(id?: string) {
   revalidatePath("/teacher");
@@ -23,23 +23,8 @@ function readTimes(
 ):
   | { ok: true; visibleFrom: string | null; start: string | null; end: string | null }
   | { ok: false; message: string; zoneChoice?: Field[] } {
-  const names: Field[] = ["visibleFrom", "start", "end"];
-  const results = names.map((n) => readUkField(fd, n, { optional: n === "visibleFrom" || !required }));
-  const zoneChoice = names.filter((_, i) => {
-    const r = results[i];
-    return !r.ok && r.needsZoneChoice;
-  });
-  const failed = results.filter((r) => !r.ok);
-  if (failed.length) {
-    const first = failed.find((x) => !x.ok && !x.needsZoneChoice) ?? failed[0];
-    const message = !first.ok ? first.message : "Please enter a valid date and time.";
-    return zoneChoice.length ? { ok: false, message, zoneChoice } : { ok: false, message };
-  }
-  const iso = (i: number) => {
-    const r = results[i];
-    return r.ok && r.instant ? r.instant.toISOString() : null;
-  };
-  return { ok: true, visibleFrom: iso(0), start: iso(1), end: iso(2) };
+  const r = readUkFields(fd, ["visibleFrom", "start", "end"] as const, (n) => n === "visibleFrom" || !required);
+  return r.ok ? { ok: true, ...r.values } : r;
 }
 
 

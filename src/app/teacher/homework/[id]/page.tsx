@@ -55,7 +55,11 @@ export default async function EditHomeworkPage({
         due={toUkInputParts(new Date(hw.dueAt))}
         isVisible={hw.isVisible}
       />
-      <StudentStatusList students={hw.students} markGate="always" />
+      <StudentStatusList
+        students={hw.students}
+        markGate="always"
+        exceptions={{ assignmentId: hw.id, kind: "homework", overrides: hw.overrides }}
+      />
       <HomeworkFiles assignmentId={hw.id} files={hw.files} anySubmission={hw.anySubmission} />
       <HomeworkSolution assignmentId={hw.id} solution={hw.solution} />
       <UnlockSolution assignmentId={hw.id} unlocked={hw.solutionUnlockedForAll} />

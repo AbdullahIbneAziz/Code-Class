@@ -103,6 +103,18 @@ export async function getHomeworkForTeacher(
     .eq("assignment_id", id)
     .order("student_name");
   if (iErr) throw new Error(`Could not load students: ${iErr.message}`);
+  // The teacher can read the per-student times from assignment_students (named columns); student_items is unchanged.
+  const { data: ex, error: eErr } = await client
+    .from("assignment_students")
+    .select("student_id, opens_at_override, due_at_override")
+    .eq("assignment_id", id);
+  if (eErr) throw new Error(`Could not load exceptions: ${eErr.message}`);
+  const overrides: TeacherHomeworkDetail["overrides"] = {};
+  for (const r of ex ?? []) {
+    if (r.opens_at_override || r.due_at_override) {
+      overrides[r.student_id] = { opensOverride: r.opens_at_override, dueOverride: r.due_at_override };
+    }
+  }
   await connection();
   const students = ((items ?? []) as unknown as ItemRow[]).map(mapStudentItem);
   return {
@@ -120,6 +132,7 @@ export async function getHomeworkForTeacher(
     solution: solutionRow(a.assignment_files),
     solutionUnlockedForAll: a.solution_unlocked_for_all === true,
     students,
+    overrides,
   };
 }
 
