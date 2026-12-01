@@ -35,7 +35,7 @@
 8. **Students see no extra notice.** Their pages already use effective times (`student_items`); the teacher tells the family on WhatsApp (§2.2).
 9. **Removing then re-adding a student loses their exception** (`set_assignment_students` deletes the row; pinned by `tests/db/assignments.test.ts:423`). Kept; the README says so.
 10. **Shared components (carried p), moved without behaviour change:** `src/components/StudentStatusList.tsx` (teacher), `src/components/QuestionList.tsx` and `src/components/SubmitPanel.tsx` (student). `SubmitPanel` keeps `item: Omit<StudentItem, "instructions">`.
-11. **Migration:** one forward-only file `supabase/migrations/20261201000001_set_exception.sql`. Live needs **18** migrations after this phase.
+11. **Migration:** one forward-only file `supabase/migrations/20261201000001_set_exception.sql`. Live needs **19** migrations after this phase, ending `20261201000002_visible_guards.sql` (ruling P3).
 12. **Deploy:** at most **1** production deploy for 5A. The live `npm run db:push` and the push to `main` each need the teacher's explicit go-ahead at that moment.
 
 ## Global Constraints
@@ -198,11 +198,11 @@ README.md, Total Project Introduction.md, supabase/project-settings.md, docs/sup
 - [ ] **Step 2: Docs.**
   - **README (for the teacher):** "Phase 5A (current)"; an *Exceptions* section: where `Exception…` is, personal deadline vs personal window, excusing, clearing, "a blank time means the class time", that removing then re-adding a student loses their exception, and that the family is told on WhatsApp.
   - **`Total Project Introduction.md`:** Phase 4 live (fix the stale "deploying" lines), Phase 5A current, 5B and 5C next.
-  - **`project-settings.md`:** a restore needs migrations through `20261201000001_set_exception.sql` (**18**).
+  - **`project-settings.md`:** a restore needs migrations through `20261201000002_visible_guards.sql` (**19**).
   - **`carried-requirements.md`:** (a), (p), (q) DONE with file names; (e), (k) moved to 5B.
 
   Commit `docs: Phase 5A README, restore list, carried requirements`.
-- [ ] **Step 3: Deploy once**, only after the teacher says go (Decision 12): `npm run db:push` (live: 18 migrations, ending `20261201000001`), then `git checkout main && git merge --ff-only <branch> && git push origin main`; wait for the Netlify deploy of that commit to be `ready`.
+- [ ] **Step 3: Deploy once**, only after the teacher says go (Decision 12): `npm run db:push` (live: 19 migrations, ending `20261201000002_visible_guards.sql`; this applies 2 migrations), then `git checkout main && git merge --ff-only <branch> && git push origin main`; wait for the Netlify deploy of that commit to be `ready`.
 - [ ] **Step 4: Live checks.** `ALLOW_LIVE_DB=1 BASE_URL=https://codeclass-tuition.netlify.app npx playwright test exceptions-homework exceptions-test marking test-page login` → PASS; `curl -sI https://codeclass-tuition.netlify.app/login` shows the security headers; live sweep `ALLOW_LIVE_DB=1 npm run -s test:sweep -- --live` → 0; `miraz` unchanged.
 - [ ] **Step 5:** Record the deploy and live-check result in the README. Commit `docs: Phase 5A deploy record` (it rides with the next deploy).
 
