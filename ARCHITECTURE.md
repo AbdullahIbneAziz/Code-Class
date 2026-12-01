@@ -444,7 +444,7 @@ All of these have free plans. You chose Supabase and Netlify, and I picked the r
 2. **One source of truth.** Each rule is written **once**, as a database function (§9.3). Pages, the dashboard, the database access rules and the storage access rules all call the same functions, so they can't disagree.
 3. **Two server clients, kept apart:**
    - **User client** (the logged-in person's own session): used for **all** normal reads and writes, by students and the teacher. Database and storage access rules **apply**.
-   - **Admin client** (service-role key): **skips all access rules**, so it's used only for creating, resetting, renaming and deactivating accounts, file clean-up, the per-student export, and the backup script. It lives in one file (`src/lib/supabase/admin.ts`) that only those teacher actions may import. It is never used to read or write homework, submissions or marks on behalf of a user.
+   - **Admin client** (service-role key): **skips all access rules**, so it's used only for creating, resetting, renaming and deactivating accounts, file clean-up, and the backup script. (The per-student export is built in the teacher's browser with the teacher's own session and signed links, so it uses no admin client: stricter than allowed here.) It lives in one file (`src/lib/supabase/admin.ts`) that only those teacher actions may import. It is never used to read or write homework, submissions or marks on behalf of a user.
    - This is what makes the "two layers" real: a bug in a page or server action still goes through the user client, so the database's access rules still block it.
    - **The teacher's session is limited too.** Access rules decide *who* may change a row, but not *which* changes are allowed. So rule-sensitive teacher writes (editing published items, exceptions, marking, attaching or replacing files) go only through checked database functions, and the teacher has **no direct insert/update/delete** on those tables. In storage the teacher can **upload new files only**: no overwrite and no delete. Files are removed only by clean-up (§10.4), which never removes a file a row still points to.
 4. **File bytes never pass through Netlify.** Browsers upload to and download from Supabase Storage **directly**. This avoids Netlify's size limits and saves Netlify credits (§15).
@@ -649,7 +649,7 @@ One clean-up task removes:
 - **replaced files** listed in `replaced_files`;
 - teacher uploads whose database row was never written (also older than 1 hour).
 
-It runs (admin client) **when the teacher opens the dashboard**, at most once every 6 hours, and from a **"Clean up files"** button. It only deletes files that no row points to, so a submission can never point at a deleted file.
+The 1-hour age rule applies to replaced files too (a 60-second download link may still be in use). It runs (admin client) **when the teacher opens the dashboard**, at most once every 6 hours (a run first claims `app_meta.last_cleanup_at`, so two dashboard opens cannot start two runs), and from a **"Clean up files"** button. It only deletes files that no row points to, so a submission can never point at a deleted file.
 
 ### 10.5 Buckets
 
@@ -733,7 +733,7 @@ The students are **children**, currently living in the UK. The platform is built
 | **Data the app stores** | Username, display name (first name only), password (stored only in a scrambled, non-reversible form), last login time, and the student's uploads, marks and feedback. |
 | **Data the services handle** | **Supabase** (database, storage, logins) also keeps operational records such as login events, IP addresses and request logs. **Netlify** (hosting) keeps request logs including IP addresses. Both act as **processors** for you under their standard data-processing terms. |
 | **Where it's held** | Supabase project in **London**. Netlify serves pages from a global network. |
-| **Retention** | ✅ **DECIDED:** a student's data is kept while they're taught, then their **account, uploads and marks are deleted 12 months after they leave** (backups age out within a further 3 months, §14). The teacher dashboard lists deactivated students whose 12 months are up, with a **Delete** button. |
+| **Retention** | ✅ **DECIDED:** a student's data is kept while they're taught, then their **account, uploads and marks are deleted 12 months after they leave** (the leaving date is the deactivation date, `profiles.deactivated_at`; reactivating clears it; **Delete** erases the account, profile, work, marks, feedback and files) (backups age out within a further 3 months, §14). The teacher dashboard lists deactivated students whose 12 months are up, with a **Delete** button. |
 | **Family rights** | Parents (or the student) can ask to **see, correct, export or delete** the data by messaging you. You use **Export one student's data** (T12) and **Deactivate → Delete** to handle it. Reply within one month. |
 | **Privacy-by-design measures** | Private by default (nothing public, no sharing between students), data kept to the minimum, no location, no profiling, no advertising or analytics. Parents have full visibility because they share the student's login. |
 | **Shared login** | Your choice: parent and student share one account. Trade-off: actions can't be attributed to one person (§2). |

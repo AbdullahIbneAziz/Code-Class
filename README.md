@@ -34,7 +34,9 @@ Phase 4 includes:
 - Marking a test after it has ended, and the same progress numbers as homework.
 - The app now runs on Next.js 16.4.6 (a security upgrade; nothing changes in how you use it).
 
-Phase 5A (current) adds per-student exceptions: a personal deadline for one student's homework, a personal start and end for one student's test, and excusing a student from an item. See *Exceptions* below.
+Phase 5A (live since 1 December 2026) added per-student exceptions: a personal deadline for one student's homework, a personal start and end for one student's test, and excusing a student from an item. See *Exceptions* below.
+
+Phase 5B (current) adds housekeeping: the date a student was deactivated, a "Due for deletion" flag after 12 months, permanent Delete, a one-click export of one student's data, and file clean-up. See *Students who leave*, *Exporting a student's data* and *Clean-up* below. It is built and tested but not deployed yet.
 
 ## Settings you need
 
@@ -66,7 +68,8 @@ Useful commands:
 | `npm run lint` | Style and mistake checker |
 | `npm test` | Unit tests |
 | `npm run test:db` | Database tests |
-| `npm run test:api` | API tests |
+| `npm run test:api` | API tests (the files run one at a time, so Supabase's sign-in rate limit is not hit) |
+| `npm run test:cleanup` | The file clean-up test. It looks at the whole test project, so run it **alone**, never at the same time as another suite |
 | `npm run test:e2e` | Browser tests (Playwright) |
 | `npm run db:push` | Apply database migrations to the live Supabase project |
 | `npm run db:push:test` | Apply database migrations to the test project |
@@ -112,6 +115,39 @@ Log in, then open **Students** (`/teacher/students`).
 - **Reset password:** type a new temporary password in the student's row and press Reset password. It is shown once and the student must change it at next login.
 - **Rename:** type the new username in the row and press Rename. The student logs in with the new name from then on.
 - **Deactivate:** press Deactivate, then Confirm deactivate. The student can no longer log in, but nothing is deleted. Press Reactivate to undo it.
+
+## Students who leave
+
+When a student stops coming, open **Students** and follow these steps.
+
+1. **Deactivate** the student (Deactivate, then Confirm deactivate). They can no longer log in, and nothing is deleted. The row now shows the date under **Deactivated on**.
+2. After **12 months** the row gets a **Due for deletion** badge, and the dashboard shows a notice such as "1 student due for deletion. See Students." The 12 months count from the deactivation date.
+3. **Reactivate** brings the student back and clears the date. If you deactivate them again later, the 12 months start again from that day.
+4. Every deactivated row has a **Delete…** button (a family may ask for deletion before the 12 months are up). It opens a panel. Type the student's username to confirm, then press **Delete permanently**. This erases their login, work, marks, feedback and files for good. It cannot be undone, and weekly backups keep a copy for up to 3 months.
+5. Before deleting, use **Export their data first** in the same panel if the family wants a copy.
+
+Once Phase 6 backups exist, take a backup before deleting a student.
+
+Only a deactivated student can be deleted, and only when the typed username matches.
+
+## Exporting a student's data
+
+Every student's row has an **Export data** button (the same export is offered inside the Delete panel). It downloads one ZIP named `codeclass-<username>-<date>.zip` (the date is UK time) holding:
+
+- `profile.csv`: username, display name, joined, last login, active, and the deactivated date;
+- `items.csv`: one row per homework and test, with status, times, mark, feedback, whether it was excused, and the file name;
+- a `files` folder with the latest file the student submitted for each item (replaced older versions are not included).
+
+The CSV files open in Excel. The ZIP is built in your own browser while you are logged in, so it can take a moment ("Preparing export…") and your computer must stay on the page. If any one file fails to download, the whole export fails with "The export failed. Please try again." so you never get a ZIP with a file missing. Just press the button again.
+
+## Clean-up
+
+Replaced files and abandoned uploads stay in storage until clean-up removes them.
+
+- **Clean up files** (on the dashboard) runs it now and says how many files it removed, or "Nothing to clean up."
+- It also runs by itself when you open the dashboard, at most once every 6 hours. The dashboard shows **Files last cleaned up** with the time.
+- It only removes files that were replaced, or that nothing points to, and only when they are more than an hour old. A file a homework, lecture, solution or submission still uses is never removed.
+- Uploads are now stored under a generic file type. You will not see any change, and downloads keep their original names.
 
 ## I forgot my own password
 
@@ -261,7 +297,7 @@ After a deploy, `BASE_URL=https://codeclass-tuition.netlify.app npm run test:e2e
 
 To check the security headers, request a page such as `/login` (for example `curl -sI https://codeclass-tuition.netlify.app/login`). The redirect on `/` has an empty body, so it carries no frame headers, and that is harmless.
 
-Replaced or deleted files stay in storage until the Phase 5 clean-up, so they still count toward the 1 GB budget, but students can no longer open them.
+Replaced or deleted files stay in storage until the clean-up removes them (see *Clean-up*), so they still count toward the 1 GB budget until then, but students can no longer open them.
 
 ## Running costs
 
