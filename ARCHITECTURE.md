@@ -389,7 +389,7 @@ The two main screens were approved from wireframes on 21 Oct 2026.
 | Teacher | Lectures | `/teacher/lectures` |
 | Teacher | Students (create, reset password, rename, deactivate, history, export) | `/teacher/students`, `/teacher/students/[id]` |
 
-🔵 **MY CALL:** The design is clean and calm, with a light theme and a dark theme. It works on laptops first but is still usable on a phone or tablet.
+🔵 **MY CALL:** The design is clean and calm, with a light theme and a dark theme. It works on laptops first but is still usable on a phone or tablet. Outcome (Phase 5C): dark mode follows the device through `color-scheme` (no in-app switch), and the phone layout targets 360 px wide with no sideways scrolling.
 
 ---
 

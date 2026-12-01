@@ -36,7 +36,17 @@ Phase 4 includes:
 
 Phase 5A (live since 1 December 2026) added per-student exceptions: a personal deadline for one student's homework, a personal start and end for one student's test, and excusing a student from an item. See *Exceptions* below.
 
-Phase 5B (current) adds housekeeping: the date a student was deactivated, a "Due for deletion" flag after 12 months, permanent Delete, a one-click export of one student's data, and file clean-up. See *Students who leave*, *Exporting a student's data* and *Clean-up* below. It is built and tested but not deployed yet.
+Phase 5B (live since 2 December 2026) adds housekeeping: the date a student was deactivated, a "Due for deletion" flag after 12 months, permanent Delete, a one-click export of one student's data, and file clean-up. See *Students who leave*, *Exporting a student's data* and *Clean-up* below. It is live.
+
+Phase 5C (current) makes the site phone-friendly and polishes dark mode. See *On a phone / dark mode* below. It is built and tested but not deployed yet.
+
+## On a phone / dark mode
+
+The site works on a phone. Menus wrap onto more than one line instead of running off the screen, the Students list shows as cards instead of a wide table, and long names and titles wrap. Nothing needs sideways scrolling.
+
+Dark mode follows your device's setting: if your phone or computer is set to dark, the site is dark. There is no switch in the app; ask if you want one.
+
+Developer note: `npm run test:e2e` now also runs a `mobile` project (Pixel 5 emulation, 360 px wide) for `tests/e2e/mobile.spec.ts`.
 
 ## Settings you need
 
@@ -307,4 +317,5 @@ Netlify free plan: 300 credits a month (billing period 22nd to 21st).
 - 26 October 2026, after the Phase 3 deploy and its live browser tests: Netlify shows **253 credits available** (it was 269 after Phase 2), so Phase 3's deploy and tests used about 16 credits.
 - 1 December 2026, Phase 4 (class tests) deploy: one production deploy of `main` at commit `dcd76b5` (Netlify deploy `6b0eb6ac`, built in 43 s), after the live database got migrations `20261027000001` and `20261027000002` (17 in total). Live checks: 57 browser tests against https://codeclass-tuition.netlify.app all pass (one test-only timing fix, `6c62f0e`, re-run live 5/5), `/` redirects to `/login` with the security headers on the login page, and no `t_` test data was left in the live database. Credits used: read them in Netlify → Usage (the Netlify tools used here can't report them). This was deploy 1 of at most 2 for Phase 4.
 - 1 December 2026, Phase 5A (per-student exceptions) deploy: one production deploy of `main` at commit `d8b0017` (Netlify deploy `6b0f0ac0`, built in 29 s), after the live database got migrations `20261201000001` and `20261201000002` (19 in total). Live checks: 38 browser tests (exceptions on homework and tests, marking, test page, login) all pass, the login page has the security headers, no `t_` test data was left, and `miraz` is unchanged. Credits used: read them in Netlify → Usage. This was the only deploy for Phase 5A.
+- 2 December 2026, Phase 5B (data housekeeping) deploy: one production deploy of `main` at commit `ebb8e49` (Netlify deploy `6b0f2dec`, built in 31 s), after the live database got migrations `20261202000001`–`000003` (22 in total). Live checks: 20 browser tests (retention, export, students, submit, login) and the 8 clean-up tests all pass against the live project, the login page has the security headers, no `t_` test data was left, and `miraz` is unchanged. Credits used: read them in Netlify → Usage. This was the only deploy for Phase 5B.
 - Supabase: free plan, £0.
