@@ -4,7 +4,7 @@ import { listMyItems } from "@/lib/homework/queries";
 import { homeworkTab, itemLabel } from "@/lib/homework/status";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { dueLabel } from "@/lib/time/uk";
-import { cardClass, cardHover, muted, tabActive, tabClass, tabIdle } from "@/lib/ui/styles";
+import { breakText, cardClass, cardHover, muted, tabActive, tabClass, tabIdle } from "@/lib/ui/styles";
 
 export default async function StudentHomeworkPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab } = await searchParams;
@@ -49,7 +49,7 @@ export default async function StudentHomeworkPage({ searchParams }: { searchPara
               href={`/homework/${i.assignmentId}`}
               className={`block ${cardClass} ${cardHover}`}
             >
-              <span className="block text-lg font-semibold">{i.title}</span>
+              <span className={`block text-lg font-semibold ${breakText}`}>{i.title}</span>
               <span className="block text-sm">
                 {i.actionState === "missed" ? "LATE, " : ""}
                 {dueLabel(new Date(i.effectiveDueAt), now)}

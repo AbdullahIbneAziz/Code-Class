@@ -2,7 +2,7 @@ import Link from "next/link";
 import { UkTime } from "@/components/UkTime";
 import { listHomeworkForTeacher } from "@/lib/homework/queries";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { badge, buttonBase, cardClass, muted } from "@/lib/ui/styles";
+import { badge, breakText, buttonBase, cardClass, muted } from "@/lib/ui/styles";
 
 export default async function TeacherHomeworkPage() {
   const items = await listHomeworkForTeacher(await createServerSupabase());
@@ -23,7 +23,7 @@ export default async function TeacherHomeworkPage() {
         <ul className="mt-6 flex flex-col gap-3">
           {items.map((h) => (
             <li key={h.id} className={cardClass}>
-              <Link href={`/teacher/homework/${h.id}`} className="text-lg font-semibold underline">
+              <Link href={`/teacher/homework/${h.id}`} className={`text-lg font-semibold underline ${breakText}`}>
                 {h.title}
               </Link>
               {h.isScheduled && (

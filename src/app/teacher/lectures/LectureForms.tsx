@@ -263,7 +263,7 @@ export function LectureCard({ lecture }: { lecture: Lecture }) {
         </form>
       ) : (
         <>
-          <h2 className="text-lg font-semibold">{lecture.title}</h2>
+          <h2 className={`text-lg font-semibold ${breakText}`}>{lecture.title}</h2>
           {lecture.description && <p className="mt-1 whitespace-pre-wrap">{lecture.description}</p>}
           <p className="mt-1 text-sm">
             <UkTime at={lecture.createdAt} teacher />

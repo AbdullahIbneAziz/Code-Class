@@ -9,7 +9,7 @@ import { markText } from "@/lib/marking/format";
 import { getMyProgress, listRecentlyMarked } from "@/lib/progress/queries";
 import { pendingBanner } from "@/lib/homework/pending";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { cardCompactClass, muted } from "@/lib/ui/styles";
+import { breakText, cardCompactClass, muted } from "@/lib/ui/styles";
 
 export default async function StudentHome() {
   const supabase = await createServerSupabase();
@@ -35,7 +35,7 @@ export default async function StudentHome() {
     .filter((x) => x.phase !== "finished");
   return (
     <main className="mx-auto w-full max-w-2xl p-4 sm:p-6">
-      <h1 className="break-words text-2xl font-semibold">Welcome, {p?.display_name}</h1>
+      <h1 className={`text-2xl font-semibold ${breakText}`}>Welcome, {p?.display_name}</h1>
       <p role="status" className={`mt-4 ${cardCompactClass} font-medium`}>
         {banner.text}
       </p>
@@ -57,13 +57,13 @@ export default async function StudentHome() {
               <li key={t.assignmentId} className={cardCompactClass}>
                 {phase === "running" ? (
                   <>
-                    <p className="font-medium">{`${t.title}: running now, ends ${formatUkClock(new Date(t.effectiveDueAt))}`}</p>
+                    <p className={`font-medium ${breakText}`}>{`${t.title}: running now, ends ${formatUkClock(new Date(t.effectiveDueAt))}`}</p>
                     <Link href={`/tests/${t.assignmentId}`} className="mt-1 inline-block text-sm underline">
                       Open test
                     </Link>
                   </>
                 ) : (
-                  <p className="font-medium">
+                  <p className={`font-medium ${breakText}`}>
                     <Link href={`/tests/${t.assignmentId}`} className="underline">
                       {t.title}
                     </Link>
@@ -90,8 +90,8 @@ export default async function StudentHome() {
           <ul className="mt-3 flex flex-col gap-3">
             {recent.map((r) => (
               <li key={r.assignmentId} className={cardCompactClass}>
-                <p className="font-medium">{`${r.title}, ${markText(r.mark ?? 0, r.maxMarks)}`}</p>
-                {r.feedback && <p className="mt-1 whitespace-pre-wrap text-sm">&ldquo;{r.feedback}&rdquo;</p>}
+                <p className={`font-medium ${breakText}`}>{`${r.title}, ${markText(r.mark ?? 0, r.maxMarks)}`}</p>
+                {r.feedback && <p className={`mt-1 whitespace-pre-wrap text-sm ${breakText}`}>&ldquo;{r.feedback}&rdquo;</p>}
                 {solutions.has(r.assignmentId) && (
                   <Link
                     href={r.kind === "test" ? `/tests/${r.assignmentId}#solution` : `/homework/${r.assignmentId}#solution`}

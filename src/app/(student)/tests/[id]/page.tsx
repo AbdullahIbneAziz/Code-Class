@@ -10,7 +10,7 @@ import { itemLabel, solutionNotice } from "@/lib/homework/status";
 import { testPhase } from "@/lib/tests/phase";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { SubmitPanel } from "@/components/SubmitPanel";
-import { muted } from "@/lib/ui/styles";
+import { breakText, muted } from "@/lib/ui/styles";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -49,7 +49,7 @@ export default async function StudentTestDetail({ params }: { params: Promise<{ 
   });
   return (
     <main className="mx-auto w-full max-w-2xl p-4 sm:p-6">
-      <h1 className="break-words text-2xl font-semibold">{item.title}</h1>
+      <h1 className={`text-2xl font-semibold ${breakText}`}>{item.title}</h1>
       <p className="mt-2 text-sm">
         Starts <UkTime at={item.effectiveOpensAt} />
       </p>

@@ -11,6 +11,7 @@ import {
   trackAssignmentTitle,
   trackFolder,
   trackLecture,
+  trackLectureTitle,
   trackObject,
 } from "../api/helpers";
 import { cleanupAfterAll, loginVia } from "./helpers";
@@ -18,13 +19,25 @@ import { cleanupAfterAll, loginVia } from "./helpers";
 test.use({ viewport: { width: 360, height: 740 } });
 cleanupAfterAll();
 
+// Compare against the configured viewport width, not window.innerWidth: with isMobile emulation the
+// browser can widen the layout viewport to fit overflowing content, so innerWidth would follow it.
 const noSidewaysScroll = (page: Page) =>
-  page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  page.evaluate((vw) => document.documentElement.scrollWidth <= vw, page.viewportSize()!.width);
 
 /** Waits for a page-specific element first, so the check never runs against a half-loaded page. */
 async function expectNoHorizontalOverflow(page: Page, ready: Locator) {
   await expect(ready).toBeVisible();
   expect(await noSidewaysScroll(page), `horizontal overflow at ${page.url()}`).toBe(true);
+}
+
+/** The page's scrollWidth can hide clipped text (an ancestor with overflow hidden), so check the element itself too. */
+async function expectTextFits(page: Page, el: Locator) {
+  await expect(el).toBeVisible();
+  const m = await el.evaluate((n) => ({ sw: n.scrollWidth, cw: n.clientWidth }));
+  expect(m.sw, `${await el.textContent()} is clipped (scrollWidth ${m.sw} > clientWidth ${m.cw})`).toBeLessThanOrEqual(m.cw);
+  const box = (await el.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
 }
 
 async function expectInViewport(page: Page, el: Locator) {
@@ -230,25 +243,30 @@ async function seedSweepData() {
   await adminSeedQuestion(test, LONG_NAME);
   await adminSeedSubmission(hw, student.id, { name: LONG_NAME });
   await adminSeedSubmission(marked, student.id, { name: LONG_NAME, mark: 7, feedback: "x".repeat(200), markedAt: new Date(now).toISOString() });
-  return { student, hw, test };
+  const lecTitle = `t_moblec_${randomBytes(3).toString("hex")}_${"L".repeat(70)}`;
+  trackLectureTitle(lecTitle);
+  const lec = await adminClient().from("lectures").insert({ title: lecTitle }).select("id").single();
+  if (lec.error) throw new Error(lec.error.message);
+  trackLecture(lec.data.id);
+  return { student, hw, test, hwTitle, testTitle, lecTitle };
 }
 
 test("every teacher page fits a phone", async ({ page }) => {
   const { hw, test: tst } = await seedSweepData();
   await asTeacher(page);
-  const heading = (name: string | RegExp) => page.getByRole("heading", { level: 1, name });
+  const heading = (name: string | RegExp, exact = false) => page.getByRole("heading", { level: 1, name, exact });
   const pages: [string, Locator][] = [
-    ["/teacher", heading("Teacher dashboard")],
-    ["/teacher/students", heading("Students")],
-    ["/teacher/lectures", heading("Lectures")],
-    ["/teacher/homework", heading("Homework")],
-    [`/teacher/homework/${hw}`, heading("Edit homework")],
-    ["/teacher/homework/new", heading("New homework")],
-    ["/teacher/tests", heading("Class tests")],
-    [`/teacher/tests/${tst}`, heading("Edit class test")],
-    ["/teacher/tests/new", heading("New class test")],
-    ["/teacher/marking", heading("Marking")],
-    ["/account", heading("My account")],
+    ["/teacher", heading("Teacher dashboard", true)],
+    ["/teacher/students", heading("Students", true)],
+    ["/teacher/lectures", heading("Lectures", true)],
+    ["/teacher/homework", heading("Homework", true)],
+    [`/teacher/homework/${hw}`, heading("Edit homework", true)],
+    ["/teacher/homework/new", heading("New homework", true)],
+    ["/teacher/tests", heading("Class tests", true)],
+    [`/teacher/tests/${tst}`, heading("Edit class test", true)],
+    ["/teacher/tests/new", heading("New class test", true)],
+    ["/teacher/marking", heading("Marking", true)],
+    ["/account", heading("My account", true)],
   ];
   for (const [url, ready] of pages) {
     await page.goto(url);
@@ -257,22 +275,28 @@ test("every teacher page fits a phone", async ({ page }) => {
 });
 
 test("every student page fits a phone", async ({ page }) => {
-  const { student, hw, test: tst } = await seedSweepData();
+  const { student, hw, test: tst, hwTitle, testTitle, lecTitle } = await seedSweepData();
   await loginVia(page, student.username, student.password);
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
-  const heading = (name: string | RegExp) => page.getByRole("heading", { level: 1, name });
+  const heading = (name: string | RegExp, exact = false) => page.getByRole("heading", { level: 1, name, exact });
   const pages: [string, Locator][] = [
     ["/", heading(/^Welcome/)],
-    ["/homework", heading("Homework")],
+    ["/homework?tab=submitted", heading("Homework", true)],
     [`/homework/${hw}`, heading(/^t_mobhw_/)],
-    ["/tests", heading("Class tests")],
+    ["/tests", heading("Class tests", true)],
     [`/tests/${tst}`, heading(/^t_mobtest_/)],
-    ["/progress", heading("My progress")],
-    ["/lectures", heading("Lectures")],
-    ["/account", heading("My account")],
+    ["/progress", heading("My progress", true)],
+    ["/lectures", heading("Lectures", true)],
+    ["/account", heading("My account", true)],
   ];
   for (const [url, ready] of pages) {
     await page.goto(url);
     await expectNoHorizontalOverflow(page, ready);
+    const long = ({ "/homework?tab=submitted": hwTitle, [`/homework/${hw}`]: hwTitle, "/tests": testTitle, [`/tests/${tst}`]: testTitle, "/lectures": lecTitle } as Record<string, string>)[url];
+    if (long) {
+      const els = await page.getByText(long, { exact: true }).all();
+      expect(els.length, `${url} should show the seeded long title`).toBeGreaterThan(0);
+      for (const el of els) await expectTextFits(page, el);
+    }
   }
 });

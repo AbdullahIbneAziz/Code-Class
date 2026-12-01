@@ -4,7 +4,7 @@ import { UkTime } from "@/components/UkTime";
 import { listHomeworkForTeacher } from "@/lib/homework/queries";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { testPhase } from "@/lib/tests/phase";
-import { badge, buttonBase, cardClass, muted } from "@/lib/ui/styles";
+import { badge, breakText, buttonBase, cardClass, muted } from "@/lib/ui/styles";
 
 const PHASE = { upcoming: "Upcoming", running: "Running", finished: "Finished" } as const;
 
@@ -30,7 +30,7 @@ export default async function TeacherTestsPage() {
         <ul className="mt-6 flex flex-col gap-3">
           {items.map((t) => (
             <li key={t.id} className={cardClass}>
-              <Link href={`/teacher/tests/${t.id}`} className="text-lg font-semibold underline">
+              <Link href={`/teacher/tests/${t.id}`} className={`text-lg font-semibold underline ${breakText}`}>
                 {t.title}
               </Link>
               <span className={`ml-2 ${badge}`}>
