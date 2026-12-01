@@ -44,9 +44,13 @@ async function seed(o: { opens: number; due: number }) {
   return { id, title, due };
 }
 
-async function open(page: Page, id: string) {
+async function login(page: Page) {
   await loginVia(page, student.username, student.password);
   await expectPath(page, "/");
+}
+
+async function open(page: Page, id: string) {
+  await login(page);
   await page.goto(`/tests/${id}`);
 }
 
@@ -89,8 +93,9 @@ test("with 4 minutes left the 5-minute warning shows; with 50 seconds left the 1
 
 test("the page closes by itself at the end time", async ({ page }) => {
   test.setTimeout(120_000);
+  await login(page); // before seeding: a slow login must not eat the short window
   const t = await seed({ opens: -60 * MIN, due: 20 * SEC });
-  await open(page, t.id);
+  await page.goto(`/tests/${t.id}`);
   await expect(page.getByLabel(LABEL)).toBeVisible();
   await expect(clock(page)).toHaveText(/^Time left: /);
   await expect(page.getByText(/This test has (ended|closed)\./).first()).toBeVisible({ timeout: 25_000 });
@@ -101,8 +106,9 @@ test("the page closes by itself at the end time", async ({ page }) => {
 
 test("the questions appear by themselves at the start time", async ({ page }) => {
   test.setTimeout(120_000);
+  await login(page); // before seeding: a slow login must not eat the short window
   const t = await seed({ opens: 15 * SEC, due: 60 * MIN });
-  await open(page, t.id);
+  await page.goto(`/tests/${t.id}`);
   await expect(clock(page)).toHaveText(/^Starts in 0:\d\d$/);
   await expect(page.getByRole("button", { name: "Download" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Download" })).toBeVisible({ timeout: 30_000 });

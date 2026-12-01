@@ -12,6 +12,7 @@ import {
   trackFolder,
   type TestUser,
 } from "../api/helpers";
+import { formatUkWithZone } from "../../src/lib/time/uk";
 import { expectPath, loginVia, cleanupAfterAll } from "./helpers";
 
 const HOUR = 3_600_000;
@@ -65,8 +66,13 @@ test("before the start: window shown, no questions, no upload form, and a direct
   await login(page);
   await page.goto(`/tests/${t.id}`);
   await expect(page.getByRole("heading", { name: t.title })).toBeVisible();
-  await expect(page.getByText("Starts", { exact: false }).first()).toBeVisible();
-  await expect(page.getByText("Ends", { exact: false }).first()).toBeVisible();
+  const { data: row } = await adminClient().from("assignments").select("opens_at, due_at").eq("id", t.id).single();
+  const starts = formatUkWithZone(new Date(row!.opens_at));
+  const ends = formatUkWithZone(new Date(row!.due_at));
+  // The window lines carry a <time>; the countdown's "Starts in …" line does not.
+  const line = (re: RegExp) => page.locator("main p", { hasText: re, has: page.locator("time") });
+  await expect(line(/^Starts /)).toHaveText(`Starts ${starts} UK time`);
+  await expect(line(/^Ends /)).toHaveText(`Ends ${ends} UK time`);
   await expect(status(page, "Upcoming")).toBeVisible();
   await expect(page.getByText("The questions will appear here when the test starts.")).toBeVisible();
   await expect(page.getByText("t_paper.pdf")).toHaveCount(0);
