@@ -109,16 +109,19 @@ const nb = (name: string, text = "{}") => ({ name, mimeType: "application/json",
 const status = (page: Page, s: string) => page.locator("main p", { hasText: new RegExp(`^${s}$`) }).first();
 
 test("pretend sick day: a missed test is moved to a new window for one student", async ({ page, browser }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(300_000);
   const a = await student();
   const b = await student();
   const sa = await studentSession(browser, a.user); // log in before any time-critical window
   const sb = await studentSession(browser, b.user);
   const t = await seed({ visible: -3, opens: -2, due: -1 }, [a, b]);
+  // Warm the student route and prove the baseline: the class test is closed for A before the exception.
+  await sa.sp.goto(`/tests/${t.id}`);
+  await expect(sa.sp.getByText("This test has closed.")).toBeVisible({ timeout: 60_000 });
   await openTest(page, t.id);
   await expect(row(page, a.name)).toContainText(`${a.name}: Missed`);
 
-  const start = minuteInstant(3 * 60_000); // 2-3 minutes ahead: still in the future when the page loads
+  const start = minuteInstant(2 * 60_000); // 1-2 minutes ahead; the student route is already warm
   const end = minuteInstant(HOUR);
   const li = await openForm(page, a.name);
   await typeWindow(li, ukParts(start), ukParts(end));
