@@ -64,7 +64,12 @@ export default async function EditTestPage({
         phase={phase}
         isVisible={t.isVisible}
       />
-      <StudentStatusList students={t.students} markGate="afterOwnEnd" nowMs={nowMs} />
+      <StudentStatusList
+        students={t.students}
+        markGate="afterOwnEnd"
+        nowMs={nowMs}
+        exceptions={{ assignmentId: t.id, kind: "test", overrides: t.overrides }}
+      />
       <HomeworkFiles assignmentId={t.id} files={t.files} anySubmission={t.anySubmission} />
       <HomeworkSolution assignmentId={t.id} solution={t.solution} />
       <UnlockSolution assignmentId={t.id} unlocked={t.solutionUnlockedForAll} />
