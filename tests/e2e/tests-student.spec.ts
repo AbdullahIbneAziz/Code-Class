@@ -21,18 +21,21 @@ cleanupAfterAll();
 async function seedTest(who: TestUser, o: { visible: number; opens: number; due: number }) {
   const title = `t_test_${randomBytes(3).toString("hex")}`;
   trackAssignmentTitle(title); // before anything is created
+  const visible = at(o.visible);
+  const opens = at(o.opens);
+  const due = at(o.due);
   const id = await adminSeedAssignment({
     kind: "test",
     title,
-    visible_from: at(o.visible).toISOString(),
-    opens_at: at(o.opens).toISOString(),
-    due_at: at(o.due).toISOString(),
+    visible_from: visible.toISOString(),
+    opens_at: opens.toISOString(),
+    due_at: due.toISOString(),
   });
   trackFolder("questions", id);
   trackFolder("submissions", id);
   trackFolder("solutions", id);
   await adminAssign(id, who.id);
-  return { id, title, opens: at(o.opens), due: at(o.due) };
+  return { id, title, opens, due };
 }
 
 async function login(page: Page, u: TestUser) {
