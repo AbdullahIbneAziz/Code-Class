@@ -189,7 +189,7 @@ tests/e2e/retention.spec.ts, export.spec.ts             (Tasks 2, 3)
 
 **Files:**
 - Create: `supabase/migrations/20261202000002_octet_stream.sql`
-- Modify: `src/lib/files/upload.ts`, `tests/api/storage.test.ts`
+- Modify: `src/lib/files/upload.ts`, `tests/api/storage.test.ts`, and every test helper that uploads (`tests/api/helpers.ts` `adminSeed*` / `uploadObject`, `tests/db/committed.ts` `uploadObject`, e2e file fixtures) so they send `application/octet-stream`; `grep -rn "contentType\|upload(" tests/` must show none left with another type.
 
 **Interfaces:** Decision 10. `uploadObject` passes `contentType: "application/octet-stream"` for the standard upload and TUS metadata `contentType` the same; the migration sets `allowed_mime_types = '{application/octet-stream}'` on the four buckets.
 - [ ] **Step 1: Write the failing test** (api): `an upload with a non-octet-stream content type is refused by the bucket`; `a 5 MB notebook and a 25 MB lecture still upload` (existing upload-proof stays green).
