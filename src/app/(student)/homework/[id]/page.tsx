@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { DownloadButton } from "@/components/DownloadButton";
 import { UkTime } from "@/components/UkTime";
-import { markText } from "@/lib/marking/format";
+import { SolutionSection } from "@/components/SolutionSection";
+import { YourMark } from "@/components/YourMark";
 import { BUCKET } from "@/lib/files/rules";
 import { getMyItem, listMySolutions, listQuestionFiles } from "@/lib/homework/queries";
 import { hasPassed, itemLabel, solutionNotice } from "@/lib/homework/status";
@@ -48,44 +49,9 @@ export default async function StudentHomeworkDetail({ params }: { params: Promis
           ))}
         </ul>
       </section>
-      {item.isMarked && item.mark !== null && (
-        <section id="your-mark" className="mt-6" aria-labelledby="your-mark-heading">
-          <h2 id="your-mark-heading" className="text-lg font-semibold">
-            Your mark
-          </h2>
-          <p className="mt-2 text-2xl font-semibold">{markText(item.mark, item.maxMarks)}</p>
-          {item.markedAt && (
-            <p className="mt-1 text-sm text-black/70 dark:text-white/70">
-              Marked <UkTime at={item.markedAt} />
-            </p>
-          )}
-          {item.feedback && (
-            <>
-              <h3 className="mt-4 font-semibold">Teacher&apos;s comment</h3>
-              <p className="mt-1 whitespace-pre-wrap">{item.feedback}</p>
-            </>
-          )}
-        </section>
-      )}
+      <YourMark item={item} />
       <SubmitPanel item={item} deadlinePassed={deadlinePassed} />
-      <section id="solution" className="mt-6" aria-labelledby="solution-heading">
-        <h2 id="solution-heading" className="text-lg font-semibold">
-          Solution
-        </h2>
-        {solution ? (
-          <p className="mt-2">
-            <span className="mr-3">{solution.originalName}</span>
-            <DownloadButton
-              bucket={BUCKET.solution}
-              objectPath={solution.objectPath}
-              downloadName={solution.originalName}
-              label="Download solution"
-            />
-          </p>
-        ) : (
-          <p className="mt-2 text-sm text-black/70 dark:text-white/70">{notice}</p>
-        )}
-      </section>
+      <SolutionSection solution={solution} notice={notice} />
     </main>
   );
 }

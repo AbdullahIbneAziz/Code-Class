@@ -148,14 +148,18 @@ export async function listMyItems(
   return ((data ?? []) as unknown as ItemRow[]).map(mapStudentItem);
 }
 
-export async function getMyItem(client: SupabaseClient, assignmentId: string): Promise<StudentItem | null> {
+export async function getMyItem(
+  client: SupabaseClient,
+  assignmentId: string,
+  kind: "homework" | "test" = "homework",
+): Promise<StudentItem | null> {
   const { data, error } = await client
     .from("student_items")
     .select("*")
     .eq("assignment_id", assignmentId)
-    .eq("kind", "homework")
+    .eq("kind", kind)
     .maybeSingle();
-  if (error) throw new Error(`Could not load homework: ${error.message}`);
+  if (error) throw new Error(`Could not load ${kind === "test" ? "test" : "homework"}: ${error.message}`);
   return data ? mapStudentItem(data as unknown as ItemRow) : null;
 }
 

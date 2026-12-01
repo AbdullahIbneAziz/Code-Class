@@ -12,10 +12,19 @@ import type { StudentItem } from "@/lib/homework/types";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 
 /**
- * `deadlinePassed` is computed on the server at request time. It only hides the input after a
- * refresh; the database is what actually refuses a late replacement.
+ * `deadlinePassed` (and, for tests, `opened`) are computed on the server at request time. They only
+ * hide the input after a refresh; the database is what actually refuses a late or early upload.
+ * For a test the window is the only rule: replacing is allowed from the start until the end.
  */
-export function SubmitPanel({ item, deadlinePassed = false }: { item: StudentItem; deadlinePassed?: boolean }) {
+export function SubmitPanel({
+  item,
+  deadlinePassed = false,
+  opened = true,
+}: {
+  item: StudentItem;
+  deadlinePassed?: boolean;
+  opened?: boolean;
+}) {
   const router = useRouter();
   const hydrated = useHydrated();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -23,9 +32,12 @@ export function SubmitPanel({ item, deadlinePassed = false }: { item: StudentIte
   const [progress, setProgress] = useState<number | null>(null);
   const [busy, startTransition] = useTransition();
 
-  const onTimeLocked = item.hasSubmission && !item.isLate && deadlinePassed;
-  const lateLocked = item.hasSubmission && item.isLate && deadlinePassed;
-  const locked = item.isMarked || onTimeLocked || lateLocked;
+  const isTest = item.kind === "test";
+  const onTimeLocked = !isTest && item.hasSubmission && !item.isLate && deadlinePassed;
+  const lateLocked = !isTest && item.hasSubmission && item.isLate && deadlinePassed;
+  const notOpen = isTest && !opened;
+  const closed = isTest && opened && deadlinePassed;
+  const locked = item.isMarked || onTimeLocked || lateLocked || notOpen || closed;
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -70,14 +82,20 @@ export function SubmitPanel({ item, deadlinePassed = false }: { item: StudentIte
             <DownloadButton bucket={BUCKET.submission} objectPath={item.submissionPath} downloadName={item.submissionName} />
           </p>
           {!locked && (
-            <p className="mt-1 text-black/70 dark:text-white/70">You can replace your file until your teacher marks it.</p>
+            <p className="mt-1 text-black/70 dark:text-white/70">
+              {isTest ? "You can replace your file until the test ends." : "You can replace your file until your teacher marks it."}
+            </p>
           )}
         </div>
       )}
       {item.isExcused ? (
-        <p className="mt-2 text-sm">You&apos;ve been excused from this homework. It doesn&apos;t count.</p>
+        <p className="mt-2 text-sm">{`You've been excused from this ${isTest ? "test" : "homework"}. It doesn't count.`}</p>
       ) : item.isMarked ? (
         <p className="mt-2 text-sm">Marked. Your file is locked.</p>
+      ) : notOpen ? (
+        <p className="mt-2 text-sm">Uploads open when the test starts.</p>
+      ) : closed ? (
+        <p className="mt-2 text-sm">This test has closed.</p>
       ) : onTimeLocked ? (
         <p className="mt-2 text-sm">Your on-time submission is locked because the deadline has passed.</p>
       ) : lateLocked ? (

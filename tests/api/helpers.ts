@@ -271,3 +271,29 @@ export async function adminSeedSolution(
   if (error) throw new Error(`seed solution row failed: ${error.message}`);
   return { fileId: data.id as string, objectPath };
 }
+
+/** Seeds a question file (object + assignment_files row) as the admin. Cleanup is registered before the upload. */
+export async function adminSeedQuestion(
+  assignmentId: string,
+  originalName: string,
+): Promise<{ fileId: string; objectPath: string }> {
+  const admin = adminClient();
+  const objectPath = `${assignmentId}/${randomUUID()}.pdf`;
+  trackObject("questions", objectPath);
+  const body = new Blob(["%PDF-1.4 t_question"], { type: "application/pdf" });
+  const { error: uErr } = await admin.storage.from("questions").upload(objectPath, body, { upsert: false });
+  if (uErr) throw new Error(`seed question upload failed: ${uErr.message}`);
+  const { data, error } = await admin
+    .from("assignment_files")
+    .insert({
+      assignment_id: assignmentId,
+      purpose: "question",
+      original_name: originalName,
+      object_path: objectPath,
+      size_bytes: 19,
+    })
+    .select("id")
+    .single();
+  if (error) throw new Error(`seed question row failed: ${error.message}`);
+  return { fileId: data.id as string, objectPath };
+}
