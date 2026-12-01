@@ -1,11 +1,9 @@
 import { redirect } from "next/navigation";
-import { connection } from "next/server";
 import { NotTeacherError, requireTeacher } from "@/lib/accounts/guard";
 import { NavBar } from "@/components/NavBar";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 export default async function TeacherLayout({ children }: { children: React.ReactNode }) {
-  await connection(); // auth reads the clock: render at request time (ruling R2)
   try {
     await requireTeacher(await createServerSupabase());
   } catch (e) {

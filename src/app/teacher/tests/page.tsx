@@ -8,8 +8,9 @@ import { testPhase } from "@/lib/tests/phase";
 const PHASE = { upcoming: "Upcoming", running: "Running", finished: "Finished" } as const;
 
 export default async function TeacherTestsPage() {
-  await connection(); // before the client: auth and the phase read the clock (ruling R2)
-  const items = await listHomeworkForTeacher(await createServerSupabase(), "test");
+  const client = await createServerSupabase();
+  await connection(); // the phase reads the clock
+  const items = await listHomeworkForTeacher(client, "test");
   const now = new Date().getTime();
   return (
     <main>
