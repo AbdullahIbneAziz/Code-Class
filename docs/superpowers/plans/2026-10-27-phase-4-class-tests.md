@@ -97,7 +97,7 @@ Still in force:
 - **Global lock order:** `assignments` → `assignment_students` → `submissions` → `t := clock_timestamp()` once. Modes:
   - `finalize_submission`: KEY SHARE;
   - `save_mark`: SHARE;
-  - `update_assignment` / `set_assignment_students` / `unlock_solution_for_all` / **`attach_file` (new)**: NO KEY UPDATE;
+  - `update_assignment` / `set_assignment_students` / `unlock_solution_for_all` / **`attach_file` and `replace_file` (new; assignment parents only, ruling R4)**: NO KEY UPDATE;
   - `delete_assignment`: UPDATE.
 - **Refusals:** rule refusals raise `P0001` with the exact copy, shown through `rpcErrorMessage`. Teacher actions use `teacherClient()`.
 - **Files:** signed URLs last 60 s, made by the user client only (`<DownloadButton>`). Uploads never overwrite (`upsert: false`).
