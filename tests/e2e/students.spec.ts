@@ -25,9 +25,11 @@ test("teacher adds a student, sees the temp password once, and the student can l
   await page.getByRole("button", { name: "Add student" }).click();
 
   await expect(page.getByTestId("temp-password")).toHaveText(temp);
-  await expect(page.getByText("Send this to the family on WhatsApp.")).toBeVisible();
+  await expect(page.getByText("SHOWN ONCE")).toBeVisible();
+  await expect(page.getByText("E2E Student's account is ready")).toBeVisible();
+  await expect(page.getByText("You won't see this password again. E2E Student picks a new one at first login.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Copy" })).toBeVisible();
-  await expect(page.getByRole("row", { name: new RegExp(username) })).toBeVisible();
+  await expect(page.getByRole("article", { name: new RegExp(username) })).toBeVisible();
 
   const { data } = await adminClient().from("profiles").select("id").eq("username", username).single();
   createdId = data!.id;
@@ -43,7 +45,7 @@ test("teacher adds a student, sees the temp password once, and the student can l
   await ctx.close();
 
   // Deactivate needs an inline confirmation; Cancel backs out.
-  const row = page.getByRole("row", { name: new RegExp(username) });
+  const row = page.getByRole("article", { name: new RegExp(username) });
   await row.getByRole("button", { name: "Deactivate" }).click();
   await row.getByRole("button", { name: "Cancel" }).click();
   await expect(row.getByRole("button", { name: "Deactivate" })).toBeVisible();

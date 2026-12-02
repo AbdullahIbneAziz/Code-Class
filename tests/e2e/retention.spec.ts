@@ -19,7 +19,7 @@ test("the teacher deactivates, sees the date, and deletes with a typed username"
   await expectPath(page, "/teacher");
   await page.goto("/teacher/students");
 
-  const row = page.getByRole("row", { name: new RegExp(student.username) });
+  const row = page.getByRole("article", { name: new RegExp(student.username) });
   // Active rows have no Delete button.
   await expect(row.getByRole("button", { name: "Delete…" })).toHaveCount(0);
   await row.getByRole("button", { name: "Deactivate" }).click();
@@ -46,7 +46,7 @@ test("the teacher deactivates, sees the date, and deletes with a typed username"
   await row.getByLabel(`Type ${student.username} to confirm`).fill(student.username);
   await row.getByRole("button", { name: "Delete permanently" }).click();
   await expect(page.getByText(`${student.username} was deleted.`)).toBeVisible();
-  await expect(page.getByRole("row", { name: new RegExp(student.username) })).toHaveCount(0);
+  await expect(page.getByRole("article", { name: new RegExp(student.username) })).toHaveCount(0);
   expect((await admin.from("profiles").select("id").eq("id", student.id)).data).toEqual([]);
 });
 
@@ -71,8 +71,8 @@ test("a student deactivated 12+ months ago is flagged and counted on the dashboa
   await expect(page.getByTestId("due-notice")).toHaveText(/\d+ students? due for deletion\. See Students\./);
 
   await page.goto("/teacher/students");
-  await expect(page.getByRole("row", { name: new RegExp(student.username) }).getByText("Due for deletion")).toBeVisible();
-  await expect(page.getByRole("row", { name: new RegExp(recent.username) }).getByText("Due for deletion")).toHaveCount(0);
+  await expect(page.getByRole("article", { name: new RegExp(student.username) }).getByText("Due for deletion")).toBeVisible();
+  await expect(page.getByRole("article", { name: new RegExp(recent.username) }).getByText("Due for deletion")).toHaveCount(0);
 });
 
 test("reactivating clears the date and re-deactivating restarts the 12 months", async ({ page }) => {
@@ -81,7 +81,7 @@ test("reactivating clears the date and re-deactivating restarts the 12 months", 
   await loginVia(page, teacher.username, teacher.password);
   await expectPath(page, "/teacher");
   await page.goto("/teacher/students");
-  const row = page.getByRole("row", { name: new RegExp(student.username) });
+  const row = page.getByRole("article", { name: new RegExp(student.username) });
 
   await row.getByRole("button", { name: "Deactivate" }).click();
   await row.getByRole("button", { name: "Confirm deactivate" }).click();

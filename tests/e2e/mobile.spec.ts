@@ -114,7 +114,7 @@ test("the Students page has no horizontal overflow and each student shows as a c
   const s = await makeTestUser("student", { displayName: "D".repeat(60) });
   await asTeacher(page);
   await page.goto("/teacher/students");
-  const row = page.getByRole("row", { name: new RegExp(s.username) });
+  const row = page.getByRole("article", { name: new RegExp(s.username) });
   await expectNoHorizontalOverflow(page, row);
   for (const el of [
     row.getByRole("button", { name: "Reset password" }),
@@ -204,7 +204,7 @@ test("the Delete panel fits and Delete works on a phone", async ({ page }) => {
   const s = await makeTestUser("student", { isActive: false, displayName: "t_Phone Kid" });
   await asTeacher(page);
   await page.goto("/teacher/students");
-  const row = page.getByRole("row", { name: new RegExp(s.username) });
+  const row = page.getByRole("article", { name: new RegExp(s.username) });
   await row.getByRole("button", { name: "Delete…" }).click();
   const typed = row.getByLabel(`Type ${s.username} to confirm`);
   await expectNoHorizontalOverflow(page, typed);

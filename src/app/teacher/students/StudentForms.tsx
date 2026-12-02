@@ -11,19 +11,41 @@ import {
   setStudentActiveAction,
   type ActionState,
 } from "@/actions/teacher-students";
-import { alertError, breakText, buttonBase as btn, inputClass as input, muted, noticeDanger, noticeOk, statusOk } from "@/lib/ui/styles";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Notice } from "@/components/ui/Notice";
+import { StatusTag } from "@/components/ui/StatusTag";
+import { alertError, breakText, inputClass as input, statusOk } from "@/lib/ui/styles";
+
+const exportBtn =
+  "inline-flex min-h-11 items-center justify-center rounded-[14px] border-2 border-outline bg-surface px-4 font-display text-sm font-bold text-ink shadow-key hover:bg-sun-soft active:translate-y-1 active:shadow-none disabled:opacity-60";
+const afterNote = (name: string) => `You won't see this password again. ${name} picks a new one at first login.`;
 
 
-function TempPassword({ value }: { value: string }) {
+/** The "shown once" panel: username and temporary password tiles, same data flow as before. */
+function TempPassword({ title, username, value, note }: { title: string; username?: string; value: string; note: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className={`mt-2 ${noticeOk} text-sm`}>
-      <div>
-        Temporary password (shown once):{" "}
-        <code data-testid="temp-password" className="break-all font-mono font-semibold">{value}</code>{" "}
-        <button
-          type="button"
-          className={btn}
+    <Notice tone="once" role="status" title={title}>
+      <p className="mt-1">
+        <StatusTag kind="mark">SHOWN ONCE</StatusTag>
+      </p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        {username ? (
+          <div className="rounded-xl border-2 border-outline bg-surface p-3">
+            <p className="font-mono text-xs font-bold uppercase text-muted">Username</p>
+            <p className={`font-mono font-bold ${breakText}`}>{username}</p>
+          </div>
+        ) : null}
+        <div className="rounded-xl border-2 border-outline bg-surface p-3">
+          <p className="font-mono text-xs font-bold uppercase text-muted">Temporary password</p>
+          <code data-testid="temp-password" className="break-all font-mono font-bold">{value}</code>
+        </div>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(value);
@@ -34,11 +56,11 @@ function TempPassword({ value }: { value: string }) {
           }}
         >
           Copy
-        </button>
-        {copied && <span className="ml-2">Copied</span>}
+        </Button>
+        {copied && <span className="text-sm">Copied</span>}
       </div>
-      <p className={`mt-1 ${muted}`}>Send this to the family on WhatsApp.</p>
-    </div>
+      <p className="mt-2 text-sm">{note}</p>
+    </Notice>
   );
 }
 
@@ -49,27 +71,42 @@ function Err({ state }: { state: ActionState }) {
 }
 
 export function AddStudentForm() {
-  const [state, action, pending] = useActionState(createStudentAction, null);
+  const [name, setName] = useState("");
+  const [state, action, pending] = useActionState((prev: ActionState, fd: FormData) => {
+    setName(String(fd.get("displayName") ?? ""));
+    return createStudentAction(prev, fd);
+  }, null);
   return (
-    <form action={action} className="mt-6 flex flex-wrap items-end gap-3">
-      <label className="flex flex-col text-sm">
-        Username
-        <input name="username" required className={input} autoComplete="off" />
-      </label>
-      <label className="flex flex-col text-sm">
-        Display name
-        <input name="displayName" required maxLength={60} className={input} autoComplete="off" />
-      </label>
-      <label className="flex flex-col text-sm">
-        Temporary password
-        <input name="tempPassword" required minLength={8} className={input} autoComplete="off" />
-      </label>
-      <button type="submit" disabled={pending} className={btn}>Add student</button>
-      <div className="w-full">
-        <Err state={state} />
-        {state?.ok && state.tempPassword && <TempPassword value={state.tempPassword} />}
-      </div>
-    </form>
+    <Card as="section" aria-label="Add a student">
+      <form action={action} className="flex flex-wrap items-end gap-3">
+        <label className="flex flex-col gap-1 text-sm font-semibold">
+          Username
+          <input name="username" required className={input} autoComplete="off" />
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-semibold">
+          Display name
+          <input name="displayName" required maxLength={60} className={input} autoComplete="off" />
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-semibold">
+          Temporary password
+          <input name="tempPassword" required minLength={8} className={input} autoComplete="off" />
+        </label>
+        <Button type="submit" disabled={pending}>Add student</Button>
+        <div className="w-full">
+          <Err state={state} />
+          {state?.ok && state.tempPassword && (
+            <div className="mt-2">
+              <TempPassword
+                title={`${name}'s account is ready`}
+                username={state.username}
+                value={state.tempPassword}
+                note={afterNote(name)}
+              />
+            </div>
+          )}
+        </div>
+      </form>
+    </Card>
   );
 }
 
@@ -84,7 +121,7 @@ export function DeletedNotice() {
     return () => window.removeEventListener(DELETED_EVENT, on);
   }, []);
   return message ? (
-    <p role="status" className={`mt-4 text-sm ${statusOk}`}>{message}</p>
+    <p role="status" className={`mt-4 text-sm font-semibold ${statusOk}`}>{message}</p>
   ) : null;
 }
 
@@ -111,19 +148,19 @@ function DeletePanel({ id, username, displayName }: { id: string; username: stri
 
   if (!open) {
     return (
-      <button type="button" disabled={!hydrated} className={btn} onClick={() => setOpen(true)}>
+      <Button variant="secondary" size="sm" disabled={!hydrated} onClick={() => setOpen(true)}>
         Delete…
-      </button>
+      </Button>
     );
   }
   return (
-    <form onSubmit={onSubmit} className={`flex flex-col gap-2 ${noticeDanger} text-sm`}>
+    <form onSubmit={onSubmit} className="flex flex-col gap-2 rounded-[14px] border-2 border-danger bg-danger-soft p-3 text-sm text-ink">
       <input type="hidden" name="studentId" value={id} />
       <p>
         {`This permanently erases ${displayName}'s login, work, marks, feedback and files. It can't be undone. Weekly backups keep a copy for up to 3 months.`}
       </p>
       <div>
-        <ExportButton studentId={id} username={username} label="Export their data first" className="underline" onBusyChange={setExporting} />
+        <ExportButton studentId={id} username={username} label="Export their data first" className="inline-flex min-h-11 items-center font-semibold text-link underline underline-offset-2" onBusyChange={setExporting} />
       </div>
       <label className="flex flex-col">
         {`Type ${username} to confirm`}
@@ -136,10 +173,10 @@ function DeletePanel({ id, username, displayName }: { id: string; username: stri
         />
       </label>
       <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={!hydrated || pending || exporting} className={btn}>Delete permanently</button>
-        <button
-          type="button"
-          className={btn}
+        <Button type="submit" variant="danger" size="sm" disabled={!hydrated || pending || exporting}>Delete permanently</Button>
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => {
             setOpen(false);
             setTyped("");
@@ -147,7 +184,7 @@ function DeletePanel({ id, username, displayName }: { id: string; username: stri
           }}
         >
           Cancel
-        </button>
+        </Button>
       </div>
       {error && <p role="alert" className={`text-sm ${alertError}`}>{error}</p>}
     </form>
@@ -187,10 +224,12 @@ export function RowActions({
           className={`${input} min-w-0 grow sm:grow-0`}
           autoComplete="off"
         />
-        <button type="submit" className={btn}>Reset password</button>
+        <Button type="submit" variant="secondary" size="sm">Reset password</Button>
       </form>
       <Err state={reset} />
-      {reset?.ok && reset.tempPassword && <TempPassword value={reset.tempPassword} />}
+      {reset?.ok && reset.tempPassword && (
+        <TempPassword title="New temporary password" value={reset.tempPassword} note={afterNote(displayName)} />
+      )}
       <form action={renameAction} className="flex flex-wrap gap-2">
         <input type="hidden" name="studentId" value={id} />
         <input
@@ -201,28 +240,28 @@ export function RowActions({
           className={`${input} min-w-0 grow sm:grow-0`}
           autoComplete="off"
         />
-        <button type="submit" className={btn}>Rename</button>
+        <Button type="submit" variant="secondary" size="sm">Rename</Button>
       </form>
       <Err state={rename} />
       <form action={toggleAction} className="flex flex-wrap gap-2">
         <input type="hidden" name="studentId" value={id} />
         <input type="hidden" name="active" value={active ? "false" : "true"} />
         {active && !confirming ? (
-          <button type="button" className={btn} onClick={() => setConfirming(true)}>Deactivate</button>
+          <Button variant="secondary" size="sm" onClick={() => setConfirming(true)}>Deactivate</Button>
         ) : (
           <>
-            <button type="submit" className={btn}>
+            <Button type="submit" variant={active ? "danger" : "secondary"} size="sm">
               {active ? "Confirm deactivate" : "Reactivate"}
-            </button>
+            </Button>
             {active && (
-              <button type="button" className={btn} onClick={() => setConfirming(false)}>Cancel</button>
+              <Button variant="secondary" size="sm" onClick={() => setConfirming(false)}>Cancel</Button>
             )}
           </>
         )}
       </form>
       <Err state={toggle} />
       <div className="flex gap-2">
-        <ExportButton studentId={id} username={username} className={btn} />
+        <ExportButton studentId={id} username={username} className={exportBtn} />
       </div>
       {!active && <DeletePanel id={id} username={username} displayName={displayName} />}
     </div>

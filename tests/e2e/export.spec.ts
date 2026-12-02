@@ -105,7 +105,7 @@ test("export contains the profile, one row per item and the latest files", async
   await loginVia(page, teacher.username, teacher.password);
   await expectPath(page, "/teacher");
   await page.goto("/teacher/students");
-  const row = page.getByRole("row", { name: new RegExp(student.username) });
+  const row = page.getByRole("article", { name: new RegExp(student.username) });
   const { name, entries } = await downloadZip(page, row);
 
   expect(name).toMatch(new RegExp(`^codeclass-${student.username}-\\d{4}-\\d{2}-\\d{2}\\.zip$`));
@@ -162,7 +162,7 @@ test("export of a student with no files still has both CSVs", async ({ page }) =
   await loginVia(page, teacher.username, teacher.password);
   await expectPath(page, "/teacher");
   await page.goto("/teacher/students");
-  const { entries } = await downloadZip(page, page.getByRole("row", { name: new RegExp(student.username) }));
+  const { entries } = await downloadZip(page, page.getByRole("article", { name: new RegExp(student.username) }));
   expect(Object.keys(entries).sort()).toEqual(["items.csv", "profile.csv"]);
   const lines = strFromU8(entries["items.csv"]).trimEnd().split("\r\n");
   expect(hasBom(entries["items.csv"])).toBe(true);
@@ -179,7 +179,7 @@ test("a deactivated student's Delete panel offers the same export", async ({ pag
   await loginVia(page, teacher.username, teacher.password);
   await expectPath(page, "/teacher");
   await page.goto("/teacher/students");
-  const row = page.getByRole("row", { name: new RegExp(student.username) });
+  const row = page.getByRole("article", { name: new RegExp(student.username) });
   await row.getByRole("button", { name: "Delete…" }).click();
   // Hold the export's items request so the export stays running: Delete permanently is disabled meanwhile.
   let release!: () => void;

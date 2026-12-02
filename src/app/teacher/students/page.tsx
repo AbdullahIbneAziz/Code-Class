@@ -1,22 +1,14 @@
 import { connection } from "next/server";
 import { UkTime } from "@/components/UkTime";
+import { Avatar } from "@/components/ui/Avatar";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { StatusTag } from "@/components/ui/StatusTag";
 import { isDueForDeletion } from "@/lib/accounts/retention";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { AddStudentForm, DeletedNotice, RowActions } from "./StudentForms";
-import { breakText, chipDanger, mutedFaint } from "@/lib/ui/styles";
-
-const rowClass =
-  "mt-3 block rounded border border-black/15 p-3 align-top dark:border-white/20 " +
-  "sm:mt-0 sm:table-row sm:rounded-none sm:border-x-0 sm:border-t-0 sm:border-black/10 sm:p-0 sm:dark:border-white/15";
-const cellBase = "block py-0.5 sm:table-cell";
-/** Cell padding: tight on the card; plain cells have none from sm up, the first and the actions cell keep py-2. */
-const cellClass = `${cellBase} sm:py-0`;
-const cellRoomy = `${cellBase} sm:py-2`;
-
-/** The column name, shown in front of a value on the stacked (phone) layout only. */
-function Label({ children }: { children: string }) {
-  return <span className={`mr-1 text-xs ${mutedFaint} sm:hidden`}>{children}:</span>;
-}
+import { breakText, muted } from "@/lib/ui/styles";
 
 const UK = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/London",
@@ -30,67 +22,63 @@ export default async function StudentsPage() {
   const nowMs = new Date().getTime();
   const { data: students } = await supabase
     .from("profiles")
-    .select("id, username, display_name, is_active, last_seen_at, deactivated_at")
+    .select("id, username, display_name, is_active, last_seen_at, deactivated_at, must_change_password")
     .eq("role", "student")
     .order("username");
 
   return (
     <main>
-      <h1 className="text-2xl font-semibold">Students</h1>
+      <PageHeader title="Students" />
+      <p className={`-mt-3 mb-6 ${muted}`}>Only you make accounts. Each family shares one login.</p>
       <AddStudentForm />
       <DeletedNotice />
-      {/* One markup for both layouts: stacked cards below sm (each value shows its label), a table from sm up. */}
-      <table role="table" className="mt-8 block w-full text-left text-sm sm:table">
-        <thead role="rowgroup" className="hidden sm:table-header-group">
-          <tr role="row" className="border-b border-black/10 dark:border-white/15">
-            <th role="columnheader" className="py-2">Username</th>
-            <th role="columnheader">Display name</th>
-            <th role="columnheader">Active</th>
-            <th role="columnheader">Last login</th>
-            <th role="columnheader">Deactivated on</th>
-            <th role="columnheader">Actions</th>
-          </tr>
-        </thead>
-        <tbody role="rowgroup" className="block sm:table-row-group">
-          {(students ?? []).map((s) => (
-            <tr key={s.id} role="row" className={rowClass}>
-              <td role="cell" className={`${cellRoomy} ${breakText}`}>
-                <Label>Username</Label>
-                {s.username}
-              </td>
-              <td role="cell" className={`${cellClass} ${breakText}`}>
-                <Label>Display name</Label>
-                {s.display_name}
-              </td>
-              <td role="cell" className={cellClass}>
-                <Label>Active</Label>
-                {s.is_active ? "Yes" : "No"}
-              </td>
-              <td role="cell" className={cellClass}>
-                <Label>Last login</Label>
-                {s.last_seen_at ? UK.format(new Date(s.last_seen_at)) : "Never"}
-              </td>
-              <td role="cell" className={cellClass}>
-                <Label>Deactivated on</Label>
-                {!s.is_active && s.deactivated_at ? <UkTime at={s.deactivated_at} /> : "—"}
-                {!s.is_active && isDueForDeletion(s.deactivated_at, nowMs) && (
-                  <span className={`ml-2 ${chipDanger}`}>
-                    Due for deletion
-                  </span>
-                )}
-              </td>
-              <td role="cell" className={`${cellRoomy} mt-1 sm:mt-0`}>
-                <RowActions
-                  id={s.id}
-                  username={s.username ?? ""}
-                  displayName={s.display_name ?? ""}
-                  active={s.is_active}
-                />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="mt-8 flex flex-col gap-4">
+        {(students ?? []).length === 0 ? (
+          <EmptyState title="No students yet. Add the first one above." />
+        ) : (
+          (students ?? []).map((s) => {
+            const due = !s.is_active && isDueForDeletion(s.deactivated_at, nowMs);
+            return (
+              <Card key={s.id} as="article" aria-label={`${s.display_name ?? ""} ${s.username ?? ""}`}>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Avatar id={s.id} name={s.display_name ?? s.username ?? "?"} />
+                  <div className="min-w-0 flex-1">
+                    <p className={`font-display text-lg font-bold ${breakText}`}>{s.display_name}</p>
+                    <p className={`font-mono text-sm ${muted} ${breakText}`}>{s.username}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {!s.is_active ? (
+                      <StatusTag kind="neutral">DEACTIVATED</StatusTag>
+                    ) : s.must_change_password ? (
+                      <StatusTag kind="info">NEW · MUST SET PASSWORD</StatusTag>
+                    ) : (
+                      <StatusTag kind="ok">ACTIVE</StatusTag>
+                    )}
+                    {due && <StatusTag kind="danger">DUE FOR DELETION</StatusTag>}
+                  </div>
+                </div>
+                <p className={`mt-2 text-sm ${muted}`}>
+                  Last login: {s.last_seen_at ? UK.format(new Date(s.last_seen_at)) : "Never"}
+                  {!s.is_active && s.deactivated_at ? (
+                    <>
+                      {" · Deactivated on "}
+                      <UkTime at={s.deactivated_at} />
+                    </>
+                  ) : null}
+                </p>
+                <div className="mt-3">
+                  <RowActions
+                    id={s.id}
+                    username={s.username ?? ""}
+                    displayName={s.display_name ?? ""}
+                    active={s.is_active}
+                  />
+                </div>
+              </Card>
+            );
+          })
+        )}
+      </div>
     </main>
   );
 }
