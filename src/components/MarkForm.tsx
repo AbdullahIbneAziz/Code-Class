@@ -7,7 +7,8 @@ import { DownloadButton } from "@/components/DownloadButton";
 import type { StudentItem } from "@/lib/homework/types";
 import { formatMark } from "@/lib/marking/format";
 import { useHydrated } from "@/lib/ui/useHydrated";
-import { alertError, buttonClass, inputClass } from "@/lib/ui/styles";
+import { Button } from "@/components/ui/Button";
+import { alertError, inputClass } from "@/lib/ui/styles";
 
 const field = inputClass;
 
@@ -48,7 +49,7 @@ export function MarkForm({ item }: { item: StudentItem }) {
   const max = formatMark(item.maxMarks);
   const markLabel = `Mark for ${item.studentName} out of ${max}`;
   return (
-    <form noValidate data-revision={item.revision ?? ""} onSubmit={onSubmit} className="mt-3 flex flex-col gap-2">
+    <form noValidate data-revision={item.revision ?? ""} onSubmit={onSubmit} className="mt-4 flex flex-col gap-3 border-t-2 border-dashed border-empty pt-4">
       {item.submissionPath && item.submissionName && (
         <div>
           <DownloadButton
@@ -61,40 +62,39 @@ export function MarkForm({ item }: { item: StudentItem }) {
           />
         </div>
       )}
-      <div className="flex items-center gap-2 text-sm">
+      <div className="flex items-center gap-2">
         <input
           type="number"
           step="any"
           aria-label={markLabel}
-          className={`${field} w-24`}
+          className={`${field} w-32 font-mono text-2xl font-bold`}
           value={mark}
           onChange={(e) => setMark(e.target.value)}
         />
-        <span>/ {max}</span>
+        <span className="font-mono text-lg font-semibold text-muted">/ {max}</span>
       </div>
       <textarea
         aria-label={`Comment for ${item.studentName}`}
         placeholder="comment…"
         rows={3}
-        className={field}
+        className={`${field} w-full`}
         value={feedback}
         onChange={(e) => setFeedback(e.target.value)}
       />
       <div className="flex items-center gap-3">
-        <button
-          type="submit"
-          disabled={!hydrated || pending}
-          className={`${buttonClass} disabled:opacity-50`}
-        >
+        <Button type="submit" disabled={!hydrated || pending}>
           {item.isMarked ? "Update mark" : "Save"}
-        </button>
+        </Button>
         {saved && !error && (
-          <p role="status" className="text-sm">
+          <p role="status" className="text-sm font-semibold text-ok-text">
             Saved.
           </p>
         )}
         {error && (
-          <p role="alert" className={`text-sm ${alertError}`}>
+          <p
+            role="alert"
+            className={`rounded-xl border-2 border-danger bg-danger-soft px-3 py-2 text-sm font-semibold ${alertError}`}
+          >
             {error}
           </p>
         )}

@@ -52,6 +52,13 @@ const dbRow = async (id: string) => {
   return data;
 };
 
+test("an empty queue shows the friendly empty state", async ({ page }) => {
+  await openQueue(page);
+  const queued = await page.getByRole("heading", { name: /^Needs marking \(\d+\)$/ }).count();
+  test.skip(queued > 0, "other suites left rows in the shared queue");
+  await expect(page.getByText("Nothing to mark. Nice.")).toBeVisible();
+});
+
 test("queue lists a submitted homework with the late flag, and the heading count equals the rows listed", async ({ page }) => {
   const onTime = await seed();
   const late = await seed({
@@ -109,6 +116,8 @@ test("bad marks are refused and the typed comment stays", async ({ page }) => {
     await mark.fill(value);
     await r.getByRole("button", { name: "Save" }).click();
     await expect(alert).toHaveText(message, { timeout: 20_000 });
+    await expect(alert).toBeVisible();
+    await expect(alert).toHaveClass(/text-danger-text/);
     await expect(comment).toHaveValue("t_keep this comment");
   }
   expect((await dbRow(sub.id)).mark).toBeNull();
