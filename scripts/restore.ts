@@ -7,7 +7,7 @@
 // its migrations are known to this code. The zip password is BACKUP_PASSWORD from the environment, or
 // else only that one key read from .env.local. Never prints URLs, keys or passwords.
 import { parse } from "dotenv";
-import { checkedBackupPassword } from "./lib/backup/env-password";
+import { backupPasswordProblem } from "./lib/backup/env-password";
 import { existsSync, readFileSync } from "node:fs";
 import readline from "node:readline/promises";
 import { CONFIRM_WORD, parseRestoreArgs, restoreGate } from "./lib/backup/restore-plan";
@@ -28,9 +28,10 @@ async function ask(question: string): Promise<string | null> {
 function zipPassword(): string | undefined {
   if (process.env.BACKUP_PASSWORD) return process.env.BACKUP_PASSWORD;
   if (!existsSync(".env.local")) return undefined;
-  const r = checkedBackupPassword(readFileSync(".env.local", "utf8")); // only this key; nothing else is loaded
-  if (!r.ok) throw new Error(r.error);
-  return r.value;
+  const text = readFileSync(".env.local", "utf8");
+  const problem = backupPasswordProblem(text);
+  if (problem) throw new Error(problem);
+  return parse(text).BACKUP_PASSWORD || undefined; // only this key; nothing else is loaded
 }
 
 async function main() {

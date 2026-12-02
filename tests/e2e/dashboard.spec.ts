@@ -138,8 +138,9 @@ test("homework status lists the seeded homework with each student's status and t
   expect(data?.solution_unlocked_for_all).toBe(true);
 });
 
-test.describe("Last backup", () => {
-  test.skip(!!process.env.BASE_URL, "writes app_meta.last_backup_at; never run against the live project");
+// Static skip: writes app_meta.last_backup_at, so it must never run against the live project (BASE_URL set).
+// The guards in beforeAll/afterAll are belt and braces (afterAll would otherwise delete the real value).
+(process.env.BASE_URL ? test.describe.skip : test.describe)("Last backup", () => {
   test.describe.configure({ mode: "serial" });
   const DAY = 24 * HOUR;
   const t0 = Date.now();
@@ -147,11 +148,13 @@ test.describe("Last backup", () => {
   let had = false;
 
   test.beforeAll(async () => {
+    if (process.env.BASE_URL) return;
     const { data } = await adminClient().from("app_meta").select("value").eq("key", "last_backup_at").maybeSingle();
     had = data !== null;
     previous = data?.value ?? null;
   });
   test.afterAll(async () => {
+    if (process.env.BASE_URL) return;
     const db = adminClient();
     if (had) await db.from("app_meta").upsert({ key: "last_backup_at", value: previous });
     else await db.from("app_meta").delete().eq("key", "last_backup_at");
