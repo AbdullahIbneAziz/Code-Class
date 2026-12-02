@@ -2,38 +2,40 @@
 
 import { useActionState } from "react";
 import { changePasswordAction } from "@/actions/account";
-import { alertError, buttonPrimary, inputFieldClass, statusOk } from "@/lib/ui/styles";
+import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Notice";
+import { inputFieldClass } from "@/lib/ui/styles";
 
-const input = inputFieldClass;
+const input = `${inputFieldClass} mt-0`;
 
 export default function PasswordForm({ after }: { after: "home" | "stay" }) {
   const [state, action, pending] = useActionState(changePasswordAction, null);
   return (
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="after" value={after} />
-      <label className="text-sm font-medium">
-        Current password
-        <input name="currentPassword" type="password" className={input} autoComplete="current-password" required />
-      </label>
-      <label className="text-sm font-medium">
-        New password
-        <input name="newPassword" type="password" className={input} autoComplete="new-password" required />
-      </label>
-      <label className="text-sm font-medium">
-        Confirm new password
-        <input name="confirmPassword" type="password" className={input} autoComplete="new-password" required />
-      </label>
+      <Field id="currentPassword" label="Current password">
+        <input id="currentPassword" name="currentPassword" type="password" className={input} autoComplete="current-password" required />
+      </Field>
+      <Field id="newPassword" label="New password">
+        <input id="newPassword" name="newPassword" type="password" className={input} autoComplete="new-password" required />
+      </Field>
+      <Field id="confirmPassword" label="Confirm new password">
+        <input id="confirmPassword" name="confirmPassword" type="password" className={input} autoComplete="new-password" required />
+      </Field>
       {state && !state.ok && (
-        <p role="alert" className={`text-sm ${alertError}`}>{state.message}</p>
+        <Notice tone="error" role="alert">
+          {state.message}
+        </Notice>
       )}
-      {state?.ok && <p role="status" className={`text-sm ${statusOk}`}>{state.message}</p>}
-      <button
-        type="submit"
-        disabled={pending}
-        className={buttonPrimary}
-      >
+      {state?.ok && (
+        <Notice tone="ok" role="status">
+          {state.message}
+        </Notice>
+      )}
+      <Button type="submit" disabled={pending}>
         Change password
-      </button>
+      </Button>
     </form>
   );
 }

@@ -26,7 +26,9 @@ test("username with capitals and spaces works", async ({ page }) => {
 test("wrong password shows the generic message", async ({ page }) => {
   const u = await makeTestUser("student");
   await loginVia(page, u.username, "definitely-wrong");
-  await expect(page.getByText(GENERIC, { exact: true })).toBeVisible();
+  const alert = page.getByRole("alert").filter({ hasText: GENERIC });
+  await expect(alert).toBeVisible();
+  await expect(alert).toHaveCSS("background-color", "rgb(252, 227, 232)");
   await expectPath(page, "/login");
 });
 
@@ -38,7 +40,8 @@ test("unknown username shows the same generic message", async ({ page }) => {
 test("page has no sign-up or forgot-password link", async ({ page }) => {
   await page.goto("/login");
   await expect(page.getByRole("link")).toHaveCount(0);
-  await expect(page.getByText("Forgot your password? Ask your teacher on WhatsApp.")).toBeVisible();
+  await expect(page.getByText("Message your teacher on WhatsApp.", { exact: false })).toBeVisible();
+  await expect(page.getByText("There's no sign-up. Accounts are made by your teacher.")).toBeVisible();
   await expect(page.getByText(/sign up/i)).toHaveCount(0);
 });
 

@@ -1,14 +1,26 @@
+import { Suspense } from "react";
+import { AppHeader, HeaderFrame } from "@/components/AppHeader";
+import { Card } from "@/components/ui/Card";
 import PasswordForm from "../PasswordForm";
-import { muted } from "@/lib/ui/styles";
+import { muted, titleDisplay } from "@/lib/ui/styles";
 
 export default function NewPasswordPage() {
   return (
-    <main className="mx-auto w-full max-w-md p-4 sm:p-6">
-      <h1 className="text-2xl font-semibold">Choose your new password</h1>
-      <p className={`mt-2 mb-6 ${muted}`}>
-        This is a temporary password from your teacher. Please choose your own.
-      </p>
-      <PasswordForm after="home" />
-    </main>
+    <>
+      <Suspense fallback={<HeaderFrame variant="account" />}>
+        <AppHeader variant="account" back={false} />
+      </Suspense>
+      <main className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-6 sm:pt-10">
+        <div>
+          <h1 className={titleDisplay}>Make it yours</h1>
+          <p className={`mt-3 text-lg ${muted}`}>
+            You&apos;re using a temporary password from your teacher. Choose your own before you start.
+          </p>
+        </div>
+        <Card tone="raised">
+          <PasswordForm after="home" />
+        </Card>
+      </main>
+    </>
   );
 }

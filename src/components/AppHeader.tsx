@@ -36,25 +36,28 @@ export function HeaderFrame({ variant, links = [], right }: { variant: Variant; 
 }
 
 /** Server component: loads the signed-in user (like the old UserBar) and renders the role's header. Wrap in Suspense. */
-export async function AppHeader({ variant, links }: { variant: Variant; links?: NavLink[] }) {
+export async function AppHeader({ variant, links, back = true }: { variant: Variant; links?: NavLink[]; back?: boolean }) {
   await connection();
   const supabase = await createServerSupabase();
   const { data } = await supabase.auth.getUser();
   if (!data.user) return null;
 
   if (variant === "account") {
-    const { data: isTeacher } = await supabase.rpc("is_teacher");
+    // "Back" is only offered where there is somewhere to go back to (not while a password change is forced).
+    const { data: isTeacher } = back ? await supabase.rpc("is_teacher") : { data: null };
     return (
       <HeaderFrame
         variant="account"
         right={
           <div className="flex items-center gap-2">
-            <Link
-              href={isTeacher === true ? "/teacher" : "/"}
-              className="inline-flex min-h-11 items-center px-2 font-display text-sm font-bold text-link underline underline-offset-4"
-            >
-              Back
-            </Link>
+            {back && (
+              <Link
+                href={isTeacher === true ? "/teacher" : "/"}
+                className="inline-flex min-h-11 items-center px-2 font-display text-sm font-bold text-link underline underline-offset-4"
+              >
+                Back
+              </Link>
+            )}
             <SignOut />
           </div>
         }

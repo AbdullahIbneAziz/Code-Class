@@ -64,8 +64,11 @@ test("first login forces new password, then lands on home; the next login goes s
   const next = `Fresh-${u.password}`;
   await loginVia(page, u.username, u.password);
   await expectPath(page, "/account/new-password");
-  await expect(page.getByRole("heading", { name: "Choose your new password" })).toBeVisible();
-  await expect(page.getByText("This is a temporary password from your teacher. Please choose your own.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Make it yours" })).toBeVisible();
+  await expect(page.getByText("You're using a temporary password from your teacher. Choose your own before you start.")).toBeVisible();
+  // A forced change redirects everywhere else back here, so there is nothing to go "Back" to.
+  await expect(page.getByRole("link", { name: "Back" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 
   await page.getByLabel("Current password").fill(u.password);
   await page.getByLabel("New password", { exact: true }).fill(next);

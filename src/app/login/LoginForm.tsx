@@ -4,7 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { usernameToEmail } from "@/lib/auth/username";
-import { alertError, buttonPrimary, inputFieldClass } from "@/lib/ui/styles";
+import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Notice";
+import { inputFieldClass } from "@/lib/ui/styles";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -30,24 +33,29 @@ export default function LoginForm() {
     router.refresh();
   }
 
-  const input = inputFieldClass;
+  const input = `${inputFieldClass} mt-0 min-h-14 text-lg`;
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4">
-      <label className="text-sm font-medium">
-        Username
+    <form onSubmit={onSubmit} className="flex flex-col gap-5">
+      {error && (
+        <Notice tone="error" role="alert">
+          <span className="font-bold">{error}</span>
+        </Notice>
+      )}
+      <Field id="username" label="Username">
         <input
+          id="username"
           name="username"
-          className={input}
+          className={`${input} font-mono`}
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           autoComplete="username"
           autoCapitalize="none"
           required
         />
-      </label>
-      <label className="text-sm font-medium">
-        Password
+      </Field>
+      <Field id="password" label="Password">
         <input
+          id="password"
           name="password"
           type="password"
           className={input}
@@ -56,19 +64,13 @@ export default function LoginForm() {
           autoComplete="current-password"
           required
         />
-      </label>
-      {error && (
-        <p role="alert" className={`text-sm ${alertError}`}>
-          {error}
-        </p>
-      )}
-      <button
-        type="submit"
-        disabled={busy}
-        className={buttonPrimary}
-      >
+      </Field>
+      <Button type="submit" disabled={busy} className="min-h-14 text-xl">
         Log in
-      </button>
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" className="ml-2.5">
+          <path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </Button>
     </form>
   );
 }
