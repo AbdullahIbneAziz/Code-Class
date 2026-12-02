@@ -746,45 +746,53 @@ The Supabase free plan has **no downloadable automatic backups**, and database b
 
 ### 14.1 What one backup contains
 
-🔵 **MY CALL:** A **backup script** (`npm run backup`) that **you run on your own computer once a week**. It follows **Supabase's CLI backup guide** and produces these files, packed into one **password-protected zip** (e.g. `codeclass-backup-2026-10-24.zip`):
+✅ **DECIDED (Phase 6):** A **backup script** (`npm run backup`) that **runs on your own computer every Sunday at 21:00** (Windows Task Scheduler, `scripts/schedule-backup.ps1`; it runs at the next start-up if the PC was off) and can also be run by hand. It produces one **AES-256 password-protected zip** (made with 7-Zip), `codeclass-backup-YYYY-MM-DD.zip` (UK date), containing:
 
-| # | File | What it is |
+| # | Item | What it is |
 |---|---|---|
-| 1 | `roles.sql` | Database roles (`supabase db dump --role-only`) |
-| 2 | `schema.sql` | Our tables, views, functions and access rules (`supabase db dump`) |
-| 3 | `data.sql` | All data (`supabase db dump --data-only --use-copy`), **including login accounts (`auth` schema) and file records (`storage` schema)** |
-| 4 | `files/` | **Every file** from all four buckets, under their original storage paths |
-| 5 | `files-manifest.json` | List of every file with size and checksum, used to verify the backup |
-| 6 | `migrations/` | Copy of `supabase/migrations/` from the repo. This includes the **storage access rules and any `auth`/`storage` customisations**, which the schema dump doesn't include and must be re-applied separately. |
-| 7 | `project-settings.md` | Settings that **aren't in the database** and must be set again by hand: Auth settings (**"Allow new users to sign up" = OFF**, minimum password length, session length, site URL/redirects), each bucket's **private flag, size limit and allowed types**, and the **list** of Netlify environment variables (names only, never secret values) |
+| 1 | `data.sql` | `pg_dump --data-only` of schema `public` (every app table, including `app_meta`), of the tables `auth.users` and `auth.identities` (the login accounts), and of `supabase_migrations.schema_migrations`. It does **not** contain `storage.objects` rows: the restore re-creates them by uploading the files. |
+| 2 | `files/<bucket>/<object path>` | **Every file** from all four buckets, downloaded with the admin client |
+| 3 | `manifest.json` | Backup time, source project ref, row counts per table, and for every file `{bucket, path, bytes, sha256}`; used to verify the backup |
+| 4 | `migrations/` | Copy of `supabase/migrations/`. The schema, access rules and storage policies are **recreated by replaying these**, not by a schema dump. |
+| 5 | `project-settings.md` | Settings that **aren't in the database** and must be set again by hand: Auth settings (**"Allow new users to sign up" = OFF**, minimum password length, session length, site URL/redirects), each bucket's private flag and size limit, and the **list** of Netlify environment variables (names only, never secret values) |
 
-- ✅ **DECIDED: no Docker.** The Supabase CLI's dump command needs Docker Desktop, so instead the script calls the **PostgreSQL client tools** (`pg_dump`, `pg_dumpall --roles-only`, `psql`) directly, with the same options the Supabase CLI uses. You install them once from the official PostgreSQL Windows installer (choose "Command Line Tools" only), and the version must match the Supabase database version. The commands shown above (`supabase db dump ...`) describe **what** each file contains; the script produces the same files without Docker. This must pass the restore test (§14.4).
+- ✅ **DECIDED: no Docker and no `supabase db dump`.** The script calls the PostgreSQL client tools (`pg_dump`, PostgreSQL 17) directly, reaching the live database through the session pooler (`DATABASE_URL`). There is no `roles.sql` and no `schema.sql`: the roles are Supabase's own, and the schema comes from the migrations.
+- The password is `BACKUP_PASSWORD` in `.env.local` (git-ignored); the teacher keeps a copy off the PC. Connection strings and passwords are never printed.
+- The script refuses to run unless `.env.local` points at the live project.
 
 ### 14.2 Verified before it counts
-`last_backup_at` (and the dashboard's **"Last backup: N days ago"**, amber after 8 days, red after 14) is updated **only after** the script has:
+`app_meta.last_backup_at` (and the dashboard's **"Last backup: N days ago"**) is updated **only after** the script has:
 1. finished the zip;
-2. re-opened it and checked that the three `.sql` files exist, aren't empty and contain the expected tables;
-3. checked every file in `files/` against `files-manifest.json` and against a fresh list of the buckets (same count, same sizes).
+2. re-opened it with the password;
+3. checked that `data.sql` is not empty and contains a `COPY`/`INSERT` for every app table, and that the row counts in `data.sql` match `manifest.json`;
+4. checked every file in the manifest is present in `files/` with the matching size and SHA-256.
 
-If any check fails, the script says so, and the dashboard **keeps the old date**.
+Only then does it record the time and delete zips beyond the newest 12. If any check fails, the script exits with an error, writes nothing, deletes nothing, and renames the zip `*.failed.zip` (kept for diagnosis); the dashboard **keeps the old date**.
+
+**Dashboard "Last backup":** `Last backup: today` / `1 day ago` / `N days ago`. It turns **amber from 8 days** and **red from 14 days**, and shows **red "never — overdue"** when no backup has ever finished. When amber or red the text carries "— overdue", so colour is never the only signal.
 
 ### 14.3 Where, who and how many
-- **Where:** a folder on your computer that syncs to your **Google Drive**. That's off-site from Supabase, private to you, and free.
-- **Who can access:** only you. The zip password is kept in your password manager, **not** in the code or the repo.
+- **Where:** `BACKUP_DIR`, a folder on your computer synced by **Google Drive for Desktop**. That's off-site from Supabase, private to you, and free.
+- **Who can access:** only you. The zip is AES-256 encrypted. The password lives in `.env.local` (git-ignored) and a copy in your password manager; it is **not** in the code or the repo. Without the password a backup cannot be restored.
 - **How many:** keep the **last 12 weekly backups** (about 3 months) and delete older ones.
 - **Before deleting old student work** (§13 retention): make a fresh, verified backup first.
 
-### 14.4 Restore procedure (in this order; full steps in the README)
-1. Create a **new Supabase project** (London region).
-2. Set **Auth settings** from `project-settings.md`, **sign-up OFF first**.
-3. Restore `roles.sql`, then `schema.sql`, then `data.sql` with `psql`, following the Supabase guide (data loaded with triggers disabled via `session_replication_role = replica`).
-4. Re-apply the **storage access rules and `auth`/`storage` customisations** from `migrations/`.
-5. Create or check the **four buckets** with the settings from `project-settings.md`.
-6. **Upload every file** from `files/` to the same bucket and path (script: `npm run restore-files`), then check against the manifest.
-7. The new project has **new API keys**: update the Netlify environment variables and redeploy.
-8. **Smoke test:** teacher login; a student login; open a submission; confirm a student **can't** see the other student's work; confirm the sign-up API is refused.
+### 14.4 Restore procedure (full steps in the README)
 
-**Tested before go-live:** a full restore into a **spare** Supabase project must pass step 8 in Phase 6 (§16).
+✅ **DECIDED (Phase 6):** on the free plan there is no spare project, so **`codeclass-test` (Frankfurt) is the restore target**, and the restore script **refuses the live project**. The test is run **before the real accounts exist**, so the copy holds only the teacher and `t_` data. If the live project were ever lost, the same steps apply to a freshly created project.
+
+`npm run restore -- --zip <file> --target codeclass-test` (type `RESTORE` to confirm):
+1. **Reset** the target project (wipe `public`, `auth` users and the four buckets).
+2. **Replay every migration** in `supabase/migrations/` onto the empty project (`db push`). This creates the tables, access rules, storage policies and the four buckets, which is why the storage policy migrations need no editing (carried requirement (e) closed by procedure).
+3. Load `data.sql` with `session_replication_role = replica` (triggers off). The `schema_migrations` rows in the dump are skipped, because the replay already wrote them.
+4. **Upload every file** from `files/` to the same bucket and path (content type `application/octet-stream`), then check each against the manifest. `created_at` of restored files is the restore time.
+5. Set the **Auth settings** from `project-settings.md` (sign-up OFF first).
+6. **Smoke test:** teacher login; a student login; open a submission; a student **can't** see the other student's work; the sign-up API is refused.
+7. To bring a **new live project** into use: new API keys go into the Netlify environment variables and the site is redeployed.
+
+An older backup is loaded into the **current** schema; a newer migration that adds a required column could make that load fail. After a restore test, `npm run restore -- --reset-only --target codeclass-test` and `npm run db:push:test` return the test project to normal.
+
+**Tested before go-live:** the round trip (backup, then restore into `codeclass-test`, with a 25 MB file compared by SHA-256) is `npm run test:restore` and was run in Phase 6 (§16).
 
 ---
 
@@ -882,11 +890,11 @@ Each phase ends with something you can try. **Real student data isn't used until
 - **Maximum-size files** (5 MB student, 25 MB teacher) uploaded **through the deployed site**.
 - Over-size and wrong-type files are refused by **storage**, not just by the page.
 - Clean-up removes abandoned and replaced files and **never** removes a file that a row points to.
-- **Backup → restore** into a spare project following §14.4: logins, data, files, access rules, bucket settings and **sign-up OFF** all work afterwards.
+- **Backup → restore** into `codeclass-test` following §14.4: logins, data, files, access rules, bucket settings and **sign-up OFF** all work afterwards.
 - A deliberately **broken backup** (a missing file, an empty `data.sql`) fails verification and **doesn't** update "Last backup".
 
 ### 17.5 Manual check before launch
-A full trial week as teacher and as two test students: create, schedule, upload, late, mark, solution unlock, test with hard close, exception, export, backup.
+A full trial week as teacher and as two test students: create, schedule, upload, late, mark, solution unlock, test with hard close, exception, export, backup, restore test, `npm run test:live` and a usage check (the README has the checklist).
 
 ---
 

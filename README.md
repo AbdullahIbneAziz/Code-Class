@@ -80,6 +80,11 @@ Useful commands:
 | `npm run test:db` | Database tests |
 | `npm run test:api` | API tests (the files run one at a time, so Supabase's sign-in rate limit is not hit) |
 | `npm run test:cleanup` | The file clean-up test. It looks at the whole test project, so run it **alone**, never at the same time as another suite |
+| `npm run test:backup` | The backup test (backs up the test project). Run it **alone** |
+| `npm run test:restore` | The backup-then-restore round trip into `codeclass-test`. It wipes that project, so run it **alone** |
+| `npm run test:live` | Safety checks against the live database (see *Live checks*). Run it **alone** |
+| `npm run backup` | Make an encrypted backup (see *Backups*) |
+| `npm run restore` | Restore a backup into `codeclass-test` only (see *Restoring*) |
 | `npm run test:e2e` | Browser tests (Playwright) |
 | `npm run db:push` | Apply database migrations to the live Supabase project |
 | `npm run db:push:test` | Apply database migrations to the test project |
@@ -288,6 +293,98 @@ The teacher dashboard (**Students at a glance**), the student's home page and th
 ## Upload proof
 
 25 October 2026, on the live site (https://codeclass-tuition.netlify.app): a 25 MB lecture file uploaded by the teacher (resumable upload) and a 5 MB notebook uploaded and submitted by a student both worked. All 39 other browser tests for login, students, lectures, homework, submitting and the home page also passed on the live site. Test accounts were removed afterwards.
+
+## Backups
+
+Supabase's free plan has no downloadable backups, so CodeClass makes its own: one password-protected zip with the whole database (including logins) and every uploaded file.
+
+**One-time setup**
+
+1. Install **Google Drive for Desktop** and sign in. Make a folder inside the synced Drive folder for the backups.
+2. Add two lines to `.env.local`:
+   - `BACKUP_DIR=` the full path of that folder
+   - `BACKUP_PASSWORD=` a long passphrase
+3. **Keep a copy of the password somewhere that is not this PC** (a password manager or paper). Without it no backup can ever be opened or restored.
+4. PostgreSQL's command-line tools (`pg_dump`) and 7-Zip must be installed (they already are on this PC).
+
+**Making a backup:** run `npm run backup` in the project folder. It writes `codeclass-backup-YYYY-MM-DD.zip` into `BACKUP_DIR`, opens it again with the password, and checks that the data is not empty and every file is present with the right size and checksum. Only then does it record the time (the dashboard's *Last backup*) and delete all but the newest 12 zips (about three months). If a check fails it says so, the dashboard date does not change, nothing old is deleted, and the zip is renamed `*.failed.zip` and kept so you can see what went wrong. Failed zips are never deleted automatically; remove them by hand when you are done with them.
+
+**Weekly schedule:** the backup runs by itself every **Sunday at 21:00** (this PC's time) through Windows Task Scheduler, and runs as soon as the PC is next on if it was off at 21:00. It only runs while you are logged on to Windows. To install or update the task, open PowerShell in the project folder and run:
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/schedule-backup.ps1 -DryRun
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/schedule-backup.ps1
+```
+
+The first line only shows what would be created. The second creates the task `CodeClass weekly backup`. Each run adds its output to `backup.log` in `BACKUP_DIR` (look there if a backup seems to have failed).
+
+**The "Last backup" line on the teacher dashboard**
+
+| What you see | Meaning |
+| --- | --- |
+| Normal text, "Last backup: today" or "3 days ago" | All good (7 days or less) |
+| Amber, "Last backup: 8 days ago — overdue" | A week has been missed. Run `npm run backup` |
+| Red, "Last backup: 14 days ago — overdue" or "never — overdue" | Two weeks missed, or no backup has ever finished. Run `npm run backup` now and check `backup.log` |
+
+If a Sunday backup fails, the date simply stops moving, so it turns amber and then red. It never shows a false green.
+
+## Restoring
+
+A restore only ever goes into the **test** project, `codeclass-test`. The script refuses to touch the live project. This is deliberate: it lets you prove a backup works without risking the real site. If the live project is ever lost, create a new Supabase project and follow `ARCHITECTURE.md` section 14.4, using the same zip.
+
+```
+npm run restore -- --zip "C:\path\to\codeclass-backup-2026-12-06.zip" --target codeclass-test
+```
+
+- It asks you to type `RESTORE` before it does anything. It then **wipes `codeclass-test`** (all its data and files), replays every migration onto the empty project, loads the data, and uploads every file again, checking each one.
+- It uses `BACKUP_PASSWORD` from `.env.local` and the test project's keys from `.env.test.local`.
+- If a restore stops half-way, the test project may be in a mixed state. Fix the cause (the message says what failed) and run the same command again; it always starts by wiping.
+- An older backup is loaded into the **current** database layout. If a newer migration has since added a required column, loading an old backup can fail; the message will say so.
+- After a restore test, put the test project back to normal so the test suites work again:
+
+```
+npm run restore -- --reset-only --target codeclass-test
+npm run db:push:test
+```
+
+## Live checks
+
+`npm run test:live` runs a small set of safety checks against the **live** site's database: a visitor who is not logged in can read nothing, one student cannot read or sign another's work, a deactivated student gets nothing, public sign-up is refused, a solution is not readable before the student's deadline, and a wrong kind of upload is refused. It only starts when you set `ALLOW_LIVE_DB=1` on purpose (in PowerShell: `$env:ALLOW_LIVE_DB=1; npm run test:live`; add `$env:LIVE_SUITE_TARGET='test'` to rehearse against `codeclass-test` instead). It uses only temporary accounts whose names start with `t_`, which it creates and removes, and never touches real accounts. Run it alone, and only after a deploy.
+
+## Usage check
+
+Look at these now and then (monthly is plenty), and always before and after the trial week:
+
+- **Netlify credits:** Netlify, open the `codeclass-tuition` team, then Usage. The free plan is 300 credits a month.
+- **Supabase:** open the project, then Reports or Settings, then Usage. Check **Database size** (limit 500 MB), **Storage size** (limit 1 GB), **Monthly active users** (limit 50,000) and that the project is not **paused**. If it is paused, see *Supabase project paused*.
+
+## Trial week checklist
+
+Before real students start, spend a week using the live site as the teacher and with two test students (names starting with `t_`):
+
+1. Create, schedule and publish a homework; check a student sees it only after the show-from time.
+2. Upload a lecture and a question file; open them as a student.
+3. Submit on time, and submit late; check the late rules.
+4. Mark the work; check the student sees the marks, and that a solution unlocks only after their deadline.
+5. Run a class test with a hard close; check an upload after the close is refused.
+6. Give one student an exception (extended deadline) and check it.
+7. Export a student's data.
+8. Run `npm run backup`, check the dashboard says "Last backup: today", then do a restore test into `codeclass-test` (see *Restoring*).
+9. Run `npm run test:live`, then the usage check above.
+10. Delete the test students afterwards.
+
+## Go-live checklist
+
+In plain words, in this order (steps 2, 3 and 5 each need your go-ahead):
+
+1. Make a fresh backup and check it passes.
+2. Apply the new database migration to the live project (`npm run db:push`).
+3. Merge to `main` so Netlify deploys (one deploy).
+4. Run `npm run test:live` and the browser tests against the live site.
+5. Create the real student accounts on the live site and give each family their first password; each student must choose a new one at first login.
+6. Install the weekly schedule (`scripts/schedule-backup.ps1`) and start it once by hand to see a line in `backup.log`.
+7. Check the dashboard shows "Last backup" as today.
+8. Check the usage numbers, and keep a copy of the backup password somewhere off this PC.
 
 ## Supabase project paused
 
