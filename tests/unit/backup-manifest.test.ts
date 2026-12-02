@@ -43,6 +43,7 @@ describe("manifest", () => {
         { bucket: "lectures", path: "l/1.pdf", bytes: 3, sha256: "y".repeat(64) },
         { bucket: "submissions", path: "a/b/c.ipynb", bytes: 12, sha256: "x".repeat(64) },
       ],
+      skipped: [],
     });
   });
 

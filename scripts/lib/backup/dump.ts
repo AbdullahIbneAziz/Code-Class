@@ -34,6 +34,13 @@ export function parseDbUrl(url: string): DbConn {
   };
 }
 
+const SECRET_ENV = new Set(["BACKUP_PASSWORD", "SUPABASE_SERVICE_ROLE_KEY", "DATABASE_URL"]);
+
+/** A copy of the environment without the secrets no child process needs (names compared case-insensitively). */
+export function childEnv(base: Record<string, string | undefined>): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(base).filter(([k]) => !SECRET_ENV.has(k.toUpperCase()))) as NodeJS.ProcessEnv;
+}
+
 /** Child-process environment carrying the connection (SSL required, as the Supabase pooler expects). */
 export function pgEnv(c: DbConn, base: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return {
@@ -104,7 +111,7 @@ export async function runPgDump(o: {
   }
   const mask = makeMasker([o.databaseUrl, conn.password, `${conn.user}:${conn.password}`, ...(o.extraSecrets ?? [])]);
   try {
-    const { stderr } = await o.exec(o.bin, pgDumpArgs(o.outFile), { env: pgEnv(conn, process.env) });
+    const { stderr } = await o.exec(o.bin, pgDumpArgs(o.outFile), { env: pgEnv(conn, childEnv(process.env)) });
     const warn = stderr.trim();
     if (warn) o.log?.(mask(`pg_dump: ${warn}`));
   } catch (e) {

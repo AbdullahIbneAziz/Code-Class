@@ -2,7 +2,7 @@
 // zipped with AES-256 into outDir as codeclass-backup-YYYY-MM-DD.zip (UK date; -2, -3 on a second run).
 // Plaintext is only ever in a temp staging folder, deleted in `finally` even when the run fails.
 // The target is whatever `env` says: the live-only gate lives in scripts/backup.ts (Ruling G1).
-// Verification, "Last backup" and retention are wired in by Task 3.
+// Verification, "Last backup" and retention are in verify.ts / finish.ts (Task 3).
 import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
@@ -10,7 +10,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { createClient } from "@supabase/supabase-js";
 import type { BackupEnv } from "./config";
-import { makeMasker, parseDbUrl, runPgDump } from "./dump";
+import { childEnv, makeMasker, parseDbUrl, runPgDump } from "./dump";
 import { downloadAllFiles } from "./files";
 import { buildManifest, countCopyRows, projectRefFromUrl, type Manifest } from "./manifest";
 import { freeBackupName } from "./retention";
@@ -25,7 +25,7 @@ const REPO_ROOT = path.resolve(__dirname, "..", "..", "..");
 
 const execFileP = promisify(execFile);
 const exec = async (bin: string, args: string[], opts: { env?: NodeJS.ProcessEnv; cwd?: string }) => {
-  const r = await execFileP(bin, args, { ...opts, windowsHide: true, maxBuffer: 64 * 1024 * 1024, encoding: "utf8" });
+  const r = await execFileP(bin, args, { ...opts, env: opts.env ?? childEnv(process.env), windowsHide: true, maxBuffer: 64 * 1024 * 1024, encoding: "utf8" });
   return { stdout: r.stdout, stderr: r.stderr };
 };
 
@@ -111,12 +111,12 @@ export async function runBackup(opts: {
 
     log("Downloading stored files...");
     const admin = createClient(env.supabaseUrl, env.serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const files = await downloadAllFiles(admin, staging, log);
+    const { files, skipped } = await downloadAllFiles(admin, staging, log);
 
     await copyDir(path.join(REPO_ROOT, "supabase", "migrations"), path.join(staging, "migrations"), (n) => n.endsWith(".sql"));
     await fs.copyFile(path.join(REPO_ROOT, "supabase", "project-settings.md"), path.join(staging, "project-settings.md"));
 
-    const manifest = buildManifest({ createdAt: now, projectRef, rowCounts, files });
+    const manifest = buildManifest({ createdAt: now, projectRef, rowCounts, files, skipped });
     await fs.writeFile(path.join(staging, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 
     log("Encrypting (7-Zip, AES-256)...");
@@ -124,11 +124,16 @@ export async function runBackup(opts: {
     await zipFolder({ bin: sevenZip, srcDir: staging, zipPath: zip, password, exec: (b, a, o) => exec(b, a, o) });
 
     const zipPath = await placeZip(zip, outDir, now);
-    log(`Saved ${path.basename(zipPath)}: ${Object.keys(rowCounts).length} tables, ${files.length} files.`);
+    log(`Saved ${path.basename(zipPath)}: ${Object.keys(rowCounts).length} tables, ${files.length} files${skipped.length ? `, ${skipped.length} skipped` : ""}.`);
     return { zipPath, manifest };
   } catch (e) {
     throw new Error(mask((e as Error).message));
   } finally {
-    await fs.rm(temp, { recursive: true, force: true, maxRetries: 3 });
+    try {
+      await fs.rm(temp, { recursive: true, force: true, maxRetries: 3 });
+    } catch (e) {
+      // Never replace the run's own error (or hide a success) because plaintext could not be removed.
+      log(`Could not remove the staging folder ${temp}: ${(e as Error).message}`);
+    }
   }
 }

@@ -3,6 +3,8 @@
 import { config } from "dotenv";
 import { existsSync } from "node:fs";
 import { backupCliConfig } from "./lib/backup/config";
+import { createClient } from "@supabase/supabase-js";
+import { finishBackup, markBackupDone } from "./lib/backup/finish";
 import { runBackup } from "./lib/backup/run";
 
 async function main() {
@@ -21,6 +23,20 @@ async function main() {
   console.log(`Backup of project ${env.projectRef} started ${started.toISOString()}`);
   const { zipPath } = await runBackup({ env, now: started, outDir, password, log: (m) => console.log(m) });
   console.log(`Backup written: ${zipPath}`);
+  const admin = createClient(env.supabaseUrl, env.serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const done = await finishBackup({
+    zipPath,
+    password,
+    outDir,
+    markBackupDone: () => markBackupDone(admin, new Date()),
+    log: (m) => console.log(m),
+  });
+  if (!done.ok) {
+    console.error(`Backup FAILED: ${done.reason}`);
+    process.exit(1);
+  }
+  console.log(done.summary);
+  console.log(`Last backup recorded. Removed ${done.deleted.length} old backup(s).`);
 }
 
 main().catch((e) => {

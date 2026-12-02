@@ -18,7 +18,10 @@ import {
   type TestUser,
 } from "../api/helpers";
 import { assertTestTarget } from "../env";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { finishBackup, LAST_BACKUP_KEY, markBackupDone } from "../../scripts/lib/backup/finish";
 import { runBackup } from "../../scripts/lib/backup/run";
+import { verifyBackup } from "../../scripts/lib/backup/verify";
 import { resolveSevenZip } from "../../scripts/lib/backup/tools";
 import type { Manifest } from "../../scripts/lib/backup/manifest";
 
@@ -35,10 +38,15 @@ let question: { objectPath: string };
 let zipPath = "";
 let manifest: Manifest;
 let extracted = "";
+let admin: SupabaseClient;
+let previousLastBackup: string | null = null;
 
 beforeAll(async () => {
   assertTestTarget(process.env);
   scratch = await fs.mkdtemp(path.join(os.tmpdir(), "codeclass backup test "));
+  admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  const prev = await admin.from("app_meta").select("value").eq("key", LAST_BACKUP_KEY).maybeSingle();
+  previousLastBackup = (prev.data?.value as string | undefined) ?? null;
   student = await makeTestUser("student");
   const hw = await adminSeedAssignment({ title: TITLE });
   await adminAssign(hw, student.id);
@@ -66,6 +74,10 @@ beforeAll(async () => {
 
 afterAll(async () => {
   try {
+    if (admin) {
+      if (previousLastBackup === null) await admin.from("app_meta").delete().eq("key", LAST_BACKUP_KEY);
+      else await admin.from("app_meta").upsert({ key: LAST_BACKUP_KEY, value: previousLastBackup }, { onConflict: "key" });
+    }
     await cleanupTestUsers();
   } finally {
     if (scratch) await fs.rm(scratch, { recursive: true, force: true });
@@ -141,6 +153,26 @@ describe("runBackup (test project)", () => {
     const left = (await fs.readdir(os.tmpdir())).filter((n) => n.startsWith("codeclass-backup-staging-"));
     expect(left).toEqual([]);
   });
+});
+
+describe("verification and last backup (test project)", () => {
+  it("verifyBackup passes the real backup, and finishBackup writes last_backup_at then keeps retention", async () => {
+    const v = await verifyBackup(zipPath, PASSWORD);
+    expect(v.ok, JSON.stringify(v)).toBe(true);
+    expect((await verifyBackup(zipPath, "not-the-password")).ok).toBe(false);
+
+    const now = new Date();
+    const r = await finishBackup({
+      zipPath,
+      password: PASSWORD,
+      outDir: path.dirname(zipPath),
+      markBackupDone: () => markBackupDone(admin, now),
+    });
+    expect(r.ok, JSON.stringify(r)).toBe(true);
+    expect(r.ok && r.deleted).toEqual([]);
+    const row = await admin.from("app_meta").select("value").eq("key", LAST_BACKUP_KEY).single();
+    expect(row.data?.value).toBe(now.toISOString());
+  }, 120_000);
 });
 
 describe("runBackup failure", () => {

@@ -2,6 +2,8 @@
 
 export type ManifestFile = { bucket: string; path: string; bytes: number; sha256: string };
 
+export type SkippedObject = { bucket: string; path: string; reason: string };
+
 export type Manifest = {
   format: 1;
   createdAt: string;
@@ -9,6 +11,8 @@ export type Manifest = {
   /** "schema.table" -> rows in data.sql's COPY block (0 for an empty table). */
   rowCounts: Record<string, number>;
   files: ManifestFile[];
+  /** Objects listed but deleted before they could be downloaded (clean-up between listing and download). */
+  skipped: SkippedObject[];
 };
 
 export function buildManifest(o: {
@@ -16,11 +20,12 @@ export function buildManifest(o: {
   projectRef: string;
   rowCounts: Record<string, number>;
   files: readonly ManifestFile[];
+  skipped?: readonly SkippedObject[];
 }): Manifest {
   const files = [...o.files].sort((a, b) =>
     a.bucket === b.bucket ? (a.path < b.path ? -1 : a.path > b.path ? 1 : 0) : a.bucket < b.bucket ? -1 : 1,
   );
-  return { format: 1, createdAt: o.createdAt.toISOString(), projectRef: o.projectRef, rowCounts: { ...o.rowCounts }, files };
+  return { format: 1, createdAt: o.createdAt.toISOString(), projectRef: o.projectRef, rowCounts: { ...o.rowCounts }, files, skipped: [...(o.skipped ?? [])] };
 }
 
 const unquote = (s: string) => s.replace(/^"(.*)"$/, "$1").replace(/""/g, '"');
