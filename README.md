@@ -40,7 +40,9 @@ Phase 5B (live since 2 December 2026) adds housekeeping: the date a student was 
 
 Phase 5C (live since 2 December 2026) makes the site phone-friendly and polishes dark mode. See *On a phone / dark mode* below.
 
-Phase 6 (current, live since 2 December 2026) is go-live: encrypted weekly backups to Google Drive, a tested restore, a "Last backup" line on the dashboard, live safety checks, and the real student accounts. See *Backups*, *Restoring*, *Live checks* and *Trial week checklist* below.
+Phase 6 (live since 2 December 2026) was go-live: encrypted weekly backups to Google Drive, a tested restore, a "Last backup" line on the dashboard, live safety checks, and the real student accounts. See *Backups*, *Restoring*, *Live checks* and *Trial week checklist* below.
+
+Phase 7 (current, live since 3 December 2026) is the redesign of every screen (new look, status tags, marking queue). Phases 1 to 7 are all live.
 
 ## On a phone / dark mode
 
@@ -204,13 +206,16 @@ A class test is a timed piece of work. Open **Tests** (`/teacher/tests`), then *
 - **Put the questions in the attached question files, not in the Instructions box.** A student cannot see a test's Instructions until their own start time, and the database enforces this too, but the question files are the proper place for the questions.
 - **Countdown and warnings:** once the test is running, the student's page shows a countdown to the end. It warns them at 10, 5 and 1 minutes: "Upload now. Uploads that finish after the end time will not be accepted." The countdown is timed from the server, so on a slow connection it may run a second or two behind. The end time printed in the warning is the authoritative one.
 - **Uploads must finish before the end.** There is no grace period. An upload that is still in progress when the end time arrives is refused, and the page closes completely. A student with no accepted upload is shown as missed.
-- **Editing a test:**
+- **Editing a test:** the database enforces the same rules as the form.
 
-| When | What you can change |
+| What | When you can change it |
 | --- | --- |
-| Before the start | Everything (title, instructions, times, maximum mark, students, question files) |
-| While it is running | Only the end time, and only to make it later (for example after a technical problem) |
-| After the end | Nothing |
+| Title and instructions | Any time |
+| Maximum mark | Any time until a mark exists; locked once any work has been marked |
+| Students (add, or remove one who has not submitted) and question files | Any time |
+| Show from | Only while students cannot see the test yet |
+| Start time | Only before the start |
+| End time | Before the start, or later while it is running (it can only be moved later). Locked after the end |
 
   Before the start, an end time that is already in the past is refused.
 - **Marking:** a student's test can be marked only once that student's test has ended. Then mark it from **Marking** exactly like homework.
@@ -318,6 +323,8 @@ Supabase's free plan has no downloadable backups, so CodeClass makes its own: on
 4. PostgreSQL's command-line tools (`pg_dump` and, for restoring, `psql`), 7-Zip and the Supabase CLI must be installed (they already are on this PC).
 5. Google Drive must be running (the folder mounted) at Sunday 21:00. If it is not, the scheduled run cannot open its log in `BACKUP_DIR`, so it does not run at all. Nothing is recorded, and the dashboard's *Last backup* turns amber after 8 days.
 
+**Note on the password:** the backup password is passed to 7-Zip on its command line, so another program running as the same Windows user could read it while a backup is running. This is accepted on a single-user PC.
+
 **Making a backup:** run `npm run backup` in the project folder. It writes `codeclass-backup-YYYY-MM-DD.zip` into `BACKUP_DIR`, opens it again with the password, and checks that the data is not empty and every file is present with the right size and checksum. Only then does it record the time (the dashboard's *Last backup*) and delete all but the newest 12 zips (about three months). If a check fails it says so, the dashboard date does not change, nothing old is deleted, and the zip is renamed `*.failed.zip` and kept so you can see what went wrong. Failed zips are never deleted automatically; remove them by hand when you are done with them.
 
 **Weekly schedule:** the backup runs by itself every **Sunday at 21:00** (this PC's time) through Windows Task Scheduler, and runs as soon as the PC is next on if it was off at 21:00. It only runs while you are logged on to Windows. To install or update the task, open PowerShell in the project folder and run:
@@ -345,7 +352,12 @@ A restore only ever goes into the **test** project, `codeclass-test`. The script
 
 1. Restore the newest backup into `codeclass-test` with the command below, and check it (teacher login, a student login, a few files).
 2. In Netlify, open the `codeclass-tuition` site's environment variables and change the three Supabase values (URL, anon key, service-role key) to those of `codeclass-test`, then redeploy. `codeclass-test` is now the real site.
-3. The automated tests need a separate test project, so a new one has to be set up later (the free plan allows two projects, so the lost live project must be deleted first).
+3. Repoint the safety checks at the new production project (they would otherwise refuse to work, or still treat the dead project as live):
+   - In `tests/env.ts` set `LIVE_PROJECT_REF` to the `codeclass-test` project ref. Also search `scripts/` and `tests/` for the old live ref `xkwilscvfsneiovelfil` and for the test ref `ugfdvclccrfbazolmvsw` (`TEST_PROJECT_REF` in `scripts/lib/backup/restore-plan.ts`) and update every hard-coded guard you find (the unit tests that quote them too).
+   - Point `.env.local` at the new project (URL, keys, `DATABASE_URL`).
+   - Rename or remove `.env.test.local` until a new test project exists, so no test can run against production. The automated tests and `npm run restore` need a separate test project, so set a new one up later (the free plan allows two projects, so the lost live project must be deleted first), then set its ref in `TEST_PROJECT_REF`.
+   - Check that the scheduled backup still uses `.env.local` and the right `BACKUP_DIR` (re-run `scripts/schedule-backup.ps1` if the task needs to change).
+   - Run `npm run backup` once and check that the dashboard says "Last backup: today".
 
 Files that were mid-upload when the live project was lost cannot be finished; those students upload again. See `ARCHITECTURE.md` section 14.4.
 

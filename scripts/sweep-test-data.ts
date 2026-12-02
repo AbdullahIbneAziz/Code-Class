@@ -2,6 +2,7 @@ import { config } from "dotenv";
 import { existsSync } from "node:fs";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { assertTestTarget, LIVE_PROJECT_REF } from "../tests/env";
+import { isTestTitle, TEST_TITLE_LIKE } from "./lib/test-titles";
 
 // Deletes leftover test data: only rows/users whose title/email starts with "t_".
 // Default target: the TEST project (.env.test.local). Live needs `--live` AND ALLOW_LIVE_DB=1.
@@ -46,8 +47,11 @@ async function listAll(bucket: string, folder: string): Promise<string[]> {
 }
 
 async function main() {
-  const assignments = must<{ id: string }[]>("assignments", await admin.from("assignments").select("id").like("title", "t\_%"));
-  const lectures = must<{ id: string }[]>("lectures", await admin.from("lectures").select("id").like("title", "t\_%"));
+  // LIKE narrows the query; the exact "t_" check in JS is what decides what is deleted.
+  const pick = async (table: "assignments" | "lectures") =>
+    must<{ id: string; title: string }[]>(table, await admin.from(table).select("id,title").like("title", TEST_TITLE_LIKE)).filter((r) => isTestTitle(r.title));
+  const assignments = await pick("assignments");
+  const lectures = await pick("lectures");
 
   const targets: { bucket: string; ids: string[] }[] = [
     ...["questions", "solutions", "submissions"].map((bucket) => ({ bucket, ids: assignments.map((a) => a.id) })),

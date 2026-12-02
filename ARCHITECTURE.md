@@ -1,7 +1,7 @@
 # CodeClass: Project Architecture
 
 > A private homework and class test platform for a small Python / competitive-programming class.
-> **Status:** **v2.2: APPROVED by the teacher on 24 Oct 2026.** Nothing has been built yet.
+> **Status:** **v2.2: APPROVED by the teacher on 24 Oct 2026.** Built: phases 1 to 7 are live (see the README).
 > **Date:** 24 October 2026 (v1: 21 October 2026; v2: 24 October 2026)
 
 **How to review this document**
@@ -182,7 +182,7 @@ Supabase Auth only logs people in with an **email or phone number**, not a bare 
 
 ### 4.1 Time
 - **All times on the platform are UK time** (Europe/London, which switches automatically between GMT and BST). The teacher enters and sees times in UK time, even from Bangladesh. See §12.
-- "Now" always means **the database server's clock**, never the student's or teacher's computer clock. Functions that check deadlines read the actual current time (`clock_timestamp()`) **after** taking their lock, not the transaction start time (`now()`). See §9.4.
+- "Now" always means **the database server's clock**, never the student's or teacher's computer clock. Functions that check deadlines read the actual current time (`clock_timestamp()`) **after** taking their lock, not the transaction start time (`now()`). See §9.4. Test pages decide which phase to show (waiting, running, closed) with the web server's clock, while the database enforces with its own clock; a second or two of skew only changes what the page shows, never what is accepted.
 
 ### 4.2 Homework deadlines
 
@@ -775,7 +775,7 @@ Only then does it record the time and delete zips beyond the newest 12. If any c
 
 ### 14.3 Where, who and how many
 - **Where:** `BACKUP_DIR`, a folder on your computer synced by **Google Drive for Desktop**. That's off-site from Supabase, private to you, and free.
-- **Who can access:** only you. The zip is AES-256 encrypted. The password lives in `.env.local` (git-ignored) and a copy in your password manager; it is **not** in the code or the repo. Without the password a backup cannot be restored.
+- **Who can access:** only you. The zip is AES-256 encrypted. The password lives in `.env.local` (git-ignored) and a copy in your password manager; it is **not** in the code or the repo. Without the password a backup cannot be restored. The password is passed to 7-Zip on its command line, so another program running as the same Windows user could read it while a backup runs; this is accepted on a single-user PC.
 - **How many:** keep the **last 12 weekly backups** (about 3 months) and delete older ones.
 - **Before deleting old student work** (§13 retention): make a fresh, verified backup first.
 
