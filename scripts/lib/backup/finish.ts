@@ -3,6 +3,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { makeMasker } from "./dump";
 import { retentionToDelete } from "./retention";
 import { verifyBackup, type VerifyResult } from "./verify";
 
@@ -21,23 +22,41 @@ export async function finishBackup(o: {
   outDir: string;
   markBackupDone: () => Promise<void>;
   keep?: number;
-  verify?: (zipPath: string, password: string) => Promise<VerifyResult>;
+  verify?: (zipPath: string, password: string, opts?: { log?: (m: string) => void }) => Promise<VerifyResult>;
   log?: (m: string) => void;
 }): Promise<{ ok: true; summary: string; deleted: string[] } | { ok: false; reason: string }> {
-  const v = await (o.verify ?? verifyBackup)(o.zipPath, o.password);
-  if (!v.ok) return { ok: false, reason: `Verification failed, nothing was marked done and no old backups were removed: ${v.reason}` };
+  const mask = makeMasker([o.password]);
+  const log = (m: string) => o.log?.(mask(m));
+  const v = await (o.verify ?? verifyBackup)(o.zipPath, o.password, { log });
+  if (!v.ok) {
+    // Set the zip aside so retention (codeclass-backup-YYYY-MM-DD[-N].zip only) never counts it.
+    const failed = o.zipPath.replace(/\.zip$/i, ".failed.zip");
+    try {
+      await fs.rename(o.zipPath, failed);
+      log(`Kept the failed backup for diagnosis as ${path.basename(failed)}.`);
+    } catch (e) {
+      log(`Could not rename the failed backup: ${(e as Error).message}`);
+    }
+    return { ok: false, reason: `Verification failed, nothing was marked done and no old backups were removed: ${v.reason}` };
+  }
   try {
     await o.markBackupDone();
   } catch (e) {
     return { ok: false, reason: `Verified, but the last-backup time could not be recorded (old backups kept): ${(e as Error).message}` };
   }
   const deleted: string[] = [];
-  for (const name of retentionToDelete(await fs.readdir(o.outDir), o.keep ?? KEEP_BACKUPS)) {
+  let toDelete: string[] = [];
+  try {
+    toDelete = retentionToDelete(await fs.readdir(o.outDir), o.keep ?? KEEP_BACKUPS);
+  } catch (e) {
+    log(`Backup verified and recorded, but retention was skipped (could not list the folder): ${(e as Error).message}`);
+  }
+  for (const name of toDelete) {
     try {
       await fs.rm(path.join(o.outDir, name), { force: true });
       deleted.push(name);
     } catch (e) {
-      o.log?.(`Could not remove old backup ${name}: ${(e as Error).message}`);
+      log(`Could not remove old backup ${name}: ${(e as Error).message}`);
     }
   }
   return { ok: true, summary: v.summary, deleted };

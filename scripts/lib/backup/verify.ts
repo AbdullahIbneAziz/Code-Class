@@ -21,6 +21,7 @@ export type VerifyResult = { ok: true; summary: string } | { ok: false; reason: 
 export type VerifyOptions = {
   /** 7z executable; resolved from PATH / the install folder when omitted. */
   sevenZip?: string;
+  log?: (msg: string) => void;
 };
 
 const sha256 = (b: Buffer) => createHash("sha256").update(b).digest("hex");
@@ -118,6 +119,11 @@ export async function verifyBackup(zipPath: string, password: string, opts: Veri
   } catch (e) {
     return { ok: false, reason: mask(`Verification could not run: ${(e as Error).message}`) };
   } finally {
-    if (tmp) await fs.rm(tmp, { recursive: true, force: true, maxRetries: 3 }).catch(() => undefined);
+    if (tmp) {
+      await fs.rm(tmp, { recursive: true, force: true, maxRetries: 3 }).catch((e: Error) => {
+        // The extracted backup is plaintext: say so, but never change the verdict.
+        opts.log?.(mask(`Could not remove the verification folder ${tmp}: ${e.message}`));
+      });
+    }
   }
 }

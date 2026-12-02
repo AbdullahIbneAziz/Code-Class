@@ -200,6 +200,42 @@ describe("finishBackup", () => {
     expect(left.filter((n) => n.endsWith(".zip")).length).toBe(12);
   });
 
+  it("a failed zip is set aside, so a later success deletes only good zips beyond 12", async () => {
+    const out = await outDirWith(names(13));
+    const bad = path.join(out, "codeclass-backup-2026-12-06.zip");
+    await fs.copyFile(await makeZip({ fileBody: null }), bad);
+    const r1 = await finishBackup({ zipPath: bad, password: PASSWORD, outDir: out, markBackupDone: async () => undefined });
+    expect(r1.ok).toBe(false);
+    const after = await fs.readdir(out);
+    expect(after).toContain("codeclass-backup-2026-12-06.failed.zip");
+    expect(after).not.toContain("codeclass-backup-2026-12-06.zip");
+    expect(after.length).toBe(13 + 2);
+
+    const good = path.join(out, "codeclass-backup-2026-12-13.zip");
+    await fs.copyFile(await makeZip(), good);
+    const r2 = await finishBackup({ zipPath: good, password: PASSWORD, outDir: out, markBackupDone: async () => undefined });
+    expect(r2.ok && [...r2.deleted].sort()).toEqual(["codeclass-backup-2026-01-01.zip", "codeclass-backup-2026-01-02.zip"]);
+    const left = await fs.readdir(out);
+    expect(left).toContain("codeclass-backup-2026-12-06.failed.zip");
+    expect(left).toContain("codeclass-backup-2026-12-13.zip");
+  });
+
+  it("a folder that cannot be listed after marking still reports success, with retention skipped", async () => {
+    const out = await outDirWith([]);
+    const dest = path.join(out, "codeclass-backup-2026-12-06.zip");
+    await fs.copyFile(await makeZip(), dest);
+    const logs: string[] = [];
+    const r = await finishBackup({
+      zipPath: dest,
+      password: PASSWORD,
+      outDir: path.join(out, "does-not-exist"),
+      markBackupDone: async () => undefined,
+      log: (m) => logs.push(m),
+    });
+    expect(r.ok && r.deleted).toEqual([]);
+    expect(logs.join(" ")).toMatch(/retention was skipped/);
+  });
+
   it("if marking fails, old backups are kept", async () => {
     const out = await outDirWith(names(14));
     const dest = path.join(out, "codeclass-backup-2026-12-06.zip");
