@@ -14,6 +14,8 @@ function sizeLabel(bytes: number): string {
   return `${(bytes / 1048576).toFixed(1)} MB`;
 }
 
+export const metadata = { title: "Lectures" };
+
 export default async function StudentLecturesPage() {
   const lectures = await listLectures(await createServerSupabase());
   return (

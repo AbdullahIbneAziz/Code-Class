@@ -4,6 +4,8 @@ import { Card } from "@/components/ui/Card";
 import PasswordForm from "../PasswordForm";
 import { muted, titleDisplay } from "@/lib/ui/styles";
 
+export const metadata = { title: "Choose a new password" };
+
 export default function NewPasswordPage() {
   return (
     <>

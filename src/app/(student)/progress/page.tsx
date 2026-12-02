@@ -13,6 +13,8 @@ import { itemKind } from "@/components/ItemStatus";
 import { breakText, muted, pageWrap } from "@/lib/ui/styles";
 import { RefreshWhenReturning } from "@/components/RefreshWhenReturning";
 
+export const metadata = { title: "My progress" };
+
 export default async function ProgressPage() {
   const supabase = await createServerSupabase();
   const { data: auth } = await supabase.auth.getUser();

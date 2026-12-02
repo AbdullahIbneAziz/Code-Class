@@ -95,14 +95,21 @@ function Err({ state }: { state: ActionState }) {
 }
 
 export function AddStudentForm() {
+  // Controlled, so an error does not wipe what was typed (React resets uncontrolled inputs after an action).
+  const [username, setUsername] = useState("");
   const [name, setName] = useState("");
-  const [state, action, pending] = useActionState(
-    (prev: ActionState, fd: FormData) => {
-      setName(String(fd.get("displayName") ?? ""));
-      return createStudentAction(prev, fd);
-    },
-    null,
-  );
+  const [tempPassword, setTempPassword] = useState("");
+  const [created, setCreated] = useState("");
+  const [state, action, pending] = useActionState(async (prev: ActionState, fd: FormData) => {
+    const r = await createStudentAction(prev, fd);
+    if (r?.ok) {
+      setCreated(String(fd.get("displayName") ?? ""));
+      setUsername("");
+      setName("");
+      setTempPassword("");
+    }
+    return r;
+  }, null);
   return (
     <Card as="section" aria-label="Add a student">
       <form action={action} className="flex flex-wrap items-end gap-3">
@@ -113,6 +120,8 @@ export function AddStudentForm() {
             required
             className={input}
             autoComplete="off"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
           />
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold">
@@ -123,6 +132,8 @@ export function AddStudentForm() {
             maxLength={60}
             className={input}
             autoComplete="off"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
           />
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold">
@@ -133,6 +144,8 @@ export function AddStudentForm() {
             minLength={8}
             className={input}
             autoComplete="off"
+            value={tempPassword}
+            onChange={(e) => setTempPassword(e.target.value)}
           />
         </label>
         <Button type="submit" disabled={pending}>
@@ -143,10 +156,10 @@ export function AddStudentForm() {
           {state?.ok && state.tempPassword && (
             <div className="mt-2">
               <TempPassword
-                title={`${name}'s account is ready`}
+                title={`${created}'s account is ready`}
                 username={state.username}
                 value={state.tempPassword}
-                note={afterNote(name)}
+                note={afterNote(created)}
               />
             </div>
           )}
@@ -287,8 +300,19 @@ export function RowActions({
   displayName: string;
   active: boolean;
 }) {
-  const [reset, resetAction] = useActionState(resetStudentPasswordAction, null);
-  const [rename, renameAction] = useActionState(renameStudentAction, null);
+  // Controlled inputs: an error must not wipe what was typed; success clears them.
+  const [resetPw, setResetPw] = useState("");
+  const [newName, setNewName] = useState("");
+  const [reset, resetAction] = useActionState(async (prev: ActionState, fd: FormData) => {
+    const r = await resetStudentPasswordAction(prev, fd);
+    if (r?.ok) setResetPw("");
+    return r;
+  }, null);
+  const [rename, renameAction] = useActionState(async (prev: ActionState, fd: FormData) => {
+    const r = await renameStudentAction(prev, fd);
+    if (r?.ok) setNewName("");
+    return r;
+  }, null);
   const [toggle, toggleAction] = useActionState(setStudentActiveAction, null);
   // Confirmation is tied to the active state it was requested in, so it resets when the state flips.
   const [confirmFor, setConfirmFor] = useState<boolean | null>(null);
@@ -311,6 +335,8 @@ export function RowActions({
           placeholder="New temporary password"
           className={`${input} min-w-0 sm:grow-0`}
           autoComplete="off"
+          value={resetPw}
+          onChange={(e) => setResetPw(e.target.value)}
         />
         <Button type="submit" variant="secondary" size="sm">
           Reset password
@@ -336,6 +362,8 @@ export function RowActions({
           placeholder="New name"
           className={`${input} min-w-0 sm:grow-0`}
           autoComplete="off"
+          value={newName}
+          onChange={(e) => setNewName(e.target.value)}
         />
         <Button type="submit" variant="secondary" size="sm">
           Rename

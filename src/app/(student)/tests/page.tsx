@@ -12,6 +12,8 @@ import { testWindowLabel } from "@/lib/time/uk";
 import { breakText, monoText, pageWrap, sectionTitle } from "@/lib/ui/styles";
 import { RefreshWhenReturning } from "@/components/RefreshWhenReturning";
 
+export const metadata = { title: "Class tests" };
+
 export default async function StudentTestsPage() {
   const items = await listMyItems(await createServerSupabase(), "test");
   await connection(); // request time: the phase below must not be prerendered

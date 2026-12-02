@@ -10,6 +10,8 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { formatUkDay } from "@/lib/time/uk";
 import { breakText, muted } from "@/lib/ui/styles";
 
+export const metadata = { title: "Homework" };
+
 export default async function TeacherHomeworkPage() {
   const items = await listHomeworkForTeacher(await createServerSupabase());
   return (

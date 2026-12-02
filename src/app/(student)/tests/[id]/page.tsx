@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { QuestionList } from "@/components/QuestionList";
@@ -16,6 +17,15 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { breakText, monoText, muted, pageWrap } from "@/lib/ui/styles";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The item's title when this user can see it (RLS decides); otherwise a generic one. */
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  if (!UUID.test(id)) return { title: "Class test" };
+  const client = await createServerSupabase();
+  const item = await getMyItem(client, id, "test");
+  return { title: item?.title ?? "Class test" };
+}
 
 export default async function StudentTestDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

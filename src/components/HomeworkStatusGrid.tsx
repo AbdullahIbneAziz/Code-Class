@@ -20,7 +20,7 @@ export function HomeworkStatusGrid({ grid }: { grid: Grid }) {
         role="region"
         aria-label="Homework status grid"
         tabIndex={0}
-        className="overflow-x-auto rounded-[14px] border-2 border-outline bg-surface"
+        className="relative overflow-x-auto rounded-[14px] border-2 border-outline bg-surface"
       >
         <table className="w-full min-w-[34rem] border-separate border-spacing-x-2 border-spacing-y-2 text-sm">
           <thead>

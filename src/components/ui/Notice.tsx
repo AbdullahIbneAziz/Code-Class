@@ -12,14 +12,16 @@ export function Notice({
   title,
   children,
   role,
+  id,
 }: {
   tone: keyof typeof tones;
   title?: ReactNode;
   children?: ReactNode;
   role?: "alert" | "status";
+  id?: string;
 }) {
   return (
-    <div role={role} className={`rounded-[14px] border-2 p-3 text-ink ${tones[tone]}`}>
+    <div id={id} role={role} className={`rounded-[14px] border-2 p-3 text-ink ${tones[tone]}`}>
       {title ? <p className="font-display font-bold">{title}</p> : null}
       {children ? <div className={title ? "mt-1" : ""}>{children}</div> : null}
     </div>

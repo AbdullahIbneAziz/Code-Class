@@ -43,6 +43,18 @@ describe("UI kit", () => {
     expect(bad).toContain('for="x"');
     expect(html(<Field id="x" label="Name"><input id="x" /></Field>)).not.toContain("alert");
   });
+  it("Field links hint and error to its control and marks it invalid", () => {
+    const bad = html(<Field id="x" label="Name" hint="Help" error="Too short"><input id="x" /></Field>);
+    expect(bad).toContain('aria-describedby="x-hint x-error"');
+    expect(bad).toContain('aria-invalid="true"');
+    expect(bad).toContain('id="x-error"');
+    const ok = html(<Field id="x" label="Name"><input id="x" /></Field>);
+    expect(ok).not.toContain("aria-describedby");
+    expect(ok).not.toContain("aria-invalid");
+    const ext = html(<Field id="x" label="Name" errorId="e" invalid><input id="x" /></Field>);
+    expect(ext).toContain('aria-describedby="e"');
+    expect(ext).toContain('aria-invalid="true"');
+  });
   it("Button defaults to type=button unless type is given", () => {
     expect(html(<Button>Go</Button>)).toContain('type="button"');
     expect(html(<Button type="submit">Go</Button>)).toContain('type="submit"');

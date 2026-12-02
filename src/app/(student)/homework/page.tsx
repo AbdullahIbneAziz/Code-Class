@@ -17,6 +17,8 @@ const empty = {
   marked: { title: "Nothing marked yet.", note: "Marks land here once your teacher has looked." },
 } as const;
 
+export const metadata = { title: "Homework" };
+
 export default async function StudentHomeworkPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab } = await searchParams;
   const active = tab === "submitted" || tab === "marked" ? tab : "pending";

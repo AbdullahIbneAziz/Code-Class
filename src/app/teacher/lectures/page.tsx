@@ -4,6 +4,8 @@ import { listLectures } from "@/lib/lectures/queries";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { LectureCard, UploadLectureForm } from "./LectureForms";
 
+export const metadata = { title: "Lectures" };
+
 export default async function TeacherLecturesPage() {
   const lectures = await listLectures(await createServerSupabase());
   return (

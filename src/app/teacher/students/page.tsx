@@ -16,6 +16,8 @@ const UK = new Intl.DateTimeFormat("en-GB", {
   timeStyle: "short",
 });
 
+export const metadata = { title: "Students" };
+
 export default async function StudentsPage() {
   const supabase = await createServerSupabase();
   await connection();

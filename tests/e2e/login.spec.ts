@@ -99,3 +99,12 @@ test("sign out returns to /login and / redirects to /login again", async ({ page
   await page.goto("/");
   await expectPath(page, "/login");
 });
+
+test("pages have their own tab title", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page).toHaveTitle("Log in · CodeClass");
+  const u = await makeTestUser("student");
+  await loginVia(page, u.username, u.password);
+  await expectPath(page, "/");
+  await expect(page).toHaveTitle("Home · CodeClass");
+});

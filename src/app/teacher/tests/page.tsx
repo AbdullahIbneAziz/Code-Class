@@ -13,6 +13,8 @@ import { formatUkDay } from "@/lib/time/uk";
 import { breakText, muted } from "@/lib/ui/styles";
 
 
+export const metadata = { title: "Class tests" };
+
 export default async function TeacherTestsPage() {
   const client = await createServerSupabase();
   await connection(); // the phase reads the clock

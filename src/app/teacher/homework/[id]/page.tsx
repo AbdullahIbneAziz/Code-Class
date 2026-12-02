@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { UkTime } from "@/components/UkTime";
 import { getHomeworkForTeacher, listActiveStudents } from "@/lib/homework/queries";
@@ -15,6 +16,15 @@ import { HomeworkStudents } from "../HomeworkStudents";
 import { UnlockSolution } from "@/components/UnlockSolution";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The item's title when this user can see it (RLS decides); otherwise a generic one. */
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  if (!UUID.test(id)) return { title: "Edit homework" };
+  const client = await createServerSupabase();
+  const item = await getHomeworkForTeacher(client, id);
+  return { title: item?.title ?? "Edit homework" };
+}
 
 export default async function EditHomeworkPage({
   params,

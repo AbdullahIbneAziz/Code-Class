@@ -27,6 +27,8 @@ import { breakText, linkButton, muted, sectionTitle } from "@/lib/ui/styles";
 
 const cell = "px-2 py-2 text-left";
 
+export const metadata = { title: "Dashboard" };
+
 export default async function TeacherHome() {
   const client = await createServerSupabase();
   await connection();

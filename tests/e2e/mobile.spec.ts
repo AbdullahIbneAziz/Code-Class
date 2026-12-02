@@ -110,6 +110,26 @@ async function asTeacher(page: Page) {
   await page.waitForURL("**/teacher");
 }
 
+test("the teacher dashboard does not scroll sideways with 5 past-due homework in the status grid", async ({ page }) => {
+  const student = await makeTestUser("student");
+  const HOUR = 3_600_000;
+  for (let i = 0; i < 5; i++) {
+    const title = `t_mobgrid${i}_${randomBytes(3).toString("hex")}`;
+    trackAssignmentTitle(title);
+    const id = await adminSeedAssignment({
+      title,
+      visible_from: new Date(Date.now() - (30 + i) * HOUR).toISOString(),
+      opens_at: new Date(Date.now() - (28 + i) * HOUR).toISOString(),
+      due_at: new Date(Date.now() - (1 + i) * HOUR).toISOString(),
+    });
+    await adminAssign(id, student.id);
+  }
+  await asTeacher(page);
+  const grid = page.getByRole("region", { name: "Homework status grid" });
+  await expectNoHorizontalOverflow(page, grid);
+  await expect(grid.getByRole("columnheader")).toHaveCount(6); // Student + 5 homework
+});
+
 test("the Students page has no horizontal overflow and each student shows as a card with its actions", async ({ page }) => {
   const s = await makeTestUser("student", { displayName: "D".repeat(60) });
   await asTeacher(page);

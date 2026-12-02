@@ -5,6 +5,8 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import PasswordForm from "./PasswordForm";
 import { breakText, muted, sectionTitle, titleDisplay } from "@/lib/ui/styles";
 
+export const metadata = { title: "My account" };
+
 export default async function AccountPage() {
   const supabase = await createServerSupabase();
   const { data: auth } = await supabase.auth.getUser();

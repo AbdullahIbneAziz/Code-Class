@@ -14,7 +14,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "CodeClass",
+  title: { template: "%s · CodeClass", default: "CodeClass" },
   description: "Homework and tests for our coding class.",
 };
 

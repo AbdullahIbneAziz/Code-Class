@@ -18,6 +18,8 @@ import { itemKind } from "@/components/ItemStatus";
 import { breakText, linkButton, pageWrap, sectionTitle } from "@/lib/ui/styles";
 import { RefreshWhenReturning } from "@/components/RefreshWhenReturning";
 
+export const metadata = { title: "Home" };
+
 export default async function StudentHome() {
   const supabase = await createServerSupabase();
   const { data: auth } = await supabase.auth.getUser();

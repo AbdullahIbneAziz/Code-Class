@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveMarkAction } from "@/actions/marking";
 import { DownloadButton } from "@/components/DownloadButton";
@@ -19,7 +19,9 @@ export function MarkForm({ item }: { item: StudentItem }) {
   const [mark, setMark] = useState(item.isMarked && item.mark !== null ? String(item.mark) : "");
   const [feedback, setFeedback] = useState(item.feedback ?? "");
   const [error, setError] = useState<string | null>(null);
+  const [revisionError, setRevisionError] = useState(false);
   const [saved, setSaved] = useState(false);
+  const errorId = useId();
   // Decision 6: fixed at mount; moved to the revision of the file being downloaded (same render as objectPath).
   const expected = useRef<number>(item.revision ?? 0);
 
@@ -27,6 +29,7 @@ export function MarkForm({ item }: { item: StudentItem }) {
     e.preventDefault();
     if (!item.submissionId) return;
     setError(null);
+    setRevisionError(false);
     setSaved(false);
     startTransition(async () => {
       const r = await saveMarkAction({
@@ -41,12 +44,16 @@ export function MarkForm({ item }: { item: StudentItem }) {
         router.refresh();
       } else {
         setError(r.message);
-        if ("code" in r && r.code === "revision") router.refresh();
+        if ("code" in r && r.code === "revision") {
+          setRevisionError(true);
+          router.refresh();
+        }
       }
     });
   }
 
   const max = formatMark(item.maxMarks);
+  const markInvalid = Boolean(error) && !revisionError && /mark/i.test(error ?? "");
   const markLabel = `Mark for ${item.studentName} out of ${max}`;
   return (
     <form noValidate data-revision={item.revision ?? ""} onSubmit={onSubmit} className="mt-4 flex flex-col gap-3 border-t-2 border-dashed border-empty pt-4">
@@ -67,6 +74,8 @@ export function MarkForm({ item }: { item: StudentItem }) {
           type="number"
           step="any"
           aria-label={markLabel}
+          aria-invalid={markInvalid || undefined}
+          aria-describedby={markInvalid ? errorId : undefined}
           className={`${field} w-32 font-mono text-2xl font-bold`}
           value={mark}
           onChange={(e) => setMark(e.target.value)}
@@ -92,6 +101,7 @@ export function MarkForm({ item }: { item: StudentItem }) {
         )}
         {error && (
           <p
+            id={errorId}
             role="alert"
             className={`rounded-xl border-2 border-danger bg-danger-soft px-3 py-2 text-sm font-semibold ${alertError}`}
           >

@@ -115,3 +115,25 @@ test("after teacher reset, next login forces new password again", async ({ page,
   await expectPath(p2, "/account/new-password");
   await ctx.close();
 });
+
+test("a password error keeps what was typed and marks the field", async ({ page }) => {
+  const u = await makeTestUser("student", { mustChangePassword: true });
+  await loginVia(page, u.username, u.password);
+  await expectPath(page, "/account/new-password");
+  const current = page.getByLabel("Current password");
+  const next = page.getByLabel("New password", { exact: true });
+  const confirm = page.getByLabel("Confirm new password");
+  await expect(page.getByText("At least 8 characters.")).toBeVisible();
+  await current.fill(u.password);
+  await next.fill("short");
+  await confirm.fill("short");
+  await page.getByRole("button", { name: "Change password" }).click();
+  const alert = page.locator("form [role=alert]");
+  await expect(alert).toHaveText("Password must be at least 8 characters.");
+  await expect(current).toHaveValue(u.password);
+  await expect(next).toHaveValue("short");
+  await expect(confirm).toHaveValue("short");
+  await expect(next).toHaveAttribute("aria-invalid", "true");
+  expect(await next.getAttribute("aria-describedby")).toContain(await alert.getAttribute("id") as string);
+  await expect(current).not.toHaveAttribute("aria-invalid", "true");
+});

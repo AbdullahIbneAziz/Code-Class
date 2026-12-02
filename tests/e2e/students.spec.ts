@@ -58,3 +58,18 @@ test("teacher adds a student, sees the temp password once, and the student can l
   await expect(row.getByRole("button", { name: "Deactivate" })).toBeVisible();
   await expect(row.getByRole("button", { name: "Confirm deactivate" })).toHaveCount(0);
 });
+
+test("a refused add-student keeps what was typed", async ({ page }) => {
+  const teacher = await makeTestUser("teacher");
+  await loginVia(page, teacher.username, teacher.password);
+  await expectPath(page, "/teacher");
+  await page.goto("/teacher/students");
+  await page.getByLabel("Username").fill("t_bad!");
+  await page.getByLabel("Display name").fill("Kept Name");
+  await page.getByLabel("Temporary password").fill("Kept-password-1");
+  await page.getByRole("button", { name: "Add student" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Usernames must be" })).toBeVisible();
+  await expect(page.getByLabel("Username")).toHaveValue("t_bad!");
+  await expect(page.getByLabel("Display name")).toHaveValue("Kept Name");
+  await expect(page.getByLabel("Temporary password")).toHaveValue("Kept-password-1");
+});
