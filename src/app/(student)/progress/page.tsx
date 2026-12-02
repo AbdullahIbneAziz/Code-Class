@@ -7,19 +7,10 @@ import { markText } from "@/lib/marking/format";
 import { getMyProgress, listMyHistory } from "@/lib/progress/queries";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { StatusTag, type StatusKind } from "@/components/ui/StatusTag";
+import { StatusTag } from "@/components/ui/StatusTag";
 import { Card } from "@/components/ui/Card";
+import { itemKind } from "@/components/ItemStatus";
 import { breakText, muted, pageWrap } from "@/lib/ui/styles";
-
-const kindOf: Record<ReturnType<typeof statusLabel>, StatusKind> = {
-  Scheduled: "neutral",
-  Upcoming: "open",
-  Pending: "open",
-  Missed: "late",
-  "Submitted · On time": "ok",
-  "Submitted · Late": "late",
-  Excused: "excused",
-};
 
 export default async function ProgressPage() {
   const supabase = await createServerSupabase();
@@ -60,7 +51,7 @@ export default async function ProgressPage() {
                   <UkTime at={i.effectiveDueAt} />
                 </td>
                 <td className="py-3 pr-3">
-                  <StatusTag kind={kindOf[statusLabel(i)]}>{statusLabel(i)}</StatusTag>
+                  <StatusTag kind={itemKind(i)}>{statusLabel(i)}</StatusTag>
                 </td>
                 <td className={`py-3 font-mono text-lg font-bold`}>
                   {i.isMarked && i.mark !== null ? markText(i.mark, i.maxMarks) : "—"}

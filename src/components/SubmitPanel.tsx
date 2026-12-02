@@ -77,7 +77,6 @@ export function SubmitPanel({
         Your work
       </h2>
       <Card className="mt-3">
-        <p className={`mb-3 font-mono text-xs font-bold uppercase tracking-wider ${muted}`}>Hand it in</p>
         {item.hasSubmission && item.submittedAt && item.submissionPath && item.submissionName && (
           <Notice tone="ok">
             <div className="text-sm">
@@ -114,6 +113,7 @@ export function SubmitPanel({
             <p className="text-sm">Your late submission is locked because the deadline has passed.</p>
           ) : (
             <form onSubmit={onSubmit} className="flex flex-col gap-3">
+              <p className={`font-mono text-xs font-bold uppercase tracking-wider ${muted}`}>Hand it in</p>
               <label className="text-sm font-semibold" htmlFor="submission-file">
                 Choose your notebook (.ipynb or .py)
               </label>
