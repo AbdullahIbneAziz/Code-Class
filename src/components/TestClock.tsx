@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { countdownView } from "@/lib/tests/countdown";
 import { formatUkClock } from "@/lib/time/uk";
-import { alertWarn } from "@/lib/ui/styles";
+import { Card } from "@/components/ui/Card";
+import { Notice } from "@/components/ui/Notice";
 
 /**
  * Countdown for a student's test. Time comes from the server's `serverNow`: on mount the browser stores
@@ -36,25 +37,31 @@ export function TestClock({ opensAt, dueAt, serverNow }: { opensAt: string; dueA
   }, [serverNow, opens, due, router]);
 
   const endClock = formatUkClock(new Date(due));
+  const big = "font-mono text-4xl font-bold leading-none tabular-nums sm:text-6xl";
   if (now < opens) {
     const { text } = countdownView(opens - now, endClock);
     return (
-      <p aria-live="polite" data-testid="test-clock" className="mt-4 font-medium">
-        Starts in {text}
-      </p>
+      <Card tone="raised" className="mt-6">
+        <p aria-live="polite" data-testid="test-clock" className={big}>
+          Starts in {text}
+        </p>
+      </Card>
     );
   }
   const { text, warning, ended } = countdownView(due - now, endClock);
   return (
-    <div className="mt-4">
-      <p aria-live="polite" data-testid="test-clock" className="font-medium">
+    <Card tone="raised" className="mt-6">
+      <p aria-live="polite" data-testid="test-clock" className={ended ? "font-display text-2xl font-extrabold" : big}>
         {ended ? "The test has ended." : `Time left: ${text}`}
       </p>
       {warning && (
-        <p role="alert" className={`mt-2 rounded border p-2 ${alertWarn}`}>
-          {warning}
-        </p>
+        // Warn notice plus the coral outline: the wrapper's selector outranks the notice's own border colour.
+        <div className="mt-4 [&>[role=alert]]:border-late">
+          <Notice tone="warn" role="alert">
+            <span className="font-semibold">{warning}</span>
+          </Notice>
+        </div>
       )}
-    </div>
+    </Card>
   );
 }

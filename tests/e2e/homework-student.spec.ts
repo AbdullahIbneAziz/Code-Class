@@ -75,6 +75,13 @@ test("student sees a visible homework and downloads the question file with its o
   expect(download.suggestedFilename()).toBe("t_questions.pdf");
 });
 
+test("/homework shows a friendly empty state when there is nothing to do", async ({ page }) => {
+  const fresh = await makeTestUser("student");
+  await asStudent(page, fresh);
+  await page.goto("/homework");
+  await expect(page.getByText("No homework right now.")).toBeVisible();
+});
+
 test("scheduled homework is not listed and its URL shows 404 without the title", async ({ page }) => {
   const hw = await seed(
     { visible_from: new Date(Date.now() + 2 * 24 * HOUR).toISOString(), opens_at: new Date(Date.now() + 2 * 24 * HOUR).toISOString(), due_at: new Date(Date.now() + 5 * 24 * HOUR).toISOString() },

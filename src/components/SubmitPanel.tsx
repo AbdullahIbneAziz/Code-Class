@@ -10,7 +10,10 @@ import { BUCKET } from "@/lib/files/rules";
 import { statusLabel } from "@/lib/homework/status";
 import type { StudentItem } from "@/lib/homework/types";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
-import { alertError, buttonInverted, muted, breakText } from "@/lib/ui/styles";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Notice } from "@/components/ui/Notice";
+import { muted, breakText, monoText, sectionTitle } from "@/lib/ui/styles";
 
 /**
  * `deadlinePassed` (and, for tests, `opened`) are computed on the server at request time. They only
@@ -69,71 +72,79 @@ export function SubmitPanel({
   }
 
   return (
-    <section className="mt-6" aria-labelledby="your-work">
-      <h2 id="your-work" className="text-lg font-semibold">
+    <section className="mt-8" aria-labelledby="your-work">
+      <h2 id="your-work" className={sectionTitle}>
         Your work
       </h2>
-      {item.hasSubmission && item.submittedAt && item.submissionPath && item.submissionName && (
-        <div className="mt-2 text-sm">
-          <p>
-            Submitted <UkTime at={item.submittedAt} />
-          </p>
-          <p>{statusLabel(item)}</p>
-          <p className="mt-1">
-            <span className={`mr-3 ${breakText}`}>{item.submissionName}</span>
-            <DownloadButton bucket={BUCKET.submission} objectPath={item.submissionPath} downloadName={item.submissionName} />
-          </p>
-          {!locked && (
-            <p className={`mt-1 ${muted}`}>
-              {isTest ? "You can replace your file until the test ends." : "You can replace your file until your teacher marks it."}
-            </p>
+      <Card className="mt-3">
+        <p className={`mb-3 font-mono text-xs font-bold uppercase tracking-wider ${muted}`}>Hand it in</p>
+        {item.hasSubmission && item.submittedAt && item.submissionPath && item.submissionName && (
+          <Notice tone="ok">
+            <div className="text-sm">
+              <p>
+                Submitted <UkTime at={item.submittedAt} />
+              </p>
+              <p>{statusLabel(item)}</p>
+              <p className="mt-1 flex flex-wrap items-center gap-3">
+                <span className={`min-w-0 ${monoText} ${breakText}`}>{item.submissionName}</span>
+                <DownloadButton bucket={BUCKET.submission} objectPath={item.submissionPath} downloadName={item.submissionName} />
+              </p>
+              {!locked && (
+                <p className="mt-1 text-muted">
+                  {isTest ? "You can replace your file until the test ends." : "You can replace your file until your teacher marks it."}
+                </p>
+              )}
+            </div>
+          </Notice>
+        )}
+        <div className={item.hasSubmission ? "mt-3" : ""}>
+          {item.isExcused ? (
+            <p className="text-sm">{`You've been excused from this ${isTest ? "test" : "homework"}. It doesn't count.`}</p>
+          ) : item.isMarked ? (
+            <p className="text-sm">Marked. Your file is locked.</p>
+          ) : notOpen ? (
+            <p className="text-sm">Uploads open when the test starts.</p>
+          ) : closed ? (
+            <Notice tone="warn">
+              <p className="text-sm">This test has closed.</p>
+            </Notice>
+          ) : onTimeLocked ? (
+            <p className="text-sm">Your on-time submission is locked because the deadline has passed.</p>
+          ) : lateLocked ? (
+            <p className="text-sm">Your late submission is locked because the deadline has passed.</p>
+          ) : (
+            <form onSubmit={onSubmit} className="flex flex-col gap-3">
+              <label className="text-sm font-semibold" htmlFor="submission-file">
+                Choose your notebook (.ipynb or .py)
+              </label>
+              <input
+                id="submission-file"
+                ref={inputRef}
+                type="file"
+                className="min-h-11 w-full rounded-xl border-2 border-dashed border-outline bg-surface p-2 text-sm text-ink file:mr-3 file:min-h-8 file:rounded-lg file:border-2 file:border-outline file:bg-sun-soft file:px-3 file:font-bold file:text-ink"
+                onChange={() => {
+                  setError(null);
+                }}
+              />
+              <div className="flex flex-wrap items-center gap-3">
+                <Button type="submit" disabled={!hydrated || busy}>
+                  {busy ? "Uploading…" : "Upload"}
+                </Button>
+                {busy && progress !== null && progress < 1 && (
+                  <span className={`${monoText} font-bold`}>{Math.round(progress * 100)}%</span>
+                )}
+              </div>
+            </form>
           )}
         </div>
-      )}
-      {item.isExcused ? (
-        <p className="mt-2 text-sm">{`You've been excused from this ${isTest ? "test" : "homework"}. It doesn't count.`}</p>
-      ) : item.isMarked ? (
-        <p className="mt-2 text-sm">Marked. Your file is locked.</p>
-      ) : notOpen ? (
-        <p className="mt-2 text-sm">Uploads open when the test starts.</p>
-      ) : closed ? (
-        <p className="mt-2 text-sm">This test has closed.</p>
-      ) : onTimeLocked ? (
-        <p className="mt-2 text-sm">Your on-time submission is locked because the deadline has passed.</p>
-      ) : lateLocked ? (
-        <p className="mt-2 text-sm">Your late submission is locked because the deadline has passed.</p>
-      ) : (
-        <form onSubmit={onSubmit} className="mt-3 flex flex-col gap-2">
-          <label className="text-sm" htmlFor="submission-file">
-            Choose your notebook (.ipynb or .py)
-          </label>
-          <input
-            id="submission-file"
-            ref={inputRef}
-            type="file"
-            onChange={() => {
-              setError(null);
-            }}
-          />
-          <div>
-            <button
-              type="submit"
-              disabled={!hydrated || busy}
-              className={buttonInverted}
-            >
-              {busy ? "Uploading…" : "Upload"}
-            </button>
-            {busy && progress !== null && progress < 1 && (
-              <span className="ml-3 text-sm">{Math.round(progress * 100)}%</span>
-            )}
+        {error && (
+          <div className="mt-3">
+            <Notice tone="error" role="alert">
+              <span className={`text-sm ${breakText}`}>{error}</span>
+            </Notice>
           </div>
-        </form>
-      )}
-      {error && (
-        <p role="alert" className={`mt-2 text-sm ${alertError}`}>
-          {error}
-        </p>
-      )}
+        )}
+      </Card>
     </section>
   );
 }

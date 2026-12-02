@@ -6,11 +6,14 @@ import { SolutionSection } from "@/components/SolutionSection";
 import { UkTime } from "@/components/UkTime";
 import { YourMark } from "@/components/YourMark";
 import { getMyItem, listMySolutions, listQuestionFiles } from "@/lib/homework/queries";
-import { itemLabel, solutionNotice } from "@/lib/homework/status";
+import { solutionNotice } from "@/lib/homework/status";
 import { testPhase } from "@/lib/tests/phase";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { SubmitPanel } from "@/components/SubmitPanel";
-import { breakText, muted } from "@/lib/ui/styles";
+import { ItemStatusTag } from "@/components/ItemStatus";
+import { Card } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { breakText, monoText, muted, pageWrap } from "@/lib/ui/styles";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -48,27 +51,40 @@ export default async function StudentTestDetail({ params }: { params: Promise<{ 
     kind: "test",
   });
   return (
-    <main className="mx-auto w-full max-w-2xl p-4 sm:p-6">
-      <h1 className={`text-2xl font-semibold ${breakText}`}>{item.title}</h1>
-      <p className="mt-2 text-sm">
-        Starts <UkTime at={item.effectiveOpensAt} />
-      </p>
-      <p className="mt-1 text-sm">
-        Ends <UkTime at={item.effectiveDueAt} />
-      </p>
-      <p className={`mt-1 text-sm ${muted}`}>{itemLabel(item)}</p>
-      {clock}
-      {phase === "upcoming" ? (
-        <p className="mt-4">The questions will appear here when the test starts.</p>
-      ) : (
-        <>
-          {instructions && <p className={`mt-4 whitespace-pre-wrap ${breakText}`}>{instructions}</p>}
-          <QuestionList files={files} headingId="questions-heading" />
-        </>
-      )}
-      <YourMark item={item} />
-      <SubmitPanel item={panelItem} deadlinePassed={phase === "finished"} opened={phase !== "upcoming"} />
-      {phase !== "upcoming" && <SolutionSection solution={solution} notice={notice} />}
+    <main className={pageWrap}>
+      <div className="mx-auto max-w-2xl">
+        <PageHeader eyebrow="Class test" title={item.title} />
+        <div className={`-mt-3 flex flex-col items-start gap-2 ${monoText}`}>
+          <p>
+            Starts <UkTime at={item.effectiveOpensAt} />
+          </p>
+          <p>
+            Ends <UkTime at={item.effectiveDueAt} />
+          </p>
+          <p>
+            <ItemStatusTag item={item} />
+          </p>
+        </div>
+        {clock}
+        {phase === "upcoming" ? (
+          <Card tone="muted" className="mt-6">
+            <p>The questions will appear here when the test starts.</p>
+          </Card>
+        ) : (
+          <>
+            {instructions && (
+              <Card tone="muted" className="mt-6">
+                <p className={`mb-2 font-mono text-xs font-bold uppercase tracking-wider ${muted}`}>The task</p>
+                <p className={`whitespace-pre-wrap ${breakText}`}>{instructions}</p>
+              </Card>
+            )}
+            <QuestionList files={files} headingId="questions-heading" />
+          </>
+        )}
+        <YourMark item={item} />
+        <SubmitPanel item={panelItem} deadlinePassed={phase === "finished"} opened={phase !== "upcoming"} />
+        {phase !== "upcoming" && <SolutionSection solution={solution} notice={notice} />}
+      </div>
     </main>
   );
 }

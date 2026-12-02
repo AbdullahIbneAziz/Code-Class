@@ -5,10 +5,13 @@ import { UkTime } from "@/components/UkTime";
 import { SolutionSection } from "@/components/SolutionSection";
 import { YourMark } from "@/components/YourMark";
 import { getMyItem, listMySolutions, listQuestionFiles } from "@/lib/homework/queries";
-import { hasPassed, itemLabel, solutionNotice } from "@/lib/homework/status";
+import { hasPassed, solutionNotice } from "@/lib/homework/status";
 import { SubmitPanel } from "@/components/SubmitPanel";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { breakText, muted } from "@/lib/ui/styles";
+import { ItemStatusTag } from "@/components/ItemStatus";
+import { Card } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { breakText, monoText, muted, pageWrap } from "@/lib/ui/styles";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -30,17 +33,28 @@ export default async function StudentHomeworkDetail({ params }: { params: Promis
     deadlinePassed,
   });
   return (
-    <main className="mx-auto w-full max-w-2xl p-4 sm:p-6">
-      <h1 className={`text-2xl font-semibold ${breakText}`}>{item.title}</h1>
-      <p className="mt-2 text-sm">
-        Due <UkTime at={item.effectiveDueAt} />
-      </p>
-      <p className={`mt-1 text-sm ${muted}`}>{itemLabel(item)}</p>
-      {item.instructions && <p className={`mt-4 whitespace-pre-wrap ${breakText}`}>{item.instructions}</p>}
-      <QuestionList files={files} />
-      <YourMark item={item} />
-      <SubmitPanel item={item} deadlinePassed={deadlinePassed} />
-      <SolutionSection solution={solution} notice={notice} />
+    <main className={pageWrap}>
+      <div className="mx-auto max-w-2xl">
+        <PageHeader eyebrow="Homework" title={item.title} />
+        <div className={`-mt-3 flex flex-col items-start gap-2 ${monoText}`}>
+          <p>
+            Due <UkTime at={item.effectiveDueAt} />
+          </p>
+          <p>
+            <ItemStatusTag item={item} />
+          </p>
+        </div>
+        {item.instructions && (
+          <Card tone="muted" className="mt-6">
+            <p className={`mb-2 font-mono text-xs font-bold uppercase tracking-wider ${muted}`}>The task</p>
+            <p className={`whitespace-pre-wrap ${breakText}`}>{item.instructions}</p>
+          </Card>
+        )}
+        <QuestionList files={files} />
+        <YourMark item={item} />
+        <SubmitPanel item={item} deadlinePassed={deadlinePassed} />
+        <SolutionSection solution={solution} notice={notice} />
+      </div>
     </main>
   );
 }

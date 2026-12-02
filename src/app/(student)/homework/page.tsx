@@ -1,10 +1,20 @@
 import Link from "next/link";
 import { connection } from "next/server";
+import { ItemStatusTag } from "@/components/ItemStatus";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { listMyItems } from "@/lib/homework/queries";
-import { homeworkTab, itemLabel } from "@/lib/homework/status";
+import { homeworkTab } from "@/lib/homework/status";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { dueLabel } from "@/lib/time/uk";
-import { breakText, cardClass, cardHover, muted, tabActive, tabClass, tabIdle } from "@/lib/ui/styles";
+import { breakText, monoText, pageWrap, tabActive, tabClass, tabIdle } from "@/lib/ui/styles";
+
+const empty = {
+  pending: { title: "No homework right now.", note: "Nothing waiting. Enjoy it." },
+  submitted: { title: "Nothing submitted yet.", note: "Handed-in work shows up here." },
+  marked: { title: "Nothing marked yet.", note: "Marks land here once your teacher has looked." },
+} as const;
 
 export default async function StudentHomeworkPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab } = await searchParams;
@@ -19,9 +29,9 @@ export default async function StudentHomeworkPage({ searchParams }: { searchPara
     { key: "marked", label: "Marked" },
   ];
   return (
-    <main className="mx-auto w-full max-w-2xl p-4 sm:p-6">
-      <h1 className="text-2xl font-semibold">Homework</h1>
-      <nav aria-label="Homework tabs" className="mt-4 flex gap-2">
+    <main className={pageWrap}>
+      <PageHeader title="Homework" />
+      <nav aria-label="Homework tabs" className="flex flex-wrap gap-2">
         {tabs.map((t) => (
           <Link
             key={t.key}
@@ -33,28 +43,28 @@ export default async function StudentHomeworkPage({ searchParams }: { searchPara
           </Link>
         ))}
       </nav>
-      {shown.length === 0 && active === "pending" && (
-        <p className={`mt-4 ${muted}`}>Nothing to do right now.</p>
+      {shown.length === 0 && (
+        <div className="mt-6">
+          <EmptyState title={empty[active].title}>{empty[active].note}</EmptyState>
+        </div>
       )}
-      {shown.length === 0 && active === "submitted" && (
-        <p className={`mt-4 ${muted}`}>Nothing submitted yet.</p>
-      )}
-      {shown.length === 0 && active === "marked" && (
-        <p className={`mt-4 ${muted}`}>Nothing marked yet.</p>
-      )}
-      <ul className="mt-4 flex flex-col gap-3">
+      <ul className="mt-6 flex flex-col gap-4">
         {shown.map((i) => (
           <li key={i.assignmentId}>
             <Link
               href={`/homework/${i.assignmentId}`}
-              className={`block ${cardClass} ${cardHover}`}
+              className="block rounded-[22px] [&:hover>div]:bg-sun-soft"
             >
-              <span className={`block text-lg font-semibold ${breakText}`}>{i.title}</span>
-              <span className="block text-sm">
-                {i.actionState === "missed" ? "LATE, " : ""}
-                {dueLabel(new Date(i.effectiveDueAt), now)}
-              </span>
-              <span className={`block text-sm ${muted}`}>{itemLabel(i)}</span>
+              <Card>
+                <span className={`block font-display text-xl font-extrabold tracking-[-0.02em] ${breakText}`}>{i.title}</span>
+                <span className={`mt-2 flex flex-wrap items-center gap-2 ${monoText}`}>
+                  <ItemStatusTag item={i} />
+                  <span>
+                    {i.actionState === "missed" ? "LATE, " : ""}
+                    {dueLabel(new Date(i.effectiveDueAt), now)}
+                  </span>
+                </span>
+              </Card>
             </Link>
           </li>
         ))}

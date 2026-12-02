@@ -73,6 +73,27 @@ test("with 9 minutes left the 10-minute warning shows the UK end clock", async (
   await expect(alert(page)).toHaveText(
     `Less than 10 minutes left. Upload now. Uploads that finish after ${formatUkClock(t.due)} will not be accepted.`,
   );
+  // Review Focus 4: the warning is visible and styled as a warning (sun-soft fill, coral outline).
+  await expect(alert(page)).toBeVisible();
+  const styled = await alert(page).evaluate((el) => {
+    const probe = (prop: "backgroundColor" | "borderTopColor", v: string) => {
+      const d = document.createElement("div");
+      d.style[prop] = `var(${v})`;
+      document.body.appendChild(d);
+      const c = getComputedStyle(d)[prop];
+      d.remove();
+      return c;
+    };
+    const cs = getComputedStyle(el);
+    return {
+      border: [cs.borderTopColor, probe("borderTopColor", "--cc-late")],
+      bg: [cs.backgroundColor, probe("backgroundColor", "--cc-sun-soft")],
+      width: cs.borderTopWidth,
+    };
+  });
+  expect(styled.border[0]).toBe(styled.border[1]);
+  expect(styled.bg[0]).toBe(styled.bg[1]);
+  expect(styled.width).toBe("2px");
 });
 
 test("with 4 minutes left the 5-minute warning shows; with 50 seconds left the 1-minute warning shows", async ({ page }) => {

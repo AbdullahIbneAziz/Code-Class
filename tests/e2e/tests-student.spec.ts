@@ -79,7 +79,7 @@ test("/tests shows the empty state when the student has no tests", async ({ page
   const u = await makeTestUser("student");
   await login(page, u);
   await page.goto("/tests");
-  await expect(page.getByText("No class tests yet.")).toBeVisible();
+  await expect(page.getByText("No class tests coming up.")).toBeVisible();
 });
 
 test("home shows a running test with Open test and an upcoming one with its window; a finished test is not shown", async ({ page }) => {
@@ -107,7 +107,7 @@ test("a scheduled test (show from in the future) appears nowhere for the student
   await expect(page.getByText(hidden.title)).toHaveCount(0);
   await page.goto("/tests");
   await expect(page.getByText(hidden.title)).toHaveCount(0);
-  await expect(page.getByText("No class tests yet.")).toBeVisible();
+  await expect(page.getByText("No class tests coming up.")).toBeVisible();
   await page.goto("/progress");
   await expect(page.getByText(hidden.title)).toHaveCount(0);
   // a section with no running or upcoming test is not rendered at all
