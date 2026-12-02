@@ -22,7 +22,8 @@
     "restore": "tsx scripts/restore.ts",
     "phase0": "tsx scripts/phase0-login-proof.ts",
     "create-teacher": "tsx scripts/create-teacher.ts",
-    "reset-teacher-password": "tsx scripts/reset-teacher-password.ts"
+    "reset-teacher-password": "tsx scripts/reset-teacher-password.ts",
+    "create-students": "tsx scripts/create-real-students.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
