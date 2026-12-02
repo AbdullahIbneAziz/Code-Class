@@ -24,9 +24,11 @@ async function usernameTaken(admin: SupabaseClient, username: string, exceptId?:
 
 const NOT_FOUND = "Student not found.";
 
-async function isStudent(admin: SupabaseClient, id: string): Promise<boolean> {
-  const { data } = await admin.from("profiles").select("role").eq("id", id).maybeSingle();
-  return data?.role === "student";
+/** A failure result when the id is not a student, or when the lookup itself failed; null when it is a student. */
+async function notStudent(admin: SupabaseClient, id: string, action: string): Promise<AccountResult | null> {
+  const { data, error } = await admin.from("profiles").select("role").eq("id", id).maybeSingle();
+  if (error) return fail(`Could not ${action}. Please try again.`);
+  return data?.role === "student" ? null : fail(NOT_FOUND);
 }
 
 async function updateStudentProfile(
@@ -88,7 +90,8 @@ export async function resetStudentPassword(
   tempPassword: string,
 ): Promise<AccountResult> {
   if (tempPassword.length < 8) return fail(SHORT_PW);
-  if (!(await isStudent(admin, studentId))) return fail(NOT_FOUND);
+  const bad = await notStudent(admin, studentId, "reset the password");
+  if (bad) return bad;
   const { error } = await admin.auth.admin.updateUserById(studentId, { password: tempPassword });
   if (error) return fail("Could not reset the password. Please try again.");
   const r = await updateStudentProfile(admin, studentId, { must_change_password: true });
@@ -103,11 +106,12 @@ export async function renameStudent(
 ): Promise<AccountResult> {
   const username = normalizeUsername(newUsername);
   if (!isValidUsername(username)) return fail(INVALID_USERNAME);
-  const { data: current } = await admin
+  const { data: current, error: currentErr } = await admin
     .from("profiles")
     .select("username, role")
     .eq("id", studentId)
     .maybeSingle();
+  if (currentErr) return fail("Could not rename. Please try again.");
   if (!current || current.role !== "student") return fail(NOT_FOUND);
   try {
     if (await usernameTaken(admin, username, studentId)) return fail(TAKEN);
@@ -138,7 +142,8 @@ export async function setStudentActive(
   studentId: string,
   active: boolean,
 ): Promise<AccountResult> {
-  if (!(await isStudent(admin, studentId))) return fail(NOT_FOUND);
+  const bad = await notStudent(admin, studentId, "update the account");
+  if (bad) return bad;
   const { error } = await admin.auth.admin.updateUserById(studentId, {
     ban_duration: active ? "none" : BAN_FOREVER,
   });

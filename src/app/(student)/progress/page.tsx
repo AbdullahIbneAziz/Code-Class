@@ -9,6 +9,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { itemKind } from "@/components/ItemStatus";
 import { breakText, muted, pageWrap } from "@/lib/ui/styles";
 import { RefreshWhenReturning } from "@/components/RefreshWhenReturning";
@@ -28,6 +29,11 @@ export default async function ProgressPage() {
       <p className={`mt-4 text-sm ${muted}`}>
         Missed work counts as 0%. Excused work and work not yet marked don&apos;t count in the averages.
       </p>
+      {items.length === 0 ? (
+        <div className="mt-6">
+          <EmptyState title="Nothing here yet">Your homework and tests will show up here once your teacher sets them.</EmptyState>
+        </div>
+      ) : (
       <Card className="mt-6 overflow-x-auto">
         <table className="w-full min-w-[40rem] text-left text-sm">
           <thead>
@@ -65,6 +71,7 @@ export default async function ProgressPage() {
           </tbody>
         </table>
       </Card>
+      )}
     </main>
   );
 }

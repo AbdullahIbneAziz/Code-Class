@@ -52,6 +52,11 @@ export default async function TeacherHome() {
         .maybeSingle(),
     ),
   ]);
+  // A transient read error must not look like "never backed up" or hide the deletion notice:
+  // throw, and the teacher error boundary offers "Try again".
+  for (const r of [deactivated, lastCleanup, lastBackup, me]) {
+    if (r.error) throw new Error(`Dashboard read failed: ${r.error.message}`);
+  }
   // The layout's guard runs in parallel with this page, so check again before scheduling admin work.
   // after() runs once the response is sent; maybeCleanUp never throws.
   if (isTeacher) after(() => maybeCleanUp());

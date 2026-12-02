@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { usernameToEmail } from "@/lib/auth/username";
+import { loginErrorMessage } from "@/lib/auth/login-error";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
@@ -25,7 +26,7 @@ export default function LoginForm() {
       password,
     });
     if (err) {
-      setError("Username or password is incorrect");
+      setError(loginErrorMessage(err));
       setBusy(false);
       return;
     }

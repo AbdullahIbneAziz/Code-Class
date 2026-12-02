@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { deleteHomeworkAction } from "@/actions/homework";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
+import { settle } from "@/lib/ui/messages";
 
 export function DeleteHomework({ id, kind = "homework" }: { id: string; kind?: "homework" | "test" }) {
   const base = kind === "test" ? "/teacher/tests" : "/teacher/homework";
@@ -16,7 +17,7 @@ export function DeleteHomework({ id, kind = "homework" }: { id: string; kind?: "
   function onDelete() {
     setError(null);
     startTransition(async () => {
-      const r = await deleteHomeworkAction(id);
+      const r = await settle(deleteHomeworkAction(id));
       if (!r.ok) {
         setError(r.message);
         setConfirming(false);

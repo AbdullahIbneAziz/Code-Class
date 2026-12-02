@@ -223,6 +223,6 @@ test("/teacher/tests/{homework id} is a 404", async ({ page }) => {
   await expectPath(page, "/teacher");
   await page.goto(`/teacher/tests/${hwId}`);
   // notFound() after streaming starts keeps status 200, so assert the 404 page itself.
-  await expect(page.getByText("This page could not be found.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "We couldn't find that page" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Edit class test" })).toHaveCount(0);
 });

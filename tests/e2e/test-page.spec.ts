@@ -265,7 +265,7 @@ test("/tests/{homework id} and an unassigned test are 404", async ({ page }) => 
     [t.id, t.title],
   ]) {
     await page.goto(`/tests/${id}`);
-    await expect(page.getByText("This page could not be found.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "We couldn't find that page" })).toBeVisible();
     await expect(page.getByRole("heading", { name: title })).toHaveCount(0);
   }
 });

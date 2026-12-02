@@ -42,10 +42,14 @@ export async function changePasswordCore(
   const { error: upErr } = await userClient.auth.updateUser({ password: input.newPassword });
   if (upErr) return fail("Could not change the password. Please try again.");
 
-  const { error: flagErr } = await admin
-    .from("profiles")
-    .update({ must_change_password: false })
-    .eq("id", user.id);
-  if (flagErr) return fail("Your password was changed, but we could not finish. Please try again.");
+  // The new password is already active at this point: retry the flag once before giving up.
+  let flagErr: unknown = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    ({ error: flagErr } = await admin.from("profiles").update({ must_change_password: false }).eq("id", user.id));
+    if (!flagErr) break;
+  }
+  if (flagErr) {
+    return fail("Your new password is already active, but we could not finish. Log in again with your new password.");
+  }
   return { ok: true };
 }

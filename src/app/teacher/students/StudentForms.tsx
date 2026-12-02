@@ -21,6 +21,7 @@ import {
   inputClass as input,
   statusOk,
 } from "@/lib/ui/styles";
+import { settle } from "@/lib/ui/messages";
 
 const afterNote = (name: string) =>
   `You won't see this password again. ${name} picks a new one at first login.`;
@@ -208,7 +209,7 @@ function DeletePanel({
     const fd = new FormData(e.currentTarget);
     setError(null);
     startTransition(async () => {
-      const r = await deleteStudentAction(fd);
+      const r = await settle(deleteStudentAction(fd));
       if (r.ok) {
         window.dispatchEvent(
           new CustomEvent(DELETED_EVENT, {

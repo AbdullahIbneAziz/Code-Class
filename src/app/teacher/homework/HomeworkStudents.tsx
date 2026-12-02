@@ -6,6 +6,7 @@ import { setHomeworkStudentsAction } from "@/actions/homework";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { breakText } from "@/lib/ui/styles";
+import { settle } from "@/lib/ui/messages";
 
 export type StudentOption = { id: string; label: string };
 
@@ -29,7 +30,7 @@ export function HomeworkStudents({
     setError(null);
     setSaved(false);
     startTransition(async () => {
-      const r = await setHomeworkStudentsAction(assignmentId, [...ticked]);
+      const r = await settle(setHomeworkStudentsAction(assignmentId, [...ticked]));
       if (!r.ok) setError(r.message);
       else {
         setSaved(true);

@@ -19,6 +19,7 @@ import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
 import { inputClass as input, breakText, muted } from "@/lib/ui/styles";
+import { settle } from "@/lib/ui/messages";
 
 const ACCEPT = ALLOWED_EXT.lecture.map((e) => "." + e).join(",");
 
@@ -67,7 +68,7 @@ export function UploadLectureForm() {
       }
     }
     startTransition(async () => {
-      const created = await createLectureAction({ title, description });
+      const created = await settle(createLectureAction({ title, description }));
       if (!created.ok) {
         setError(created.message);
         return;
@@ -76,12 +77,12 @@ export function UploadLectureForm() {
       const failed: string[] = [];
       for (const f of files) {
         setProgress({ name: f.name, pct: 0 });
-        const r = await uploadAndAttach(client, {
+        const r = await settle(uploadAndAttach(client, {
           target: "lecture",
           parentId: created.id,
           file: f,
           onProgress: (x) => setProgress({ name: f.name, pct: Math.round(x * 100) }),
-        });
+        }));
         if (!r.ok) failed.push(`The lecture was saved, but ${f.name} didn't upload. Add it again below. (${r.message})`);
       }
       setProgress(null);
@@ -141,13 +142,13 @@ function FileRowView({ lectureId, file }: { lectureId: string; file: Lecture["fi
       return;
     }
     startTransition(async () => {
-      const r = await uploadAndReplace(createBrowserSupabase(), {
+      const r = await settle(uploadAndReplace(createBrowserSupabase(), {
         target: "lecture",
         parentId: lectureId,
         fileId: file.id,
         file: f,
         onProgress: (x) => setProgress({ name: f.name, pct: Math.round(x * 100) }),
-      });
+      }));
       setProgress(null);
       if (!r.ok) setError(r.message);
       else router.refresh();
@@ -203,12 +204,12 @@ export function LectureCard({ lecture }: { lecture: Lecture }) {
     startTransition(async () => {
       const client = createBrowserSupabase();
       for (const f of files) {
-        const r = await uploadAndAttach(client, {
+        const r = await settle(uploadAndAttach(client, {
           target: "lecture",
           parentId: lecture.id,
           file: f,
           onProgress: (x) => setProgress({ name: f.name, pct: Math.round(x * 100) }),
-        });
+        }));
         if (!r.ok) {
           setError(`${f.name}: ${r.message}`);
           break;
@@ -224,11 +225,11 @@ export function LectureCard({ lecture }: { lecture: Lecture }) {
     const fd = new FormData(e.currentTarget);
     setError(null);
     startTransition(async () => {
-      const r = await updateLectureAction({
+      const r = await settle(updateLectureAction({
         id: lecture.id,
         title: String(fd.get("title") ?? ""),
         description: String(fd.get("description") ?? ""),
-      });
+      }));
       if (!r.ok) setError(r.message);
       else {
         setEditing(false);
@@ -240,7 +241,7 @@ export function LectureCard({ lecture }: { lecture: Lecture }) {
   function onDelete() {
     setError(null);
     startTransition(async () => {
-      const r = await deleteLectureAction(lecture.id);
+      const r = await settle(deleteLectureAction(lecture.id));
       if (!r.ok) {
         setError(r.message);
         setConfirming(false);

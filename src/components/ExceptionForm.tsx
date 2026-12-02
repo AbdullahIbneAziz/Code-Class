@@ -10,6 +10,7 @@ import { useHydrated } from "@/lib/ui/useHydrated";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { muted } from "@/lib/ui/styles";
+import { GENERIC_ERROR } from "@/lib/ui/messages";
 
 const parts = (iso: string | null) => (iso ? toUkInputParts(new Date(iso)) : undefined);
 
@@ -37,7 +38,12 @@ export function ExceptionForm(props: {
     fd.set("clear", clearRef.current ? "1" : "");
     clearRef.current = false;
     startTransition(async () => {
-      const r = await setExceptionAction(fd);
+      let r: ExceptionFormState;
+      try {
+        r = await setExceptionAction(fd);
+      } catch {
+        r = { ok: false, message: GENERIC_ERROR };
+      }
       setState(r);
       if (r?.ok) router.refresh();
     });

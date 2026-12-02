@@ -9,6 +9,7 @@ import { useHydrated } from "@/lib/ui/useHydrated";
 import { Field } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
 import { breakText, inputClass, muted } from "@/lib/ui/styles";
+import { GENERIC_ERROR, settle } from "@/lib/ui/messages";
 
 /** What both the homework and the class-test actions return. */
 export type AssignmentFormState =
@@ -48,7 +49,13 @@ export function useAssignmentForm<S extends AssignmentFormState>(o: {
       }
     }
     startTransition(async () => {
-      const r = await (o.create ? o.createAction(fd) : o.updateAction(fd));
+      let r: S;
+      try {
+        r = await (o.create ? o.createAction(fd) : o.updateAction(fd));
+      } catch {
+        setState({ ok: false, message: GENERIC_ERROR } as S);
+        return;
+      }
       setState(r);
       if (!r || !r.ok) return;
       if (!o.create) {
@@ -60,7 +67,7 @@ export function useAssignmentForm<S extends AssignmentFormState>(o: {
       let failed = false;
       for (const f of files) {
         setProgress(`Uploading ${f.name}…`);
-        const up = await uploadAndAttach(client, { target: "question", parentId: r.id, file: f });
+        const up = await settle(uploadAndAttach(client, { target: "question", parentId: r.id, file: f }));
         if (!up.ok) failed = true;
       }
       setProgress(null);

@@ -6,6 +6,7 @@ import { unlockSolutionForAllAction } from "@/actions/homework";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { useHydrated } from "@/lib/ui/useHydrated";
+import { settle } from "@/lib/ui/messages";
 
 export function UnlockSolution({ assignmentId, unlocked }: { assignmentId: string; unlocked: boolean }) {
   const router = useRouter();
@@ -17,7 +18,7 @@ export function UnlockSolution({ assignmentId, unlocked }: { assignmentId: strin
   function onConfirm() {
     setError(null);
     startTransition(async () => {
-      const r = await unlockSolutionForAllAction(assignmentId);
+      const r = await settle(unlockSolutionForAllAction(assignmentId));
       if (!r.ok) setError(r.message);
       else router.refresh();
       setConfirming(false);

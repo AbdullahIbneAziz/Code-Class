@@ -49,7 +49,7 @@ async function seed(
 
 /** notFound() after streaming starts keeps status 200 (Next adds noindex), so assert the 404 page itself. */
 async function expectNotFound(page: Page) {
-  await expect(page.getByText("This page could not be found.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "We couldn't find that page" })).toBeVisible();
   await expect(page.locator('meta[name="robots"][content="noindex"]')).not.toHaveCount(0);
 }
 

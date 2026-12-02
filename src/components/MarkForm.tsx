@@ -9,6 +9,7 @@ import { formatMark } from "@/lib/marking/format";
 import { useHydrated } from "@/lib/ui/useHydrated";
 import { Button } from "@/components/ui/Button";
 import { alertError, inputClass } from "@/lib/ui/styles";
+import { settle } from "@/lib/ui/messages";
 
 const field = inputClass;
 
@@ -32,13 +33,13 @@ export function MarkForm({ item }: { item: StudentItem }) {
     setRevisionError(false);
     setSaved(false);
     startTransition(async () => {
-      const r = await saveMarkAction({
+      const r = await settle(saveMarkAction({
         submissionId: item.submissionId!,
         assignmentId: item.assignmentId,
         expectedRevision: expected.current,
         mark,
         feedback,
-      });
+      }));
       if (r.ok) {
         setSaved(true);
         router.refresh();

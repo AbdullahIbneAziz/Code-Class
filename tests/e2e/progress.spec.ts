@@ -109,7 +109,8 @@ test("a student with no items sees zeros and dashes on home and /progress", asyn
   await expect(page.getByText("Nothing marked yet.")).toBeVisible();
   await page.goto("/progress");
   await expectTiles(page.locator("main"), ["0 Submitted", "0 Late", "0 Missed", "— HW avg", "— Test avg"]);
-  await expect(page.getByRole("row")).toHaveCount(1); // header only
+  await expect(page.getByText("Nothing here yet")).toBeVisible(); // empty state, no empty table
+  await expect(page.getByRole("row")).toHaveCount(0);
 });
 
 test("nav has My Progress", async ({ page }) => {
