@@ -14,6 +14,7 @@ import { LinkButton } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusTag } from "@/components/ui/StatusTag";
+import { itemKind } from "@/components/ItemStatus";
 import { breakText, linkButton, pageWrap, sectionTitle } from "@/lib/ui/styles";
 
 export default async function StudentHome() {
@@ -110,7 +111,7 @@ export default async function StudentHome() {
                   <span className="font-mono text-2xl font-bold">{markText(r.mark ?? 0, r.maxMarks)}</span>
                 </p>
                 <p className="mt-1">
-                  <StatusTag kind="ok">Marked</StatusTag>
+                  <StatusTag kind={itemKind(r)}>Marked</StatusTag>
                 </p>
                 {r.feedback && <p className={`mt-2 whitespace-pre-wrap text-sm ${breakText}`}>&ldquo;{r.feedback}&rdquo;</p>}
                 {solutions.has(r.assignmentId) && (

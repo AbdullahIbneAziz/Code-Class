@@ -39,7 +39,7 @@ export default async function TeacherHomeworkPage() {
                 {h.isScheduled ? (
                   <StatusTag kind="info">OPENS {formatUkDay(new Date(h.visibleFrom))}</StatusTag>
                 ) : (
-                  <StatusTag kind="mark">DUE {formatUkDay(new Date(h.dueAt))}</StatusTag>
+                  <StatusTag kind="neutral">DUE {formatUkDay(new Date(h.dueAt))}</StatusTag>
                 )}
                 <span className="font-mono text-sm font-bold">
                   {h.submittedCount}/{h.studentCount} submitted

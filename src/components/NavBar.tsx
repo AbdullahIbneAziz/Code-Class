@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 
 const exactOnly = new Set(["/", "/teacher"]);
 
@@ -13,11 +14,15 @@ function isActive(pathname: string, href: string) {
 /** Pill navigation; the current section carries aria-current="page". Scrolls sideways inside its own strip on a phone. */
 export function NavBar({ links, onDark = false }: { links: { href: string; label: string }[]; onDark?: boolean }) {
   const pathname = usePathname();
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    nav.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ inline: "nearest", block: "nearest" });
+  }, [pathname]);
   const pill = onDark
     ? "text-white hover:bg-white/15 aria-[current=page]:bg-white aria-[current=page]:text-on-fill"
     : "text-ink hover:bg-sun-soft aria-[current=page]:border-outline aria-[current=page]:bg-sun aria-[current=page]:text-on-fill";
   return (
-    <nav aria-label="Main" className="-mx-1 flex min-w-0 gap-1 overflow-x-auto px-1 py-1">
+    <nav ref={nav} aria-label="Main" className="-mx-2 flex min-w-0 gap-1 overflow-x-auto p-2">
       {links.map((l) => (
         <Link
           key={l.href}

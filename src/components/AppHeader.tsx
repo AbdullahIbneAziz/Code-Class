@@ -13,7 +13,7 @@ type NavLink = { href: string; label: string };
 export function HeaderFrame({ variant, links = [], right }: { variant: Variant; links?: NavLink[]; right?: React.ReactNode }) {
   const teacher = variant === "teacher";
   return (
-    <header className={`border-b-2 border-outline px-4 py-2 ${teacher ? "bg-on-fill text-white" : "bg-surface text-ink"}`}>
+    <header className={`border-b-2 border-outline px-4 py-2 ${teacher ? "cc-on-ink bg-on-fill text-white" : "bg-surface text-ink"}`}>
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-4 gap-y-1">
         <Link href={teacher ? "/teacher" : "/"} className="inline-flex min-h-11 items-center gap-2">
           <Logo onDark={teacher} />
@@ -65,5 +65,5 @@ export async function AppHeader({ variant, links, back = true }: { variant: Vari
     );
   }
   const { data: p } = await supabase.from("profiles").select("display_name").eq("id", data.user.id).maybeSingle();
-  return <HeaderFrame variant={variant} links={links} right={<UserMenu id={data.user.id} name={p?.display_name ?? ""} />} />;
+  return <HeaderFrame variant={variant} links={links} right={<UserMenu id={data.user.id} name={p?.display_name ?? ""} onDark={variant === "teacher"} />} />;
 }

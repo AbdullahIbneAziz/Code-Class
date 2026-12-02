@@ -138,3 +138,8 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* The teacher header is navy in both modes: the global blue ring is 2.78:1 there, sun is well above 3:1. */
+.cc-on-ink :focus-visible {
+  outline-color: var(--cc-sun);
+}

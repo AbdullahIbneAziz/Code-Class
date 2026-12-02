@@ -41,7 +41,7 @@ function TempPassword({
   return (
     <Notice tone="once" role="status" title={title}>
       <p className="mt-1">
-        <StatusTag kind="mark">SHOWN ONCE</StatusTag>
+        <StatusTag kind="info">SHOWN ONCE</StatusTag>
       </p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         {username ? (
