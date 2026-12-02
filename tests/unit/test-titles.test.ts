@@ -11,7 +11,7 @@ describe("sweep test-title matching", () => {
   });
 
   it("the LIKE pattern escapes the underscore wildcard", () => {
-    expect(TEST_TITLE_LIKE).toBe("t\_%");
+    expect(TEST_TITLE_LIKE).toBe("t\\_%");
     expect(TEST_TITLE_LIKE).not.toBe("t_%");
   });
 });
