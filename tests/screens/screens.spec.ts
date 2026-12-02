@@ -52,6 +52,7 @@ async function shoot(page: Page, group: string, name: string, project: string) {
   const dir = `screens-out/${group}`;
   mkdirSync(dir, { recursive: true });
   await page.waitForLoadState("networkidle");
+  await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" }); // hide the Next dev indicator in screenshots only
   await page.screenshot({ path: `${dir}/${name}-${project}.png`, fullPage: true });
 }
 
@@ -87,7 +88,7 @@ async function visit(page: Page, group: string, project: string, pages: [string,
 test("login page", async ({ page }, info) => {
   test.skip(!inGroup("kit", "student", "teacher"), "not in this group");
   await page.goto("/login");
-  await shoot(page, GROUP === "all" ? "kit" : GROUP, "login", info.project.name);
+  await shoot(page, GROUP, "login", info.project.name);
 });
 
 test("teacher pages", async ({ page }, info) => {

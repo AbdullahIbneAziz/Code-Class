@@ -1,10 +1,30 @@
-import Link from "next/link";
+"use client";
 
-export function NavBar({ links }: { links: { href: string; label: string }[] }) {
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const exactOnly = new Set(["/", "/teacher"]);
+
+function isActive(pathname: string, href: string) {
+  if (exactOnly.has(href)) return pathname === href;
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** Pill navigation; the current section carries aria-current="page". Scrolls sideways inside its own strip on a phone. */
+export function NavBar({ links, onDark = false }: { links: { href: string; label: string }[]; onDark?: boolean }) {
+  const pathname = usePathname();
+  const pill = onDark
+    ? "text-white hover:bg-white/15 aria-[current=page]:bg-white aria-[current=page]:text-on-fill"
+    : "text-ink hover:bg-sun-soft aria-[current=page]:border-outline aria-[current=page]:bg-sun aria-[current=page]:text-on-fill";
   return (
-    <nav aria-label="Main" className="flex flex-wrap gap-x-4 border-b border-black/10 px-4 py-0 text-sm dark:border-white/15">
+    <nav aria-label="Main" className="-mx-1 flex min-w-0 gap-1 overflow-x-auto px-1 py-1">
       {links.map((l) => (
-        <Link key={l.href} href={l.href} className="inline-flex min-h-10 items-center underline-offset-4 hover:underline">
+        <Link
+          key={l.href}
+          href={l.href}
+          aria-current={isActive(pathname, l.href) ? "page" : undefined}
+          className={`inline-flex min-h-11 shrink-0 items-center rounded-full border-2 border-transparent px-4 font-display text-sm font-bold whitespace-nowrap ${pill}`}
+        >
           {l.label}
         </Link>
       ))}

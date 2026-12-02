@@ -52,23 +52,26 @@ async function expectNavTouchable(page: Page, count: number) {
   await expect(links).toHaveCount(count);
   for (let i = 0; i < count; i++) {
     const box = await links.nth(i).boundingBox();
-    expect(box?.height ?? 0).toBeGreaterThanOrEqual(40);
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
   }
-  // wrapped: not all links share one row
+  // one horizontally scrollable strip: every pill on one row, the strip itself fits the screen
   const tops = new Set<number>();
   for (let i = 0; i < count; i++) tops.add(Math.round((await links.nth(i).boundingBox())!.y));
-  expect(tops.size).toBeGreaterThan(1);
+  expect(tops.size).toBe(1);
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await expectInViewport(page, nav);
+  expect(await nav.evaluate((n) => getComputedStyle(n).overflowX)).toBe("auto");
   expect(await noSidewaysScroll(page)).toBe(true);
 }
 
-test("teacher nav wraps and every link is at least 40 px tall", async ({ page }) => {
+test("teacher nav is one scrollable strip and every link is at least 44 px tall", async ({ page }) => {
   const u = await makeTestUser("teacher");
   await loginVia(page, u.username, u.password);
   await page.waitForURL("**/teacher");
   await expectNavTouchable(page, 6);
 });
 
-test("student nav wraps", async ({ page }) => {
+test("student nav is one scrollable strip", async ({ page }) => {
   const u = await makeTestUser("student");
   await loginVia(page, u.username, u.password);
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
@@ -84,7 +87,7 @@ test("the header fits with a 60-character display name", async ({ page }) => {
   for (const el of [page.getByRole("link", { name: "My account" }), page.getByRole("button", { name: "Sign out" })]) {
     const box = (await el.boundingBox())!;
     expect(box.x + box.width).toBeLessThanOrEqual(vw);
-    expect(box.height).toBeGreaterThanOrEqual(40);
+    expect(box.height).toBeGreaterThanOrEqual(44);
   }
 });
 

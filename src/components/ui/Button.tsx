@@ -9,8 +9,8 @@ const base =
 const variants: Record<Variant, string> = {
   primary: "bg-brand text-white hover:bg-brand-strong",
   secondary: "bg-surface text-ink hover:bg-sun-soft",
-  // text-on-danger flips to ink in dark mode so the pair stays AA
-  danger: "bg-danger text-on-danger hover:brightness-95",
+  // text-on-danger flips to ink in dark mode; hover swaps to the danger-text token (no brightness filter) so both modes stay AA
+  danger: "bg-danger text-on-danger hover:bg-danger-text",
 };
 const sizes: Record<Size, string> = { md: "px-5 py-2 text-base", sm: "px-4 text-sm" };
 
