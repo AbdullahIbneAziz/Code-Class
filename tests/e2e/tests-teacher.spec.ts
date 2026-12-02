@@ -185,7 +185,7 @@ test("nav has Tests, and the dashboard links to New class test", async ({ page }
   await page.getByRole("link", { name: "Tests", exact: true }).click();
   await expectPath(page, "/teacher/tests");
   await page.goto("/teacher");
-  await page.getByRole("link", { name: "+ New class test" }).click();
+  await page.getByRole("link", { name: "New class test", exact: true }).click();
   await expectPath(page, "/teacher/tests/new");
 });
 

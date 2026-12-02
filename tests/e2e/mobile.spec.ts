@@ -253,7 +253,12 @@ test("the BST/GMT radios fit on a phone", async ({ page }) => {
 async function expectTitleFits(page: Page, url: string, title: string, exact = true) {
   const els = await page.getByText(title, { exact }).all(); // the marking queue shows "title, student" in one element
   expect(els.length, `${url} should show the seeded long title`).toBeGreaterThan(0);
-  for (const el of els) await expectTextFits(page, el);
+  for (const el of els) {
+    // Inside a scrolling region (the status grid) the text may sit past the edge; the region itself must fit.
+    const region = el.locator("xpath=ancestor::*[@role='region'][1]");
+    if ((await region.count()) > 0) await expectInViewport(page, region);
+    else await expectTextFits(page, el);
+  }
 }
 
 async function seedSweepData() {
@@ -291,7 +296,7 @@ test("every teacher page fits a phone", async ({ page }) => {
   await asTeacher(page);
   const heading = (name: string | RegExp, exact = false) => page.getByRole("heading", { level: 1, name, exact });
   const pages: [string, Locator][] = [
-    ["/teacher", heading("Teacher dashboard", true)],
+    ["/teacher", heading(/^(Morning|Afternoon|Evening), /)],
     ["/teacher/students", heading("Students", true)],
     ["/teacher/lectures", heading("Lectures", true)],
     ["/teacher/homework", heading("Homework", true)],
@@ -315,6 +320,12 @@ test("every teacher page fits a phone", async ({ page }) => {
     await expectNoHorizontalOverflow(page, ready);
     for (const title of longTitles[url] ?? []) await expectTitleFits(page, url, title, url !== "/teacher/marking");
   }
+  // The status grid scrolls inside its own box and a 60-character student name wraps inside the name column.
+  await page.goto("/teacher");
+  const gridBox = page.getByRole("region", { name: "Homework status grid" });
+  await expect(gridBox).toBeVisible();
+  await expectInViewport(page, gridBox);
+  await expectTextFits(page, gridBox.getByRole("rowheader", { name: "S".repeat(60) }));
 });
 
 test("every student page fits a phone", async ({ page }) => {

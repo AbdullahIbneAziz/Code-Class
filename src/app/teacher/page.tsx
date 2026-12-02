@@ -4,35 +4,34 @@ import { cleanUpFilesAction, maybeCleanUp } from "@/actions/maintenance";
 import { requireTeacher } from "@/lib/accounts/guard";
 import { isDueForDeletion } from "@/lib/accounts/retention";
 import { CleanUpFiles } from "@/components/CleanUpFiles";
+import { HomeworkStatusGrid } from "@/components/HomeworkStatusGrid";
 import { MarkingQueue } from "@/components/MarkingQueue";
 import { UkTime } from "@/components/UkTime";
 import { UnlockSolution } from "@/components/UnlockSolution";
+import { LinkButton } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Notice } from "@/components/ui/Notice";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { StatTile } from "@/components/ui/StatTile";
+import { toGrid } from "@/lib/homework/grid";
 import { listHomeworkStatus } from "@/lib/homework/queries";
-import { itemLabel } from "@/lib/homework/status";
 import { listMarkingQueue } from "@/lib/marking/queries";
 import { formatPct } from "@/lib/progress/format";
 import { listStudentsAtAGlance } from "@/lib/progress/queries";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { lastBackupView } from "@/lib/maintenance/last-backup";
 import { lastSeenLabel } from "@/lib/time/uk";
-import {
-  alertError,
-  alertWarn,
-  breakText,
-  buttonBase as button,
-  cardClass,
-  linkButton,
-  muted,
-  noticeDanger,
-} from "@/lib/ui/styles";
+import { partOfDay, weekOfLabel } from "@/lib/ui/greeting";
+import { breakText, linkButton, muted, sectionTitle } from "@/lib/ui/styles";
 
-const cell = "px-2 py-1 text-left";
+const cell = "px-2 py-2 text-left";
 
 export default async function TeacherHome() {
   const client = await createServerSupabase();
   await connection();
   const now = new Date();
-  const [queue, glance, homework, deactivated, lastCleanup, lastBackup, isTeacher] = await Promise.all([
+  const [queue, glance, homework, deactivated, lastCleanup, lastBackup, isTeacher, me] = await Promise.all([
     listMarkingQueue(client),
     listStudentsAtAGlance(client),
     listHomeworkStatus(client, 5, now),
@@ -43,6 +42,13 @@ export default async function TeacherHome() {
       () => true,
       () => false,
     ),
+    client.auth.getUser().then(({ data }) =>
+      client
+        .from("profiles")
+        .select("display_name")
+        .eq("id", data.user?.id ?? "")
+        .maybeSingle(),
+    ),
   ]);
   // The layout's guard runs in parallel with this page, so check again before scheduling admin work.
   // after() runs once the response is sent; maybeCleanUp never throws.
@@ -50,60 +56,90 @@ export default async function TeacherHome() {
   const lastCleanupAt = (lastCleanup.data?.value as string | null | undefined) ?? null;
   const lastCleanupValid = lastCleanupAt !== null && !Number.isNaN(new Date(lastCleanupAt).getTime());
   const backup = lastBackupView((lastBackup.data?.value as string | null | undefined) ?? null, now.getTime());
-  const backupClass =
-    backup.level === "red"
-      ? `${noticeDanger} p-2 ${alertError}`
-      : backup.level === "amber"
-        ? `rounded border p-2 ${alertWarn}`
-        : muted;
   const dueCount = (deactivated.data ?? []).filter((r) =>
     isDueForDeletion(r.deactivated_at as string | null, now.getTime()),
   ).length;
+  const grid = toGrid(homework);
+  const sum = (k: "submitted" | "late" | "missed") => glance.reduce((n, g) => n + g.progress[k], 0);
+  const teacherName = (me.data?.display_name as string | null | undefined) || "teacher";
 
   return (
     <main>
-      <h1 className="text-2xl font-semibold">Teacher dashboard</h1>
-      <p className="mt-3">
-        <Link href="/teacher/lectures" className={button}>
-          + Upload lecture
-        </Link>
-      </p>
-      <p className="mt-3">
-        <Link href="/teacher/homework/new" className={button}>
-          + New homework
-        </Link>
-      </p>
-      <p className="mt-3">
-        <Link href="/teacher/tests/new" className={button}>
-          + New class test
-        </Link>
-      </p>
-      <p className="mt-3">
-        <Link href="/teacher/students" className={linkButton}>
-          Students
-        </Link>
-      </p>
-      {dueCount >= 1 && (
-        <p className={`mt-3 ${noticeDanger} text-sm`} data-testid="due-notice">
-          {`${dueCount} ${dueCount === 1 ? "student" : "students"} due for deletion. See Students.`}
-        </p>
-      )}
+      <PageHeader
+        eyebrow={`Week of ${weekOfLabel(now, "Europe/London")}`}
+        title={`${partOfDay(now, "Asia/Dhaka")}, ${teacherName}.`}
+        highlight={queue.length >= 1 ? `${queue.length} to mark.` : "All marked."}
+        actions={
+          <>
+            <LinkButton href="/teacher/lectures" variant="secondary">
+              Upload lecture
+            </LinkButton>
+            <LinkButton href="/teacher/tests/new" variant="secondary">
+              New class test
+            </LinkButton>
+            <LinkButton href="/teacher/homework/new">New homework</LinkButton>
+          </>
+        }
+      />
 
-      <p className={`mt-3 text-sm ${backupClass}`} data-testid="last-backup" data-level={backup.level}>
-        {backup.text}
-      </p>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatTile label="To mark" value={queue.length} tone="sun" href="/teacher/marking" />
+        <StatTile label="Handed in" value={sum("submitted")} />
+        <StatTile label="Late" value={sum("late")} />
+        <StatTile label="Missed" value={sum("missed")} />
+      </div>
 
-      <section className="mt-3">
-        <p className="text-sm" data-testid="last-cleanup">
-          {lastCleanupValid ? (
-            <>
-              Files last cleaned up <UkTime at={lastCleanupAt!} teacher />
-            </>
+      <div className="mt-6 flex flex-col gap-3">
+        {dueCount >= 1 && (
+          <div data-testid="due-notice">
+            <Notice tone="error">{`${dueCount} ${dueCount === 1 ? "student" : "students"} due for deletion. See Students.`}</Notice>
+          </div>
+        )}
+        <div data-testid="last-backup" data-level={backup.level}>
+          {backup.level === "red" ? (
+            <Notice tone="error">{backup.text}</Notice>
+          ) : backup.level === "amber" ? (
+            <Notice tone="warn">{backup.text}</Notice>
           ) : (
-            "Files last cleaned up: never"
+            <p className={`font-mono text-sm ${muted}`}>{backup.text}</p>
           )}
-        </p>
-        <CleanUpFiles action={cleanUpFilesAction} />
+        </div>
+      </div>
+
+      <section className="mt-8">
+        <h2 className={sectionTitle}>Homework status</h2>
+        <p className={`mt-1 text-sm ${muted}`}>Who&apos;s keeping up</p>
+        {homework.length === 0 ? (
+          <div className="mt-3">
+            <EmptyState title="No homework yet.">
+              <LinkButton href="/teacher/homework/new" className="mt-3">
+                New homework
+              </LinkButton>
+            </EmptyState>
+          </div>
+        ) : (
+          <>
+            <div className="mt-3">
+              <HomeworkStatusGrid grid={grid} />
+            </div>
+            <ul className="mt-4 flex flex-col gap-3">
+              {homework.map((h) => (
+                <Card as="li" key={h.id}>
+                  <p className={`font-display font-bold ${breakText}`}>
+                    <Link href={`/teacher/homework/${h.id}`} className="text-link underline underline-offset-2">
+                      {h.title}
+                    </Link>
+                  </p>
+                  <p className="mt-1 text-sm">
+                    Due <UkTime at={h.dueAt} teacher />
+                  </p>
+                  <p className="mt-1 text-sm">Solution: {h.solutionUploaded ? "uploaded" : "not uploaded"}</p>
+                  <UnlockSolution assignmentId={h.id} unlocked={h.solutionUnlockedForAll} />
+                </Card>
+              ))}
+            </ul>
+          </>
+        )}
       </section>
 
       <MarkingQueue items={queue} />
@@ -114,11 +150,16 @@ export default async function TeacherHome() {
       </p>
 
       <section className="mt-8">
-        <h2 className="text-lg font-semibold">Students at a glance</h2>
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full text-sm">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 className={sectionTitle}>Students at a glance</h2>
+          <Link href="/teacher/students" className={linkButton}>
+            Students
+          </Link>
+        </div>
+        <div className="mt-3 overflow-x-auto rounded-[14px] border-2 border-outline bg-surface">
+          <table className="w-full min-w-[40rem] text-sm">
             <thead>
-              <tr>
+              <tr className="bg-info font-mono text-xs uppercase">
                 {["Student", "Submitted", "Late", "Missed", "HW avg", "Test avg", "Last login"].map((h) => (
                   <th key={h} scope="col" className={cell}>
                     {h}
@@ -128,8 +169,8 @@ export default async function TeacherHome() {
             </thead>
             <tbody>
               {glance.map((g) => (
-                <tr key={g.studentId} className="border-t border-black/10 dark:border-white/15">
-                  <th scope="row" className={`${cell} font-medium ${breakText}`}>
+                <tr key={g.studentId} className="border-t-2 border-line">
+                  <th scope="row" className={`${cell} font-bold ${breakText}`}>
                     {g.displayName}
                   </th>
                   <td className={cell}>{g.progress.submitted}</td>
@@ -146,26 +187,16 @@ export default async function TeacherHome() {
       </section>
 
       <section className="mt-8">
-        <h2 className="text-lg font-semibold">Homework status</h2>
-        <ul className="mt-3 flex flex-col gap-4">
-          {homework.map((h) => (
-            <li key={h.id} className={cardClass}>
-              <p className={`font-medium ${breakText}`}>
-                <Link href={`/teacher/homework/${h.id}`} className="underline">
-                  {h.title}
-                </Link>
-              </p>
-              <p className="mt-1 text-sm">
-                Due <UkTime at={h.dueAt} teacher />
-              </p>
-              <p className={`mt-1 text-sm ${breakText}`}>
-                {h.students.map((s) => `${s.studentName}${s.studentIsActive ? "" : " (inactive)"}: ${itemLabel(s)}`).join(" · ")}
-              </p>
-              <p className="mt-1 text-sm">Solution: {h.solutionUploaded ? "uploaded" : "not uploaded"}</p>
-              <UnlockSolution assignmentId={h.id} unlocked={h.solutionUnlockedForAll} />
-            </li>
-          ))}
-        </ul>
+        <p className="text-sm" data-testid="last-cleanup">
+          {lastCleanupValid ? (
+            <>
+              Files last cleaned up <UkTime at={lastCleanupAt!} teacher />
+            </>
+          ) : (
+            "Files last cleaned up: never"
+          )}
+        </p>
+        <CleanUpFiles action={cleanUpFilesAction} />
       </section>
     </main>
   );

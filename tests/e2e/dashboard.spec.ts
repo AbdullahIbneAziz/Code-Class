@@ -39,11 +39,13 @@ async function seed(partial: Parameters<typeof adminSeedAssignment>[0] = {}, stu
 async function openDashboard(page: Page) {
   await loginVia(page, teacher.username, teacher.password);
   await expectPath(page, "/teacher");
-  await expect(page.getByRole("heading", { name: "Teacher dashboard" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^(Morning|Afternoon|Evening), / })).toBeVisible();
 }
 
 const queueSection = (page: Page) =>
   page.locator("section", { has: page.getByRole("heading", { name: /^Needs marking \(\d+\)$/ }) });
+const glanceSection = (page: Page) =>
+  page.locator("section", { has: page.getByRole("heading", { name: "Students at a glance" }) });
 const countOf = async (page: Page) => {
   const t = await page.getByRole("heading", { name: /^Needs marking \(\d+\)$/ }).textContent();
   return Number(/\((\d+)\)/.exec(t ?? "")![1]);
@@ -92,7 +94,7 @@ test("students at a glance shows the view's numbers", async ({ page, browser }) 
   await other.close();
 
   await openDashboard(page);
-  const row = page.getByRole("row", { name: new RegExp(name) });
+  const row = glanceSection(page).getByRole("row", { name: new RegExp(name) });
   await expect(row).toBeVisible();
   const cells = row.getByRole("cell");
   await expect(cells.nth(0)).toHaveText("2");
@@ -107,13 +109,13 @@ test("a new student with no items shows zeros and dashes", async ({ page }) => {
   const name = `t_name_${hex()}`;
   await makeTestUser("student", { displayName: name });
   await openDashboard(page);
-  const row = page.getByRole("row", { name: new RegExp(name) });
+  const row = glanceSection(page).getByRole("row", { name: new RegExp(name) });
   await expect(row).toBeVisible();
   const cells = row.getByRole("cell");
   const texts = await cells.allTextContents();
   expect(texts).toEqual(["0", "0", "0", "—", "—", "Never"]);
   for (const h of ["Student", "Submitted", "Late", "Missed", "HW avg", "Test avg", "Last login"]) {
-    await expect(page.getByRole("columnheader", { name: h, exact: true })).toBeVisible();
+    await expect(glanceSection(page).getByRole("columnheader", { name: h, exact: true })).toBeVisible();
   }
 });
 
@@ -127,7 +129,7 @@ test("homework status lists the seeded homework with each student's status and t
   const item = section.getByRole("listitem").filter({ has: page.getByRole("link", { name: s.title }) });
   await expect(item).toBeVisible();
   await expect(item.getByRole("link", { name: s.title })).toHaveAttribute("href", `/teacher/homework/${s.id}`);
-  await expect(item).toContainText(`${s.name}: `);
+  await expect(section.getByRole("cell", { name: `${s.name}, ${s.title}: Missed` })).toContainText("MISSED");
   await expect(item).toContainText("Solution: uploaded");
   const unlock = item.getByRole("button", { name: "Unlock solution for everyone" });
   await expect(unlock).toBeEnabled({ timeout: 20_000 });
@@ -136,6 +138,28 @@ test("homework status lists the seeded homework with each student's status and t
   await expect(item.getByText(/^Unlocked for everyone/)).toBeVisible({ timeout: 20_000 });
   const { data } = await adminClient().from("assignments").select("solution_unlocked_for_all").eq("id", s.id).single();
   expect(data?.solution_unlocked_for_all).toBe(true);
+});
+
+test("the status grid shows a marked, a late and a to-mark cell in words", async ({ page }) => {
+  const name = `t_name_${hex()}`;
+  const student = await makeTestUser("student", { displayName: name });
+  const who = { id: student.id, name };
+  const due = { visible_from: ago(6), opens_at: ago(5), due_at: ago(2) };
+  const marked = await seed(due, who);
+  await adminSeedSubmission(marked.id, student.id, { submittedAt: ago(3), mark: 8, markedAt: ago(0.5) });
+  const late = await seed(due, who);
+  await adminSeedSubmission(late.id, student.id, { submittedAt: ago(1) });
+  const toMark = await seed(due, who);
+  await adminSeedSubmission(toMark.id, student.id, { submittedAt: ago(3) });
+
+  await openDashboard(page);
+  const grid = page.getByRole("region", { name: "Homework status grid" });
+  const cellOf = (hw: { title: string }) => grid.getByRole("cell", { name: new RegExp(`^${name}, ${hw.title}: `) });
+  await expect(cellOf(marked)).toContainText("8/10");
+  await expect(cellOf(marked)).toHaveAccessibleName(/Marked 8[/]10/);
+  await expect(cellOf(late)).toContainText("LATE");
+  await expect(cellOf(late)).toHaveAccessibleName(/Submitted · Late/);
+  await expect(cellOf(toMark)).toContainText("MARK");
 });
 
 // Static skip: writes app_meta.last_backup_at, so it must never run against the live project (BASE_URL set).

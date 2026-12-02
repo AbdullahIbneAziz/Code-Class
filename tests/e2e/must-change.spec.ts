@@ -39,7 +39,7 @@ test("teacher visiting / is sent to /teacher", async ({ page }) => {
   await expectPath(page, "/teacher");
   await page.goto("/");
   await expectPath(page, "/teacher");
-  await expect(page.getByText("Teacher dashboard")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^(Morning|Afternoon|Evening), / })).toBeVisible();
   await expect(page.getByRole("link", { name: /students/i }).first()).toHaveAttribute("href", "/teacher/students");
 });
 
