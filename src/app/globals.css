@@ -22,6 +22,7 @@
   --cc-late-soft: #FFE0D6;
   --cc-late-hatch: rgba(255,107,74,.45);
   --cc-danger: #B0172F;
+  --cc-on-danger: #FFFFFF;
   --cc-danger-soft: #FCE3E8;
   --cc-danger-text: #8F1026;
   --cc-info: #E4EAFF;
@@ -55,6 +56,7 @@
     --cc-late-soft: #4A2520;
     --cc-late-hatch: rgba(255,107,74,.28);
     --cc-danger: #E0566B;
+    --cc-on-danger: #0E1A3A;
     --cc-danger-soft: #4A1826;
     --cc-danger-text: #FF9DAD;
     --cc-info: #1D2D66;
@@ -88,6 +90,7 @@
   --color-late-soft: var(--cc-late-soft);
   --color-late-hatch: var(--cc-late-hatch);
   --color-danger: var(--cc-danger);
+  --color-on-danger: var(--cc-on-danger);
   --color-danger-soft: var(--cc-danger-soft);
   --color-danger-text: var(--cc-danger-text);
   --color-info: var(--cc-info);
@@ -116,6 +119,11 @@ body {
   color: var(--cc-ink);
   font-family: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
   font-size: 16px;
+}
+
+/* Late status: coral hatch (never colour alone: the tag also says "Late"). */
+.cc-hatch {
+  background-image: repeating-linear-gradient(-45deg, var(--cc-late-hatch) 0 5px, transparent 5px 10px);
 }
 
 :focus-visible {

@@ -10,7 +10,7 @@ export type TokenName =
   | "sun" | "sun-soft" | "lilac" | "mint"
   | "ok" | "ok-soft" | "ok-text"
   | "late" | "late-soft" | "late-hatch"
-  | "danger" | "danger-soft" | "danger-text"
+  | "danger" | "on-danger" | "danger-soft" | "danger-text"
   | "info" | "muted" | "secondary" | "faint"
   | "line" | "empty" | "outline" | "shadow";
 
@@ -34,6 +34,7 @@ export const lightTokens: Record<TokenName, string> = {
   "late-soft": "#FFE0D6",
   "late-hatch": "rgba(255,107,74,.45)",
   danger: "#B0172F",
+  "on-danger": "#FFFFFF",
   "danger-soft": "#FCE3E8",
   "danger-text": "#8F1026",
   info: "#E4EAFF",
@@ -66,6 +67,7 @@ export const darkTokens: Record<TokenName, string> = {
   "late-soft": "#4A2520",
   "late-hatch": "rgba(255,107,74,.28)",
   danger: "#E0566B",
+  "on-danger": "#0E1A3A",
   "danger-soft": "#4A1826",
   "danger-text": "#FF9DAD",
   info: "#1D2D66",
@@ -110,6 +112,7 @@ export const contrastPairs: { fg: TokenName; bg: TokenName; min: 3 | 4.5 }[] = [
   { fg: "outline", bg: "surface", min: 3 },
   { fg: "empty", bg: "page", min: 3 },
   { fg: "empty", bg: "surface", min: 3 },
+  { fg: "on-danger", bg: "danger", min: 4.5 },
   { fg: "danger", bg: "surface", min: 3 },
 ];
 

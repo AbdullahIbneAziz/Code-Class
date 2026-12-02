@@ -138,7 +138,7 @@ describe("globals.css mirrors tokens.ts", () => {
   const dark = css.slice(css.indexOf("prefers-color-scheme: dark"));
   const light = css.slice(0, css.indexOf("prefers-color-scheme: dark"));
   const read = (block: string, name: string) =>
-    new RegExp(`--cc-${name}:\s*([^;]+);`).exec(block)?.[1].trim().replace(/\s+/g, "");
+    new RegExp(String.raw`--cc-${name}:\s*([^;]+);`).exec(block)?.[1].trim().replace(/\s+/g, "");
   for (const [mode, block, tokens] of [["light", light, lightTokens], ["dark", dark, darkTokens]] as const) {
     it(`declares every token for ${mode}`, () => {
       for (const name of Object.keys(tokens) as TokenName[]) {

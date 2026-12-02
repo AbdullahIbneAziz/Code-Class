@@ -257,3 +257,6 @@ next-env.d.ts
 
 # ruflo / claude-flow local tool data (may hold private notes; never commit)
 .claude-flow/
+
+# Screenshot harness output (npm run screens)
+/screens-out/
