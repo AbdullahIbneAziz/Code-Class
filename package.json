@@ -11,10 +11,12 @@
     "test:db": "vitest run tests/db",
     "test:api": "vitest run tests/api --no-file-parallelism",
     "test:cleanup": "vitest run tests/cleanup",
+    "test:backup": "vitest run tests/backup",
     "test:e2e": "playwright test",
     "db:push": "tsx scripts/db-push.ts",
     "db:push:test": "tsx scripts/db-push-test.ts",
     "test:sweep": "tsx scripts/sweep-test-data.ts",
+    "backup": "tsx scripts/backup.ts",
     "phase0": "tsx scripts/phase0-login-proof.ts",
     "create-teacher": "tsx scripts/create-teacher.ts",
     "reset-teacher-password": "tsx scripts/reset-teacher-password.ts"
