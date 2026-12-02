@@ -254,3 +254,6 @@ next-env.d.ts
 
 # Backup/restore script modules (the Python template above ignores every lib/)
 !scripts/lib/
+
+# ruflo / claude-flow local tool data (may hold private notes; never commit)
+.claude-flow/
