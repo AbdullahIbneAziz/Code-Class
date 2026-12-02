@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { assertTestTarget, isLiveSuiteFile, LIVE_PROJECT_REF, resolveEnvFile, resolveLiveSuiteEnv } from "../env";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import {
+  assertTestTarget,
+  isLiveSuiteFile,
+  LIVE_DIR,
+  LIVE_PROJECT_REF,
+  liveSuiteTarget,
+  resolveEnvFile,
+  resolveLiveSuiteEnv,
+} from "../env";
 
 const MSG = "Tests must run against the test database (.env.test.local), never the live project.";
 const ok = {
@@ -66,18 +76,21 @@ describe("vitest never loads .env.local outside tests/live", () => {
 });
 
 describe("resolveLiveSuiteEnv", () => {
-  const file = "I:\\Programming Platform\\tests\\live\\access.live.test.ts";
+  const file = path.join(LIVE_DIR, "access.live.test.ts");
   const on = { ALLOW_LIVE_DB: "1", CODECLASS_LIVE_SUITE: "1" };
-  it("recognises only files directly under tests/live", () => {
+  it("recognises only files under the resolved tests/live folder", () => {
     expect(isLiveSuiteFile(file)).toBe(true);
-    expect(isLiveSuiteFile("/repo/tests/live/x.live.test.ts")).toBe(true);
-    expect(isLiveSuiteFile("/repo/tests/api/storage.test.ts")).toBe(false);
-    expect(isLiveSuiteFile("/repo/tests/live-ish/x.ts")).toBe(false);
+    expect(isLiveSuiteFile(path.join(LIVE_DIR, "sub", "x.test.ts"))).toBe(true);
+    expect(isLiveSuiteFile(path.join(LIVE_DIR, "..", "api", "storage.test.ts"))).toBe(false);
+    expect(isLiveSuiteFile(path.join(LIVE_DIR, "..", "live-ish", "x.test.ts"))).toBe(false);
+    expect(isLiveSuiteFile(LIVE_DIR)).toBe(false);
+    expect(isLiveSuiteFile("")).toBe(false);
   });
-  it("refuses without ALLOW_LIVE_DB=1, without the npm-script marker, or from another folder", () => {
+  it("refuses without ALLOW_LIVE_DB=1, the marker, or a test file under tests/live", () => {
     expect(() => resolveLiveSuiteEnv({ CODECLASS_LIVE_SUITE: "1" }, file)).toThrow(/ALLOW_LIVE_DB=1/);
     expect(() => resolveLiveSuiteEnv({ ALLOW_LIVE_DB: "1" }, file)).toThrow(/npm run test:live/);
-    expect(() => resolveLiveSuiteEnv(on, "/repo/tests/api/storage.test.ts")).toThrow(/tests\/live/);
+    expect(() => resolveLiveSuiteEnv(on, path.join(LIVE_DIR, "..", "api", "storage.test.ts"))).toThrow(/tests\/live/);
+    expect(() => resolveLiveSuiteEnv(on, undefined)).toThrow(/tests\/live/);
   });
   it("loads .env.local when allowed, or the test env with LIVE_SUITE_TARGET=test", () => {
     expect(resolveLiveSuiteEnv(on, file)).toEqual({ file: ".env.local", live: true });
@@ -85,5 +98,31 @@ describe("resolveLiveSuiteEnv", () => {
       file: ".env.test.local",
       live: false,
     });
+  });
+  it("rejects any LIVE_SUITE_TARGET other than unset or exactly test", () => {
+    for (const bad of ["TEST", "codeclass-test", "test ", "live", ""]) {
+      expect(() => liveSuiteTarget({ LIVE_SUITE_TARGET: bad }), JSON.stringify(bad)).toThrow(/exactly "test"/);
+      expect(() => resolveLiveSuiteEnv({ ...on, LIVE_SUITE_TARGET: bad }, file)).toThrow(/exactly "test"/);
+    }
+    expect(liveSuiteTarget({})).toBe("live");
+    expect(liveSuiteTarget({ LIVE_SUITE_TARGET: "test" })).toBe("test");
+  });
+});
+
+describe("loadLiveSuiteEnv is confined to tests/live", () => {
+  it("is not referenced by any file in src, scripts or tests outside tests/live", () => {
+    const root = path.resolve(LIVE_DIR, "..", "..");
+    const allowed = new Set([path.resolve(root, "tests", "env.ts"), path.resolve(root, "tests", "unit", "test-env.test.ts")]);
+    const walk = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+        const f = path.join(dir, e.name);
+        if (e.isDirectory()) return e.name === "node_modules" || e.name === ".next" ? [] : walk(f);
+        return /\.(ts|tsx|js|mjs|cjs|mts|cts)$/.test(e.name) ? [f] : [];
+      });
+    const offenders = ["src", "scripts", "tests"]
+      .flatMap((d) => walk(path.join(root, d)))
+      .filter((f) => !allowed.has(f) && !isLiveSuiteFile(f))
+      .filter((f) => readFileSync(f, "utf8").includes("loadLiveSuiteEnv"));
+    expect(offenders).toEqual([]);
   });
 });
