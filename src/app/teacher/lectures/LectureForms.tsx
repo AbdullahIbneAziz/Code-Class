@@ -14,21 +14,27 @@ import { uploadAndAttach, uploadAndReplace } from "@/lib/files/attach";
 import { ALLOWED_EXT, BUCKET, validateFile } from "@/lib/files/rules";
 import type { Lecture } from "@/lib/lectures/queries";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
-import { alertError, buttonClass as btn, cardClass, inputClass as input, breakText } from "@/lib/ui/styles";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Field } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Notice";
+import { inputClass as input, breakText, muted } from "@/lib/ui/styles";
 
 const ACCEPT = ALLOWED_EXT.lecture.map((e) => "." + e).join(",");
 
 function Err({ message }: { message: string | null }) {
   return message ? (
-    <p role="alert" className={`mt-1 text-sm ${alertError}`}>
-      {message}
-    </p>
+    <div className="mt-3">
+      <Notice tone="error" role="alert">
+        {message}
+      </Notice>
+    </div>
   ) : null;
 }
 
 function Progress({ progress }: { progress: { name: string; pct: number } | null }) {
   return progress ? (
-    <p role="status" className="mt-1 text-sm">
+    <p role="status" className={`mt-3 text-sm font-semibold ${breakText}`}>
       Uploading {progress.name}… {progress.pct}%
     </p>
   ) : null;
@@ -86,32 +92,32 @@ export function UploadLectureForm() {
   }
 
   return (
-    <form ref={formRef} onSubmit={onSubmit} aria-label="Upload lecture" className="mt-6 flex flex-col gap-3">
-      <label className="flex flex-col text-sm">
-        Title
-        <input name="title" required maxLength={200} className={input} autoComplete="off" />
-      </label>
-      <label className="flex flex-col text-sm">
-        Description (optional)
-        <textarea name="description" rows={2} className={input} />
-      </label>
-      <label className="flex flex-col text-sm">
-        Files
-        <input name="files" type="file" multiple accept={ACCEPT} />
-      </label>
-      <div>
-        <button type="submit" disabled={!hydrated || pending} className={btn}>
-          Upload lecture
-        </button>
-      </div>
-      <Progress progress={progress} />
-      <Err message={error} />
-      {notes.map((n) => (
-        <p key={n} role="alert" className={`text-sm ${alertError}`}>
-          {n}
-        </p>
-      ))}
-    </form>
+    <Card as="section">
+      <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">Upload lecture</h2>
+      <form ref={formRef} onSubmit={onSubmit} aria-label="Upload lecture" className="mt-4 flex flex-col gap-4">
+        <Field id="lecture-title" label="Title">
+          <input id="lecture-title" name="title" required maxLength={200} className={`${input} w-full`} autoComplete="off" />
+        </Field>
+        <Field id="lecture-description" label="Description (optional)">
+          <textarea id="lecture-description" name="description" rows={2} className={`${input} w-full`} />
+        </Field>
+        <Field id="lecture-files" label="Files">
+          <input id="lecture-files" name="files" type="file" multiple accept={ACCEPT} className={`${input} w-full py-2`} />
+        </Field>
+        <div>
+          <Button type="submit" disabled={!hydrated || pending}>
+            Upload lecture
+          </Button>
+        </div>
+        <Progress progress={progress} />
+        <Err message={error} />
+        {notes.map((n) => (
+          <Notice key={n} tone="error" role="alert">
+            {n}
+          </Notice>
+        ))}
+      </form>
+    </Card>
   );
 }
 
@@ -149,12 +155,14 @@ function FileRowView({ lectureId, file }: { lectureId: string; file: Lecture["fi
   }
 
   return (
-    <li className="py-1">
-      <span className={`mr-3 ${breakText}`}>{file.originalName}</span>
-      <DownloadButton bucket={BUCKET.lecture} objectPath={file.objectPath} downloadName={file.originalName} />{" "}
-      <button type="button" disabled={!hydrated || pending} className={btn} onClick={() => inputRef.current?.click()}>
-        Replace
-      </button>
+    <li className="rounded-[14px] border-2 border-outline bg-page p-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <span className={`min-w-0 flex-1 font-mono text-sm ${breakText}`}>{file.originalName}</span>
+        <DownloadButton bucket={BUCKET.lecture} objectPath={file.objectPath} downloadName={file.originalName} />
+        <Button variant="secondary" size="sm" disabled={!hydrated || pending} onClick={() => inputRef.current?.click()}>
+          Replace
+        </Button>
+      </div>
       <input
         ref={inputRef}
         type="file"
@@ -241,44 +249,50 @@ export function LectureCard({ lecture }: { lecture: Lecture }) {
   }
 
   return (
-    <article aria-label={lecture.title} className={cardClass}>
+    <Card as="article" aria-label={lecture.title}>
       {editing ? (
-        <form onSubmit={onEdit} className="flex flex-col gap-2">
-          <label className="flex flex-col text-sm">
-            Title
-            <input name="title" required maxLength={200} defaultValue={lecture.title} className={input} />
-          </label>
-          <label className="flex flex-col text-sm">
-            Description (optional)
-            <textarea name="description" rows={2} defaultValue={lecture.description ?? ""} className={input} />
-          </label>
-          <div className="flex gap-2">
-            <button type="submit" disabled={!hydrated || pending} className={btn}>
+        <form onSubmit={onEdit} className="flex flex-col gap-4">
+          <Field id={`edit-title-${lecture.id}`} label="Title">
+            <input id={`edit-title-${lecture.id}`} name="title" required maxLength={200} defaultValue={lecture.title} className={`${input} w-full`} />
+          </Field>
+          <Field id={`edit-description-${lecture.id}`} label="Description (optional)">
+            <textarea
+              id={`edit-description-${lecture.id}`}
+              name="description"
+              rows={2}
+              defaultValue={lecture.description ?? ""}
+              className={`${input} w-full`}
+            />
+          </Field>
+          <div className="flex flex-wrap gap-3">
+            <Button type="submit" size="sm" disabled={!hydrated || pending}>
               Save
-            </button>
-            <button type="button" className={btn} onClick={() => setEditing(false)}>
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => setEditing(false)}>
               Cancel
-            </button>
+            </Button>
           </div>
         </form>
       ) : (
         <>
-          <h2 className={`text-lg font-semibold ${breakText}`}>{lecture.title}</h2>
+          <h2 className={`font-display text-xl font-extrabold tracking-[-0.02em] ${breakText}`}>{lecture.title}</h2>
           {lecture.description && <p className={`mt-1 whitespace-pre-wrap ${breakText}`}>{lecture.description}</p>}
-          <p className="mt-1 text-sm">
+          <p className={`mt-1 text-sm ${muted}`}>
             <UkTime at={lecture.createdAt} teacher />
           </p>
         </>
       )}
-      <ul className="mt-3">
-        {lecture.files.map((f) => (
-          <FileRowView key={f.id} lectureId={lecture.id} file={f} />
-        ))}
-      </ul>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button type="button" disabled={!hydrated || pending} className={btn} onClick={() => addRef.current?.click()}>
+      {lecture.files.length > 0 && (
+        <ul className="mt-4 flex flex-col gap-2">
+          {lecture.files.map((f) => (
+            <FileRowView key={f.id} lectureId={lecture.id} file={f} />
+          ))}
+        </ul>
+      )}
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Button variant="secondary" size="sm" disabled={!hydrated || pending} onClick={() => addRef.current?.click()}>
           Add file
-        </button>
+        </Button>
         <input
           ref={addRef}
           type="file"
@@ -289,27 +303,27 @@ export function LectureCard({ lecture }: { lecture: Lecture }) {
           onChange={onAdd}
         />
         {!editing && (
-          <button type="button" className={btn} onClick={() => setEditing(true)}>
+          <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
             Edit
-          </button>
+          </Button>
         )}
         {confirming ? (
           <>
-            <button type="button" disabled={!hydrated || pending} className={btn} onClick={onDelete}>
+            <Button variant="danger" size="sm" disabled={!hydrated || pending} onClick={onDelete}>
               Confirm delete
-            </button>
-            <button type="button" className={btn} onClick={() => setConfirming(false)}>
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => setConfirming(false)}>
               Cancel
-            </button>
+            </Button>
           </>
         ) : (
-          <button type="button" className={btn} onClick={() => setConfirming(true)}>
+          <Button variant="danger" size="sm" onClick={() => setConfirming(true)}>
             Delete lecture
-          </button>
+          </Button>
         )}
       </div>
       <Progress progress={progress} />
       <Err message={error} />
-    </article>
+    </Card>
   );
 }

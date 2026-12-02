@@ -3,9 +3,9 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { unlockSolutionForAllAction } from "@/actions/homework";
+import { Button } from "@/components/ui/Button";
+import { Notice } from "@/components/ui/Notice";
 import { useHydrated } from "@/lib/ui/useHydrated";
-import { alertError, buttonClass as btn } from "@/lib/ui/styles";
-
 
 export function UnlockSolution({ assignmentId, unlocked }: { assignmentId: string; unlocked: boolean }) {
   const router = useRouter();
@@ -29,29 +29,31 @@ export function UnlockSolution({ assignmentId, unlocked }: { assignmentId: strin
       {unlocked ? (
         <p className="text-sm">Unlocked for everyone. Each student still waits for their own deadline.</p>
       ) : confirming ? (
-        <div>
+        <Notice tone="warn">
           <p className="text-sm">
             Students who didn&apos;t submit will also see the solution, but only after their own deadline. This can&apos;t be
             undone.
           </p>
-          <div className="mt-2 flex gap-2">
-            <button type="button" disabled={!hydrated || pending} className={btn} onClick={onConfirm}>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button size="sm" disabled={!hydrated || pending} onClick={onConfirm}>
               Confirm unlock
-            </button>
-            <button type="button" disabled={pending} className={btn} onClick={() => setConfirming(false)}>
+            </Button>
+            <Button variant="secondary" size="sm" disabled={pending} onClick={() => setConfirming(false)}>
               Cancel
-            </button>
+            </Button>
           </div>
-        </div>
+        </Notice>
       ) : (
-        <button type="button" disabled={!hydrated} className={btn} onClick={() => setConfirming(true)}>
+        <Button variant="secondary" size="sm" disabled={!hydrated} onClick={() => setConfirming(true)}>
           Unlock solution for everyone
-        </button>
+        </Button>
       )}
       {error && (
-        <p role="alert" className={`mt-1 text-sm ${alertError}`}>
-          {error}
-        </p>
+        <div className="mt-2">
+          <Notice tone="error" role="alert">
+            {error}
+          </Notice>
+        </div>
       )}
     </section>
   );

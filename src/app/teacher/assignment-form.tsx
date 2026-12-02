@@ -6,7 +6,9 @@ import { uploadAndAttach } from "@/lib/files/attach";
 import { ALLOWED_EXT, validateFile } from "@/lib/files/rules";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { useHydrated } from "@/lib/ui/useHydrated";
-import { alertError, breakText, muted } from "@/lib/ui/styles";
+import { Field } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Notice";
+import { breakText, inputClass, muted } from "@/lib/ui/styles";
 
 /** What both the homework and the class-test actions return. */
 export type AssignmentFormState =
@@ -73,12 +75,15 @@ export function useAssignmentForm<S extends AssignmentFormState>(o: {
 
 export function StudentsFieldset({ students }: { students: { id: string; displayName: string; username: string }[] }) {
   return (
-    <fieldset className="text-sm">
-      <legend className="font-medium">Students</legend>
+    <fieldset className="flex flex-col">
+      <legend className="mb-1 font-semibold text-ink">Students</legend>
       {students.length === 0 && <p className={muted}>There are no active students yet.</p>}
       {students.map((s) => (
-        <label key={s.id} className={`block ${breakText}`}>
-          <input type="checkbox" name="studentIds" value={s.id} defaultChecked /> {s.displayName} ({s.username})
+        <label key={s.id} className={`flex min-h-11 items-center gap-3 ${breakText}`}>
+          <input type="checkbox" name="studentIds" value={s.id} defaultChecked className="size-5 shrink-0 accent-brand" />
+          <span>
+            {s.displayName} ({s.username})
+          </span>
         </label>
       ))}
     </fieldset>
@@ -87,10 +92,9 @@ export function StudentsFieldset({ students }: { students: { id: string; display
 
 export function QuestionFilesInput() {
   return (
-    <label className="flex flex-col text-sm">
-      Question files
-      <input name="files" type="file" multiple accept={ACCEPT} />
-    </label>
+    <Field id="question-files" label="Question files">
+      <input id="question-files" name="files" type="file" multiple accept={ACCEPT} className={`${inputClass} w-full py-2`} />
+    </Field>
   );
 }
 
@@ -98,19 +102,19 @@ export function FormStatus(p: { progress: string | null; saved: boolean; message
   return (
     <>
       {p.progress && (
-        <p role="status" className="text-sm">
+        <p role="status" className="text-sm font-semibold">
           {p.progress}
         </p>
       )}
       {p.saved && (
-        <p role="status" className="text-sm">
+        <Notice tone="ok" role="status">
           Changes saved.
-        </p>
+        </Notice>
       )}
       {(p.message || p.fileError) && (
-        <p role="alert" className={`text-sm ${alertError}`}>
+        <Notice tone="error" role="alert">
           {p.fileError ?? p.message}
-        </p>
+        </Notice>
       )}
     </>
   );

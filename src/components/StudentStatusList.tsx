@@ -1,8 +1,9 @@
 import { ExceptionForm } from "@/components/ExceptionForm";
+import { ItemStatusTag } from "@/components/ItemStatus";
 import { MarkForm } from "@/components/MarkForm";
 import { UkTime } from "@/components/UkTime";
-import { itemLabel } from "@/lib/homework/status";
-import { breakText } from "@/lib/ui/styles";
+import { Card } from "@/components/ui/Card";
+import { breakText, muted } from "@/lib/ui/styles";
 import type { StudentItem, TeacherHomeworkDetail } from "@/lib/homework/types";
 
 /** Which item the per-student exception forms act on; omit to show the list without them. */
@@ -17,15 +18,23 @@ export function StudentStatusList(
 ) {
   const { students, exceptions } = props;
   return (
-    <section className="mt-8">
-      <h2 className="text-lg font-semibold">Student status</h2>
-      <ul className="mt-2 text-sm">
+    <Card as="section">
+      <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">Student status</h2>
+      {students.length === 0 && <p className={`mt-2 ${muted}`}>No students assigned yet.</p>}
+      <ul className="mt-3 flex flex-col gap-3">
         {students.map((s) => (
-          <li key={s.studentId} aria-label={s.studentName} className={`mb-3 ${breakText}`}>
-            {s.studentName}
-            {s.studentIsActive ? "" : " (inactive)"}: {itemLabel(s)}
+          <li
+            key={s.studentId}
+            aria-label={s.studentName}
+            className={`rounded-[14px] border-2 border-outline bg-page p-3 text-sm ${breakText}`}
+          >
+            <span className="font-display text-base font-bold">
+              {s.studentName}
+              {s.studentIsActive ? "" : " (inactive)"}:
+            </span>{" "}
+            <ItemStatusTag item={s} />
             {exceptions?.overrides[s.studentId] && (
-              <p className="mt-1">
+              <p className={`mt-2 ${muted}`}>
                 {exceptions.kind === "test" ? (
                   <>
                     Exception: starts <UkTime at={s.effectiveOpensAt} teacher /> · ends <UkTime at={s.effectiveDueAt} teacher />
@@ -38,7 +47,7 @@ export function StudentStatusList(
               </p>
             )}
             {s.submissionId && (
-              <div className="mt-1">
+              <div className="mt-2">
                 <p>
                   Submitted {s.submittedAt && <UkTime at={s.submittedAt} teacher />}
                 </p>
@@ -50,7 +59,7 @@ export function StudentStatusList(
                 {props.markGate === "always" || props.nowMs >= Date.parse(s.effectiveDueAt) ? (
                   <MarkForm item={s} />
                 ) : (
-                  <p>Mark after the test ends.</p>
+                  <p className="mt-1 font-semibold">Mark after the test ends.</p>
                 )}
               </div>
             )}
@@ -69,6 +78,6 @@ export function StudentStatusList(
           </li>
         ))}
       </ul>
-    </section>
+    </Card>
   );
 }

@@ -3,6 +3,10 @@ import { connection } from "next/server";
 import { UkTime } from "@/components/UkTime";
 import { StudentStatusList } from "@/components/StudentStatusList";
 import { UnlockSolution } from "@/components/UnlockSolution";
+import { Card } from "@/components/ui/Card";
+import { Notice } from "@/components/ui/Notice";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { StatusTag } from "@/components/ui/StatusTag";
 import { getHomeworkForTeacher, listActiveStudents } from "@/lib/homework/queries";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { testPhase } from "@/lib/tests/phase";
@@ -12,10 +16,10 @@ import { HomeworkFiles } from "../../homework/HomeworkFiles";
 import { HomeworkSolution } from "../../homework/HomeworkSolution";
 import { HomeworkStudents } from "../../homework/HomeworkStudents";
 import { TestForm } from "../TestForm";
-import { alertError, badge } from "@/lib/ui/styles";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PHASE = { upcoming: "Upcoming", running: "Running", finished: "Finished" } as const;
+const PHASE_KIND = { upcoming: "open", running: "mark", finished: "neutral" } as const;
 
 export default async function EditTestPage({
   params,
@@ -43,39 +47,55 @@ export default async function EditTestPage({
 
   return (
     <main>
-      <h1 className="text-2xl font-semibold">Edit class test</h1>
-      <p className="mt-1 text-sm">
-        Starts <UkTime at={t.opensAt} teacher /> · Ends <UkTime at={t.dueAt} teacher />
-        <span className={`ml-2 ${badge}`}>{PHASE[phase]}</span>
-      </p>
-      {upload === "failed" && (
-        <p role="alert" className={`mt-3 text-sm ${alertError}`}>
-          The class test was saved, but a file didn&apos;t upload. Add it again below.
-        </p>
-      )}
-      <TestForm
-        mode="edit"
-        id={t.id}
-        title={t.title}
-        instructions={t.instructions ?? ""}
-        maxMarks={t.maxMarks}
-        visibleFrom={toUkInputParts(new Date(t.visibleFrom))}
-        start={toUkInputParts(new Date(t.opensAt))}
-        end={toUkInputParts(new Date(t.dueAt))}
-        phase={phase}
-        isVisible={t.isVisible}
+      <PageHeader
+        title="Edit class test"
+        sub={
+          <>
+            Starts <UkTime at={t.opensAt} teacher /> · Ends <UkTime at={t.dueAt} teacher />
+            <span className="ml-2 align-middle">
+              <StatusTag kind={PHASE_KIND[phase]}>{PHASE[phase]}</StatusTag>
+            </span>
+          </>
+        }
       />
-      <StudentStatusList
-        students={t.students}
-        markGate="afterOwnEnd"
-        nowMs={nowMs}
-        exceptions={{ assignmentId: t.id, kind: "test", overrides: t.overrides }}
-      />
-      <HomeworkFiles assignmentId={t.id} files={t.files} anySubmission={t.anySubmission} />
-      <HomeworkSolution assignmentId={t.id} solution={t.solution} />
-      <UnlockSolution assignmentId={t.id} unlocked={t.solutionUnlockedForAll} />
-      <HomeworkStudents assignmentId={t.id} options={options} assignedIds={t.students.map((s) => s.studentId)} />
-      <DeleteHomework id={t.id} kind="test" />
+      <div className="flex flex-col gap-6">
+        {upload === "failed" && (
+          <Notice tone="error" role="alert">
+            The class test was saved, but a file didn&apos;t upload. Add it again below.
+          </Notice>
+        )}
+        <TestForm
+          mode="edit"
+          id={t.id}
+          title={t.title}
+          instructions={t.instructions ?? ""}
+          maxMarks={t.maxMarks}
+          visibleFrom={toUkInputParts(new Date(t.visibleFrom))}
+          start={toUkInputParts(new Date(t.opensAt))}
+          end={toUkInputParts(new Date(t.dueAt))}
+          phase={phase}
+          isVisible={t.isVisible}
+        />
+        <StudentStatusList
+          students={t.students}
+          markGate="afterOwnEnd"
+          nowMs={nowMs}
+          exceptions={{ assignmentId: t.id, kind: "test", overrides: t.overrides }}
+        />
+        <Card as="section">
+          <HomeworkFiles assignmentId={t.id} files={t.files} anySubmission={t.anySubmission} />
+        </Card>
+        <Card as="section">
+          <HomeworkSolution assignmentId={t.id} solution={t.solution} />
+          <div className="mt-4 border-t-2 border-dashed border-empty">
+            <UnlockSolution assignmentId={t.id} unlocked={t.solutionUnlockedForAll} />
+          </div>
+        </Card>
+        <Card as="section">
+          <HomeworkStudents assignmentId={t.id} options={options} assignedIds={t.students.map((s) => s.studentId)} />
+        </Card>
+        <DeleteHomework id={t.id} kind="test" />
+      </div>
     </main>
   );
 }

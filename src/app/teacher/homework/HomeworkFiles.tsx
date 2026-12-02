@@ -4,11 +4,13 @@ import { useRef, useState, useTransition } from "react";
 import { useHydrated } from "@/lib/ui/useHydrated";
 import { useRouter } from "next/navigation";
 import { DownloadButton } from "@/components/DownloadButton";
+import { Button } from "@/components/ui/Button";
+import { Notice } from "@/components/ui/Notice";
 import { uploadAndAttach, uploadAndReplace } from "@/lib/files/attach";
 import type { FileRow } from "@/lib/files/types";
 import { ALLOWED_EXT, BUCKET, validateFile } from "@/lib/files/rules";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
-import { alertError, buttonClass as btn, muted, breakText } from "@/lib/ui/styles";
+import { muted, breakText } from "@/lib/ui/styles";
 
 const ACCEPT = ALLOWED_EXT.question.map((e) => "." + e).join(",");
 
@@ -46,12 +48,14 @@ function FileItem({ assignmentId, file }: { assignmentId: string; file: FileRow 
   }
 
   return (
-    <li className="py-1">
-      <span className={`mr-3 ${breakText}`}>{file.originalName}</span>
-      <DownloadButton bucket={BUCKET.question} objectPath={file.objectPath} downloadName={file.originalName} />{" "}
-      <button type="button" disabled={!hydrated || pending} className={btn} onClick={() => ref.current?.click()}>
-        Replace
-      </button>
+    <li className="rounded-[14px] border-2 border-outline bg-page p-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <span className={`min-w-0 flex-1 font-mono text-sm ${breakText}`}>{file.originalName}</span>
+        <DownloadButton bucket={BUCKET.question} objectPath={file.objectPath} downloadName={file.originalName} />
+        <Button variant="secondary" size="sm" disabled={!hydrated || pending} onClick={() => ref.current?.click()}>
+          Replace
+        </Button>
+      </div>
       <input
         ref={ref}
         type="file"
@@ -61,14 +65,16 @@ function FileItem({ assignmentId, file }: { assignmentId: string; file: FileRow 
         onChange={onPick}
       />
       {progress !== null && (
-        <p role="status" className="text-sm">
+        <p role="status" className="mt-2 text-sm font-semibold">
           Uploading… {progress}%
         </p>
       )}
       {error && (
-        <p role="alert" className={`text-sm ${alertError}`}>
-          {error}
-        </p>
+        <div className="mt-2">
+          <Notice tone="error" role="alert">
+            {error}
+          </Notice>
+        </div>
       )}
     </li>
   );
@@ -116,23 +122,25 @@ export function HomeworkFiles({
   }
 
   return (
-    <section className="mt-8">
-      <h2 className="text-lg font-semibold">Question files</h2>
+    <div>
+      <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">Question files</h2>
       {files.length === 0 && <p className={`mt-1 ${muted}`}>No question files yet.</p>}
-      <ul className="mt-2">
-        {files.map((f) => (
-          <FileItem key={f.id} assignmentId={assignmentId} file={f} />
-        ))}
-      </ul>
+      {files.length > 0 && (
+        <ul className="mt-3 flex flex-col gap-2">
+          {files.map((f) => (
+            <FileItem key={f.id} assignmentId={assignmentId} file={f} />
+          ))}
+        </ul>
+      )}
       {anySubmission && files.length > 0 && (
-        <p className="mt-1 text-sm">
+        <p className={`mt-3 text-sm ${muted}`}>
           Students who already downloaded the old file won&apos;t see the change. Tell them in class.
         </p>
       )}
-      <div className="mt-2">
-        <button type="button" disabled={!hydrated || pending} className={btn} onClick={() => addRef.current?.click()}>
+      <div className="mt-3">
+        <Button variant="secondary" size="sm" disabled={!hydrated || pending} onClick={() => addRef.current?.click()}>
           Add question file
-        </button>
+        </Button>
         <input
           ref={addRef}
           type="file"
@@ -144,10 +152,12 @@ export function HomeworkFiles({
         />
       </div>
       {error && (
-        <p role="alert" className={`mt-1 text-sm ${alertError}`}>
-          {error}
-        </p>
+        <div className="mt-3">
+          <Notice tone="error" role="alert">
+            {error}
+          </Notice>
+        </div>
       )}
-    </section>
+    </div>
   );
 }

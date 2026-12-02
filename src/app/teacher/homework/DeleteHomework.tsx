@@ -3,8 +3,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteHomeworkAction } from "@/actions/homework";
-import { alertError, buttonClass as btn } from "@/lib/ui/styles";
-
+import { Button } from "@/components/ui/Button";
+import { Notice } from "@/components/ui/Notice";
 
 export function DeleteHomework({ id, kind = "homework" }: { id: string; kind?: "homework" | "test" }) {
   const base = kind === "test" ? "/teacher/tests" : "/teacher/homework";
@@ -25,25 +25,33 @@ export function DeleteHomework({ id, kind = "homework" }: { id: string; kind?: "
   }
 
   return (
-    <section className="mt-8">
-      {confirming ? (
-        <div className="flex gap-2">
-          <button type="button" disabled={pending} className={btn} onClick={onDelete}>
-            Confirm delete
-          </button>
-          <button type="button" className={btn} onClick={() => setConfirming(false)}>
-            Cancel
-          </button>
-        </div>
-      ) : (
-        <button type="button" className={btn} onClick={() => setConfirming(true)}>
-          {kind === "test" ? "Delete test" : "Delete homework"}
-        </button>
-      )}
+    <section className="rounded-[22px] border-2 border-danger bg-danger-soft p-4 text-ink sm:p-5">
+      <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">Danger zone</h2>
+      <p className="mt-1 text-sm">
+        {kind === "test" ? "Deleting a class test can't be undone." : "Deleting homework can't be undone."}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-3">
+        {confirming ? (
+          <>
+            <Button variant="danger" size="sm" disabled={pending} onClick={onDelete}>
+              Confirm delete
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => setConfirming(false)}>
+              Cancel
+            </Button>
+          </>
+        ) : (
+          <Button variant="danger" size="sm" onClick={() => setConfirming(true)}>
+            {kind === "test" ? "Delete test" : "Delete homework"}
+          </Button>
+        )}
+      </div>
       {error && (
-        <p role="alert" className={`mt-1 text-sm ${alertError}`}>
-          {error}
-        </p>
+        <div className="mt-3">
+          <Notice tone="error" role="alert">
+            {error}
+          </Notice>
+        </div>
       )}
     </section>
   );

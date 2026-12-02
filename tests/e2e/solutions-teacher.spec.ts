@@ -102,7 +102,7 @@ test("a .exe solution is refused in the page before any upload", async ({ page }
   await page
     .locator('input[type="file"][aria-label="Upload solution"]')
     .setInputFiles({ name: "t_bad.exe", mimeType: "application/octet-stream", buffer: Buffer.alloc(1024, 1) });
-  await expect(page.locator("p[role=alert]")).toContainText(".ipynb, .py, .pdf, .txt, .zip");
+  await expect(page.getByRole("alert").filter({ hasText: ".ipynb" })).toContainText(".ipynb, .py, .pdf, .txt, .zip");
   expect(await solutionRows(id)).toHaveLength(0);
 });
 

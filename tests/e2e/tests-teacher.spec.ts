@@ -127,6 +127,15 @@ test("end before start is refused with the test copy and the typed title stays",
   expect(data).toHaveLength(0);
 });
 
+test("an empty class-test list shows the friendly line with its create button", async ({ page }) => {
+  const { count } = await adminClient().from("assignments").select("id", { count: "exact", head: true }).eq("kind", "test");
+  test.skip((count ?? 0) > 0, "other class tests exist in the test database");
+  await asTeacher(page);
+  await page.goto("/teacher/tests");
+  await expect(page.getByText("No class tests yet.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "New class test", exact: true })).toHaveCount(1);
+});
+
 test("the list shows Upcoming, Running and Finished tests with their times and submitted counts", async ({ page }) => {
   const now = Date.now();
   const up = title();
@@ -163,6 +172,7 @@ test("the list shows Upcoming, Running and Finished tests with their times and s
     await expect(card(t)).toContainText(`Ends ${formatUkWithZone(new Date(due))}`);
     await expect(card(t).getByRole("link", { name: t })).toHaveAttribute("href", /^\/teacher\/tests\/[0-9a-f-]{36}$/);
   }
+  await expect(card(run).getByText(/^TEST · [A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2}$/)).toBeVisible();
   await expect(card(run)).toContainText("1/1 submitted");
   await expect(card(up)).toContainText("0/1 submitted");
 });

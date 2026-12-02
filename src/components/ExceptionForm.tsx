@@ -7,7 +7,9 @@ import { UkDateTimeField } from "@/components/UkDateTimeField";
 import type { ExceptionFormState } from "@/lib/homework/types";
 import { toUkInputParts } from "@/lib/time/uk";
 import { useHydrated } from "@/lib/ui/useHydrated";
-import { alertError, buttonClass, muted } from "@/lib/ui/styles";
+import { Button } from "@/components/ui/Button";
+import { Notice } from "@/components/ui/Notice";
+import { muted } from "@/lib/ui/styles";
 
 const parts = (iso: string | null) => (iso ? toUkInputParts(new Date(iso)) : undefined);
 
@@ -46,9 +48,15 @@ export function ExceptionForm(props: {
   // Remounting on a changed saved state resets the uncontrolled fields (after Clear, or a re-save).
   const formKey = `${current.opensOverride}|${current.dueOverride}|${current.excused}`;
   return (
-    <details className="mt-1">
-      <summary className="cursor-pointer">Exception…</summary>
-      <form key={formKey} onSubmit={onSubmit} className="mt-2 flex flex-col gap-3">
+    <details className="mt-2">
+      <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-link underline underline-offset-2">
+        Exception…
+      </summary>
+      <form
+        key={formKey}
+        onSubmit={onSubmit}
+        className="mt-2 flex flex-col gap-4 rounded-[14px] border-2 border-outline bg-surface p-3"
+      >
         <input type="hidden" name="assignmentId" value={props.assignmentId} />
         <input type="hidden" name="studentId" value={props.studentId} />
         <input type="hidden" name="kind" value={props.kind} />
@@ -79,26 +87,34 @@ export function ExceptionForm(props: {
           />
         )}
         <p className={`text-sm ${muted}`}>Leave a time blank to use the class time.</p>
-        <label className="text-sm">
-          <input type="checkbox" name="excused" defaultChecked={current.excused} /> Excused (doesn&apos;t count)
+        <label className="flex min-h-11 items-center gap-3">
+          <input type="checkbox" name="excused" defaultChecked={current.excused} className="size-5 shrink-0 accent-brand" />
+          <span>Excused (doesn&apos;t count)</span>
         </label>
-        <div className="flex gap-2">
-          <button type="submit" onClick={() => (clearRef.current = false)} disabled={!hydrated || pending} className={buttonClass}>
+        <div className="flex flex-wrap gap-3">
+          <Button type="submit" size="sm" onClick={() => (clearRef.current = false)} disabled={!hydrated || pending}>
             Save exception
-          </button>
-          <button type="submit" onClick={() => (clearRef.current = true)} formNoValidate disabled={!hydrated || pending} className={buttonClass}>
+          </Button>
+          <Button
+            type="submit"
+            variant="secondary"
+            size="sm"
+            onClick={() => (clearRef.current = true)}
+            formNoValidate
+            disabled={!hydrated || pending}
+          >
             Clear exception
-          </button>
+          </Button>
         </div>
         {state?.ok && (
-          <p role="status" className="text-sm">
+          <Notice tone="ok" role="status">
             {state.message}
-          </p>
+          </Notice>
         )}
         {refusal && (
-          <p role="alert" className={`text-sm ${alertError}`}>
+          <Notice tone="error" role="alert">
             {refusal}
-          </p>
+          </Notice>
         )}
       </form>
     </details>

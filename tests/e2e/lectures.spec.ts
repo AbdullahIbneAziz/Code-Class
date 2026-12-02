@@ -106,6 +106,17 @@ test("a .exe is refused in the page before any upload", async ({ page }) => {
   expect(data).toHaveLength(0);
 });
 
+test("a teacher with no lectures sees the friendly empty state and the upload form", async ({ page }) => {
+  const { count } = await adminClient().from("lectures").select("id", { count: "exact", head: true });
+  test.skip((count ?? 0) > 0, "other lectures exist in the test database");
+  const teacher = await makeTestUser("teacher");
+  await loginVia(page, teacher.username, teacher.password);
+  await expectPath(page, "/teacher");
+  await page.goto("/teacher/lectures");
+  await expect(page.getByText("No lectures yet.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Upload lecture" })).toBeVisible();
+});
+
 test("a student with no lectures sees the friendly empty state", async ({ page }) => {
   const { count } = await adminClient().from("lectures").select("id", { count: "exact", head: true });
   test.skip((count ?? 0) > 0, "other lectures exist in the test database");

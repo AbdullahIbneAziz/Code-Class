@@ -28,8 +28,8 @@ export function UkDateTimeField({
   const zoneDefault = defaultAmbiguous ? defaultValue.zone : undefined;
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="text-sm font-medium">
-        {label} <span className={`text-xs ${mutedFaint}`}>(UK time{optional ? ", optional" : ""})</span>
+      <legend className="font-semibold text-ink">
+        {label} <span className={`font-mono text-xs font-normal ${mutedFaint}`}>(UK time{optional ? ", optional" : ""})</span>
       </legend>
       <div className="flex flex-wrap gap-3">
         <input
@@ -53,12 +53,12 @@ export function UkDateTimeField({
       </div>
       {hint && <p className={`text-sm ${muted}`}>{hint}</p>}
       {showZone && !disabled && (
-        <fieldset className="text-sm">
-          <legend className="font-medium">BST (first time) or GMT (second time)?</legend>
-          <label className="mr-4 inline-flex min-h-10 items-center gap-2">
+        <fieldset>
+          <legend className="font-semibold text-ink">BST (first time) or GMT (second time)?</legend>
+          <label className="mr-4 inline-flex min-h-11 items-center gap-2">
             <input type="radio" name={`${name}Zone`} value="BST" defaultChecked={zoneDefault === "BST"} required />BST (first time)
           </label>
-          <label className="inline-flex min-h-10 items-center gap-2">
+          <label className="inline-flex min-h-11 items-center gap-2">
             <input type="radio" name={`${name}Zone`} value="GMT" defaultChecked={zoneDefault === "GMT"} required />GMT (second time)
           </label>
         </fieldset>

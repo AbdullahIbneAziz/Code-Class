@@ -107,11 +107,20 @@ async function seedSubmission(assignmentId: string, studentId: string) {
   if (error) throw new Error(error.message);
 }
 
+test("an empty homework list shows the friendly line with its create button", async ({ page }) => {
+  const { count } = await adminClient().from("assignments").select("id", { count: "exact", head: true }).eq("kind", "homework");
+  test.skip((count ?? 0) > 0, "other homework exists in the test database");
+  await asTeacher(page);
+  await page.goto("/teacher/homework");
+  await expect(page.getByText("No homework yet.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "New homework", exact: true })).toHaveCount(1);
+});
+
 test("new homework has every active student ticked and saves with a question file", async ({ page }) => {
   const t = title();
   await asTeacher(page);
   await page.goto("/teacher/homework");
-  await page.getByRole("link", { name: "+ New homework" }).click();
+  await page.getByRole("link", { name: "New homework", exact: true }).click();
   await expect(page.getByRole("heading", { name: "New homework", level: 1 })).toBeVisible();
   await expect(page.getByLabel("Maximum mark")).toHaveValue("10");
   await expect(page.getByLabel(studentA.username)).toBeChecked();
@@ -199,6 +208,7 @@ test("scheduled homework is listed as Scheduled and its show-from can be changed
   await page.goto("/teacher/homework");
   const row = page.getByRole("listitem").filter({ hasText: t });
   await expect(row).toContainText("Scheduled");
+  await expect(row.getByText(`OPENS ${wd(YEAR, 1, 10)} 10 Jan`, { exact: true })).toBeVisible();
   await expect(row).toContainText(`Shows from ${wd(YEAR, 1, 10)} 10 Jan ${YEAR}, 9:00 AM GMT`);
   await page.goto(`/teacher/homework/${id}`);
   await expect(page.getByLabel(/^Show from.* date$/)).toBeEnabled();

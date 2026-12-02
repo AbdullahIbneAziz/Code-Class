@@ -93,6 +93,12 @@ export function formatUk(d: Date): string {
   return `${w.weekday} ${w.day} ${w.month} ${w.year}, ${clock12(w)}`;
 }
 
+/** "Sat 10 Jan" in UK time, for the short day shown in list tags. */
+export function formatUkDay(d: Date): string {
+  const w = wall(d, UK_TZ);
+  return `${w.weekday} ${w.day} ${w.month}`;
+}
+
 export function formatUkClock(d: Date): string {
   return clock12(wall(d, UK_TZ));
 }

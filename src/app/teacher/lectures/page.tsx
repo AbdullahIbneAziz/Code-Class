@@ -1,17 +1,19 @@
+import { EmptyState } from "@/components/ui/EmptyState";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { listLectures } from "@/lib/lectures/queries";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { LectureCard, UploadLectureForm } from "./LectureForms";
-import { muted } from "@/lib/ui/styles";
 
 export default async function TeacherLecturesPage() {
   const lectures = await listLectures(await createServerSupabase());
   return (
     <main>
-      <h1 className="text-2xl font-semibold">Lectures</h1>
-      <h2 className="mt-6 text-lg font-semibold">Upload lecture</h2>
+      <PageHeader title="Lectures" />
       <UploadLectureForm />
       <div className="mt-8 flex flex-col gap-4">
-        {lectures.length === 0 && <p className={muted}>No lectures yet.</p>}
+        {lectures.length === 0 && (
+          <EmptyState title="No lectures yet.">Use the form above to upload the first one.</EmptyState>
+        )}
         {lectures.map((l) => (
           <LectureCard key={l.id} lecture={l} />
         ))}

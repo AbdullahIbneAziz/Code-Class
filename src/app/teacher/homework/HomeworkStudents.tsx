@@ -3,8 +3,9 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { setHomeworkStudentsAction } from "@/actions/homework";
-import { alertError, breakText, buttonClass as btn } from "@/lib/ui/styles";
-
+import { Button } from "@/components/ui/Button";
+import { Notice } from "@/components/ui/Notice";
+import { breakText } from "@/lib/ui/styles";
 
 export type StudentOption = { id: string; label: string };
 
@@ -38,13 +39,14 @@ export function HomeworkStudents({
   }
 
   return (
-    <form onSubmit={onSubmit} aria-label="Students" className="mt-8">
-      <fieldset className="text-sm">
-        <legend className="text-lg font-semibold">Students</legend>
+    <form onSubmit={onSubmit} aria-label="Students" className="flex flex-col gap-3">
+      <fieldset className="flex flex-col">
+        <legend className="mb-1 font-display text-xl font-extrabold tracking-[-0.02em]">Students</legend>
         {options.map((o) => (
-          <label key={o.id} className={`block ${breakText}`}>
+          <label key={o.id} className={`flex min-h-11 items-center gap-3 ${breakText}`}>
             <input
               type="checkbox"
+              className="size-5 shrink-0 accent-brand"
               checked={ticked.has(o.id)}
               onChange={(e) => {
                 const next = new Set(ticked);
@@ -53,25 +55,25 @@ export function HomeworkStudents({
                 setTicked(next);
                 setSaved(false);
               }}
-            />{" "}
-            {o.label}
+            />
+            <span>{o.label}</span>
           </label>
         ))}
       </fieldset>
-      <div className="mt-2">
-        <button type="submit" disabled={pending} className={btn}>
+      <div>
+        <Button type="submit" variant="secondary" size="sm" disabled={pending}>
           Save students
-        </button>
+        </Button>
       </div>
       {saved && (
-        <p role="status" className="mt-1 text-sm">
+        <Notice tone="ok" role="status">
           Students saved.
-        </p>
+        </Notice>
       )}
       {error && (
-        <p role="alert" className={`mt-1 text-sm ${alertError}`}>
+        <Notice tone="error" role="alert">
           {error}
-        </p>
+        </Notice>
       )}
     </form>
   );

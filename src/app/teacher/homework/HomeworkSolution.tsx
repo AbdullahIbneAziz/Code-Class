@@ -3,12 +3,14 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { DownloadButton } from "@/components/DownloadButton";
+import { Button } from "@/components/ui/Button";
+import { Notice } from "@/components/ui/Notice";
 import { uploadAndAttach, uploadAndReplace } from "@/lib/files/attach";
 import type { FileRow } from "@/lib/files/types";
 import { ALLOWED_EXT, BUCKET, validateFile } from "@/lib/files/rules";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { useHydrated } from "@/lib/ui/useHydrated";
-import { alertError, buttonClass as btn, muted, breakText } from "@/lib/ui/styles";
+import { muted, breakText } from "@/lib/ui/styles";
 
 const ACCEPT = ALLOWED_EXT.solution.map((e) => "." + e).join(",");
 
@@ -45,36 +47,38 @@ export function HomeworkSolution({ assignmentId, solution }: { assignmentId: str
   }
 
   return (
-    <section className="mt-8">
-      <h2 className="text-lg font-semibold">Solution</h2>
+    <div>
+      <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">Solution</h2>
       {solution ? (
-        <p className="mt-1">
-          <span className={`mr-3 ${breakText}`}>{solution.originalName}</span>
+        <p className="mt-2 flex flex-wrap items-center gap-3">
+          <span className={`font-mono text-sm ${breakText}`}>{solution.originalName}</span>
           <DownloadButton bucket={BUCKET.solution} objectPath={solution.objectPath} downloadName={solution.originalName} />
         </p>
       ) : (
         <p className={`mt-1 ${muted}`}>No solution uploaded yet.</p>
       )}
-      <div className="mt-2">
-        <button type="button" disabled={!hydrated || pending} className={btn} onClick={() => ref.current?.click()}>
+      <div className="mt-3">
+        <Button variant="secondary" size="sm" disabled={!hydrated || pending} onClick={() => ref.current?.click()}>
           {label}
-        </button>
+        </Button>
         <input ref={ref} type="file" accept={ACCEPT} aria-label={label} className="hidden" onChange={onPick} />
       </div>
       {progress !== null && (
-        <p role="status" className="text-sm">
+        <p role="status" className="mt-2 text-sm font-semibold">
           Uploading… {progress}%
         </p>
       )}
       {error && (
-        <p role="alert" className={`mt-1 text-sm ${alertError}`}>
-          {error}
-        </p>
+        <div className="mt-2">
+          <Notice tone="error" role="alert">
+            {error}
+          </Notice>
+        </div>
       )}
-      <p className="mt-2 text-sm opacity-80">
+      <p className={`mt-3 text-sm ${muted}`}>
         Students see the solution once their own deadline has passed and they have submitted, been excused, or you have
         unlocked it for everyone.
       </p>
-    </section>
+    </div>
   );
 }

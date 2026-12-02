@@ -2,6 +2,9 @@ import { notFound } from "next/navigation";
 import { UkTime } from "@/components/UkTime";
 import { getHomeworkForTeacher, listActiveStudents } from "@/lib/homework/queries";
 import { StudentStatusList } from "@/components/StudentStatusList";
+import { Card } from "@/components/ui/Card";
+import { Notice } from "@/components/ui/Notice";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { toUkInputParts } from "@/lib/time/uk";
 import { DeleteHomework } from "../DeleteHomework";
@@ -10,7 +13,6 @@ import { HomeworkForm } from "../HomeworkForm";
 import { HomeworkSolution } from "../HomeworkSolution";
 import { HomeworkStudents } from "../HomeworkStudents";
 import { UnlockSolution } from "@/components/UnlockSolution";
-import { alertError } from "@/lib/ui/styles";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -37,35 +39,49 @@ export default async function EditHomeworkPage({
 
   return (
     <main>
-      <h1 className="text-2xl font-semibold">Edit homework</h1>
-      <p className="mt-1 text-sm">
-        Deadline: <UkTime at={hw.dueAt} teacher />
-      </p>
-      {upload === "failed" && (
-        <p role="alert" className={`mt-3 text-sm ${alertError}`}>
-          The homework was saved, but a file didn&apos;t upload. Add it again below.
-        </p>
-      )}
-      <HomeworkForm
-        mode="edit"
-        id={hw.id}
-        title={hw.title}
-        instructions={hw.instructions ?? ""}
-        maxMarks={hw.maxMarks}
-        visibleFrom={toUkInputParts(new Date(hw.visibleFrom))}
-        due={toUkInputParts(new Date(hw.dueAt))}
-        isVisible={hw.isVisible}
+      <PageHeader
+        title="Edit homework"
+        sub={
+          <>
+            Deadline: <UkTime at={hw.dueAt} teacher />
+          </>
+        }
       />
-      <StudentStatusList
-        students={hw.students}
-        markGate="always"
-        exceptions={{ assignmentId: hw.id, kind: "homework", overrides: hw.overrides }}
-      />
-      <HomeworkFiles assignmentId={hw.id} files={hw.files} anySubmission={hw.anySubmission} />
-      <HomeworkSolution assignmentId={hw.id} solution={hw.solution} />
-      <UnlockSolution assignmentId={hw.id} unlocked={hw.solutionUnlockedForAll} />
-      <HomeworkStudents assignmentId={hw.id} options={options} assignedIds={hw.students.map((s) => s.studentId)} />
-      <DeleteHomework id={hw.id} />
+      <div className="flex flex-col gap-6">
+        {upload === "failed" && (
+          <Notice tone="error" role="alert">
+            The homework was saved, but a file didn&apos;t upload. Add it again below.
+          </Notice>
+        )}
+        <HomeworkForm
+          mode="edit"
+          id={hw.id}
+          title={hw.title}
+          instructions={hw.instructions ?? ""}
+          maxMarks={hw.maxMarks}
+          visibleFrom={toUkInputParts(new Date(hw.visibleFrom))}
+          due={toUkInputParts(new Date(hw.dueAt))}
+          isVisible={hw.isVisible}
+        />
+        <StudentStatusList
+          students={hw.students}
+          markGate="always"
+          exceptions={{ assignmentId: hw.id, kind: "homework", overrides: hw.overrides }}
+        />
+        <Card as="section">
+          <HomeworkFiles assignmentId={hw.id} files={hw.files} anySubmission={hw.anySubmission} />
+        </Card>
+        <Card as="section">
+          <HomeworkSolution assignmentId={hw.id} solution={hw.solution} />
+          <div className="mt-4 border-t-2 border-dashed border-empty">
+            <UnlockSolution assignmentId={hw.id} unlocked={hw.solutionUnlockedForAll} />
+          </div>
+        </Card>
+        <Card as="section">
+          <HomeworkStudents assignmentId={hw.id} options={options} assignedIds={hw.students.map((s) => s.studentId)} />
+        </Card>
+        <DeleteHomework id={hw.id} />
+      </div>
     </main>
   );
 }
