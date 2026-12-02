@@ -1,7 +1,8 @@
 // npm run backup: encrypted backup of the LIVE project into BACKUP_DIR (Decisions 1 and 3).
 // Refuses unless .env.local points at the live project ref. Never prints the URL, keys or passwords.
 import { config } from "dotenv";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { checkedBackupPassword } from "./lib/backup/env-password";
 import { backupCliConfig } from "./lib/backup/config";
 import { createClient } from "@supabase/supabase-js";
 import { finishBackup, markBackupDone } from "./lib/backup/finish";
@@ -10,6 +11,11 @@ import { runBackup } from "./lib/backup/run";
 async function main() {
   if (!existsSync(".env.local")) {
     console.error(".env.local not found (run from the project folder).");
+    process.exit(1);
+  }
+  const pw = checkedBackupPassword(readFileSync(".env.local", "utf8"));
+  if (!pw.ok) {
+    console.error(pw.error);
     process.exit(1);
   }
   config({ path: ".env.local", quiet: true });

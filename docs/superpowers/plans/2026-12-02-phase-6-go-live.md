@@ -110,10 +110,15 @@ scripts/create-real-students.ts                            (Task 8)
 
 ### Task 8: Go-live (teacher go-aheads required)
 - [ ] **Step 1:** Full local run (lint, unit, db, api, cleanup, backup, e2e, build, sweep) → green.
-- [ ] **Step 2 (go-ahead 1):** live `db:push` (23 migrations) and push `main`; wait for the new build; live e2e (`dashboard mobile login`) + `npm run test:live` + live sweep → green.
-- [ ] **Step 3:** Teacher confirms Google Drive for Desktop + `.env.local` keys; controller runs `scripts/schedule-backup.ps1`; run `npm run backup` once against live → verified, dashboard shows `Last backup: today`.
-- [ ] **Step 4 (go-ahead 2):** `scripts/create-real-students.ts` with the two usernames and display names given at the prompt; temporary passwords shown once to the teacher for WhatsApp; nothing written to the repo.
-- [ ] **Step 5:** Hand over the trial-week checklist (§17.5); record the deploy and go-live in the README (no student names).
+Order (Ruling G9): backup live, restore test, reset test, live `db:push`, merge, live checks, real accounts, schedule, dashboard/usage.
+- [ ] **Step 2:** `npm run backup` against live → verified (teacher confirms Google Drive for Desktop + `.env.local` keys).
+- [ ] **Step 3 (go-ahead: restore test):** restore that backup into `codeclass-test` and verify (Task 5 Step 4).
+- [ ] **Step 4 (mandatory after ANY restore test):** `npm run restore -- --reset-only --target codeclass-test`, then `npm run db:push:test`; confirm 0 non-`t_` users and 0 non-`t_` storage objects, so `codeclass-test` never keeps real data.
+- [ ] **Step 5 (go-ahead: db:push and merge):** live `db:push` (23 migrations) and push `main`; wait for the new build.
+- [ ] **Step 6:** live e2e (`dashboard mobile login`; the "Last backup" describe is skipped when `BASE_URL` is set) + `npm run test:live` + live sweep → green.
+- [ ] **Step 7 (go-ahead: real accounts):** `scripts/create-real-students.ts` with the two usernames and display names given at the prompt; temporary passwords shown once to the teacher for WhatsApp; nothing written to the repo.
+- [ ] **Step 8:** controller runs `scripts/schedule-backup.ps1`; start it once → a line in `backup.log`.
+- [ ] **Step 9:** dashboard shows `Last backup: today`; usage check. Hand over the trial-week checklist (§17.5); record the deploy and go-live in the README (no student names).
 
 ## Done when
 

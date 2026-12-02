@@ -65,6 +65,13 @@ Write-Host "Log file         : $LogPath"
 Write-Host "Time limit       : 2 hours"
 
 if ($Dry) {
+  if (-not (Get-BackupDir) -and -not $PSBoundParameters.ContainsKey('LogPath')) {
+    Write-Warning 'BACKUP_DIR is not set, so the log falls back to the project folder (set it in .env.local).'
+  }
+  $dryLogDir = Split-Path -Parent $LogPath
+  if ($dryLogDir -and -not (Test-Path -LiteralPath $dryLogDir)) {
+    Write-Warning "The log folder does not exist: $dryLogDir. Is Google Drive for Desktop running? The real run would refuse."
+  }
   Write-Host ''
   Write-Host 'Dry run: nothing was registered.'
   exit 0

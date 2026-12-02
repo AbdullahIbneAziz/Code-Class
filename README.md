@@ -303,9 +303,10 @@ Supabase's free plan has no downloadable backups, so CodeClass makes its own: on
 1. Install **Google Drive for Desktop** and sign in. Make a folder inside the synced Drive folder for the backups.
 2. Add two lines to `.env.local`:
    - `BACKUP_DIR=` the full path of that folder
-   - `BACKUP_PASSWORD=` a long passphrase
+   - `BACKUP_PASSWORD=` a long passphrase, **wrapped in single quotes** (for example `BACKUP_PASSWORD='my long passphrase'`). Without quotes a `#` in it silently cuts the password short, so the scripts refuse to run if that would happen.
 3. **Keep a copy of the password somewhere that is not this PC** (a password manager or paper). Without it no backup can ever be opened or restored.
-4. PostgreSQL's command-line tools (`pg_dump`) and 7-Zip must be installed (they already are on this PC).
+4. PostgreSQL's command-line tools (`pg_dump` and, for restoring, `psql`), 7-Zip and the Supabase CLI must be installed (they already are on this PC).
+5. Google Drive must be running (the folder mounted) at Sunday 21:00. If it is not, the scheduled run cannot open its log in `BACKUP_DIR`, so it does not run at all. Nothing is recorded, and the dashboard's *Last backup* turns amber after 8 days.
 
 **Making a backup:** run `npm run backup` in the project folder. It writes `codeclass-backup-YYYY-MM-DD.zip` into `BACKUP_DIR`, opens it again with the password, and checks that the data is not empty and every file is present with the right size and checksum. Only then does it record the time (the dashboard's *Last backup*) and delete all but the newest 12 zips (about three months). If a check fails it says so, the dashboard date does not change, nothing old is deleted, and the zip is renamed `*.failed.zip` and kept so you can see what went wrong. Failed zips are never deleted automatically; remove them by hand when you are done with them.
 
@@ -330,7 +331,13 @@ If a Sunday backup fails, the date simply stops moving, so it turns amber and th
 
 ## Restoring
 
-A restore only ever goes into the **test** project, `codeclass-test`. The script refuses to touch the live project. This is deliberate: it lets you prove a backup works without risking the real site. If the live project is ever lost, create a new Supabase project and follow `ARCHITECTURE.md` section 14.4, using the same zip.
+A restore only ever goes into the **test** project, `codeclass-test`. The script refuses to touch the live project. This is deliberate: it lets you prove a backup works without risking the real site. If the live project is ever lost (disaster recovery), the script still only restores into `codeclass-test`, because that is the one other project the free plan allows. In plain words:
+
+1. Restore the newest backup into `codeclass-test` with the command below, and check it (teacher login, a student login, a few files).
+2. In Netlify, open the `codeclass-tuition` site's environment variables and change the three Supabase values (URL, anon key, service-role key) to those of `codeclass-test`, then redeploy. `codeclass-test` is now the real site.
+3. The automated tests need a separate test project, so a new one has to be set up later (the free plan allows two projects, so the lost live project must be deleted first).
+
+Files that were mid-upload when the live project was lost cannot be finished; those students upload again. See `ARCHITECTURE.md` section 14.4.
 
 ```
 npm run restore -- --zip "C:\path\to\codeclass-backup-2026-12-06.zip" --target codeclass-test
@@ -340,7 +347,7 @@ npm run restore -- --zip "C:\path\to\codeclass-backup-2026-12-06.zip" --target c
 - It uses `BACKUP_PASSWORD` from `.env.local` and the test project's keys from `.env.test.local`.
 - If a restore stops half-way, the test project may be in a mixed state. Fix the cause (the message says what failed) and run the same command again; it always starts by wiping.
 - An older backup is loaded into the **current** database layout. If a newer migration has since added a required column, loading an old backup can fail; the message will say so.
-- After a restore test, put the test project back to normal so the test suites work again:
+- **After ANY restore test this reset is mandatory**, so `codeclass-test` never keeps real student data and the test suites work again:
 
 ```
 npm run restore -- --reset-only --target codeclass-test
@@ -349,7 +356,7 @@ npm run db:push:test
 
 ## Live checks
 
-`npm run test:live` runs a small set of safety checks against the **live** site's database: a visitor who is not logged in can read nothing, one student cannot read or sign another's work, a deactivated student gets nothing, public sign-up is refused, a solution is not readable before the student's deadline, and a wrong kind of upload is refused. It only starts when you set `ALLOW_LIVE_DB=1` on purpose (in PowerShell: `$env:ALLOW_LIVE_DB=1; npm run test:live`; add `$env:LIVE_SUITE_TARGET='test'` to rehearse against `codeclass-test` instead). It uses only temporary accounts whose names start with `t_`, which it creates and removes, and never touches real accounts. Run it alone, and only after a deploy.
+`npm run test:live` runs a small set of safety checks against the **live** site's database: a visitor who is not logged in can read nothing, one student cannot read or sign another's work, a deactivated student gets nothing, public sign-up is refused, a solution is not readable before the student's deadline, and a wrong kind of upload is refused. It only starts when you set `ALLOW_LIVE_DB=1` on purpose (in PowerShell: `$env:ALLOW_LIVE_DB=1; npm run test:live`; add `$env:LIVE_SUITE_TARGET='test'` to rehearse against `codeclass-test` instead). Afterwards clear the two settings so they cannot leak into a later command in the same window: `Remove-Item Env:LIVE_SUITE_TARGET, Env:ALLOW_LIVE_DB -ErrorAction SilentlyContinue`. It uses only temporary accounts whose names start with `t_`, which it creates and removes, and never touches real accounts. Run it alone, and only after a deploy.
 
 ## Usage check
 
@@ -369,22 +376,23 @@ Before real students start, spend a week using the live site as the teacher and 
 5. Run a class test with a hard close; check an upload after the close is refused.
 6. Give one student an exception (extended deadline) and check it.
 7. Export a student's data.
-8. Run `npm run backup`, check the dashboard says "Last backup: today", then do a restore test into `codeclass-test` (see *Restoring*).
+8. Run `npm run backup`, check the dashboard says "Last backup: today". The restore test into `codeclass-test` (see *Restoring*) is done once before go-live, in the go-live checklist below; if you repeat it, always run the reset afterwards.
 9. Run `npm run test:live`, then the usage check above.
 10. Delete the test students afterwards.
 
 ## Go-live checklist
 
-In plain words, in this order (steps 2, 3 and 5 each need your go-ahead):
+In plain words, in this order (steps 2, 4, 5 and 7 each need your go-ahead):
 
-1. Make a fresh backup and check it passes.
-2. Apply the new database migration to the live project (`npm run db:push`).
-3. Merge to `main` so Netlify deploys (one deploy).
-4. Run `npm run test:live` and the browser tests against the live site.
-5. Create the real student accounts on the live site and give each family their first password; each student must choose a new one at first login.
-6. Install the weekly schedule (`scripts/schedule-backup.ps1`) and start it once by hand to see a line in `backup.log`.
-7. Check the dashboard shows "Last backup" as today.
-8. Check the usage numbers, and keep a copy of the backup password somewhere off this PC.
+1. Make a fresh backup of the live site and check it passes (`npm run backup`).
+2. **Restore test** (needs your go-ahead): restore that backup into `codeclass-test` (see *Restoring*) and check it: teacher login, a student login, files open.
+3. **Reset `codeclass-test`, always, straight after step 2:** `npm run restore -- --reset-only --target codeclass-test`, then `npm run db:push:test`. Confirm there are 0 users and 0 stored files that do not start with `t_`. The test project must never keep real data.
+4. Apply the new database migration to the live project (`npm run db:push`) (needs your go-ahead).
+5. Merge to `main` so Netlify deploys (one deploy) (needs your go-ahead).
+6. Run `npm run test:live` and the browser tests against the live site.
+7. Create the real student accounts on the live site and give each family their first password; each student must choose a new one at first login (needs your go-ahead).
+8. Install the weekly schedule (`scripts/schedule-backup.ps1`) and start it once by hand to see a line in `backup.log`.
+9. Check the dashboard shows "Last backup" as today, check the usage numbers, and keep a copy of the backup password somewhere off this PC.
 
 ## Supabase project paused
 

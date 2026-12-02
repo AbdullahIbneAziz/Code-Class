@@ -139,6 +139,7 @@ test("homework status lists the seeded homework with each student's status and t
 });
 
 test.describe("Last backup", () => {
+  test.skip(!!process.env.BASE_URL, "writes app_meta.last_backup_at; never run against the live project");
   test.describe.configure({ mode: "serial" });
   const DAY = 24 * HOUR;
   const t0 = Date.now();

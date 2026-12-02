@@ -42,6 +42,9 @@ These are dashboard settings that migrations cannot set. Re-check them after any
 - Site URL: `https://codeclass-tuition.netlify.app` (Authentication -> URL Configuration).
 - Netlify site: `codeclass-tuition`, site id `86803e10-5330-4035-b6bf-71c6143d1064`.
 
+## Migrations
+Any new migration must be timestamped after `20261203000001` (that one is dated ahead of today), or it would be ordered before an already-applied migration.
+
 ## Environment variables
 | Name | Notes |
 |---|---|

@@ -764,7 +764,7 @@ The Supabase free plan has **no downloadable automatic backups**, and database b
 `app_meta.last_backup_at` (and the dashboard's **"Last backup: N days ago"**) is updated **only after** the script has:
 1. finished the zip;
 2. re-opened it with the password;
-3. checked that `data.sql` is not empty and contains a `COPY`/`INSERT` for every app table, and that the row counts in `data.sql` match `manifest.json`;
+3. checked that `data.sql` is not empty, has a `COPY` section for every table the manifest lists, that its row counts match `manifest.json`, and that `auth.users` and at least one `public` table are present (it does not check against a fixed list of expected app tables);
 4. checked every file in the manifest is present in `files/` with the matching size and SHA-256.
 
 Only then does it record the time and delete zips beyond the newest 12. If any check fails, the script exits with an error, writes nothing, deletes nothing, and renames the zip `*.failed.zip` (kept for diagnosis); the dashboard **keeps the old date**.
@@ -779,7 +779,7 @@ Only then does it record the time and delete zips beyond the newest 12. If any c
 
 ### 14.4 Restore procedure (full steps in the README)
 
-✅ **DECIDED (Phase 6):** on the free plan there is no spare project, so **`codeclass-test` (Frankfurt) is the restore target**, and the restore script **refuses the live project**. The test is run **before the real accounts exist**, so the copy holds only the teacher and `t_` data. If the live project were ever lost, the same steps apply to a freshly created project.
+✅ **DECIDED (Phase 6):** on the free plan there is no spare project, so **`codeclass-test` (Frankfurt) is the restore target**, and the restore script **refuses the live project**. The test is run **before the real accounts exist**, so the copy holds only the teacher and `t_` data. The script cannot restore into any other project. If the live project were ever lost, restore the newest backup into `codeclass-test` (the only other free-plan slot), verify it, then point the Netlify environment variables (Supabase URL, anon key, service-role key) at `codeclass-test` so it becomes the production project. The test suites then need a new test project later.
 
 `npm run restore -- --zip <file> --target codeclass-test` (type `RESTORE` to confirm):
 1. **Reset** the target project (wipe `public`, `auth` users and the four buckets).
@@ -788,9 +788,11 @@ Only then does it record the time and delete zips beyond the newest 12. If any c
 4. **Upload every file** from `files/` to the same bucket and path (content type `application/octet-stream`), then check each against the manifest. `created_at` of restored files is the restore time.
 5. Set the **Auth settings** from `project-settings.md` (sign-up OFF first).
 6. **Smoke test:** teacher login; a student login; open a submission; a student **can't** see the other student's work; the sign-up API is refused.
-7. To bring a **new live project** into use: new API keys go into the Netlify environment variables and the site is redeployed.
+7. To make the restored project the **new live project** (disaster recovery only): put its URL, anon key and service-role key into the Netlify environment variables and redeploy.
 
-An older backup is loaded into the **current** schema; a newer migration that adds a required column could make that load fail. After a restore test, `npm run restore -- --reset-only --target codeclass-test` and `npm run db:push:test` return the test project to normal.
+Restored storage objects have `owner_id` null, so a retried finalize of an upload that began before the restore is refused; students re-upload those files.
+
+An older backup is loaded into the **current** schema; a newer migration that adds a required column could make that load fail. After **any** restore test the reset is mandatory, so `codeclass-test` never keeps real data: `npm run restore -- --reset-only --target codeclass-test`, then `npm run db:push:test`.
 
 **Tested before go-live:** the round trip (backup, then restore into `codeclass-test`, with a 25 MB file compared by SHA-256) is `npm run test:restore` and was run in Phase 6 (§16).
 

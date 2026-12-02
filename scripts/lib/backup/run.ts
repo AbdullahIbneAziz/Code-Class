@@ -29,16 +29,19 @@ const exec = async (bin: string, args: string[], opts: { env?: NodeJS.ProcessEnv
   return { stdout: r.stdout, stderr: r.stderr };
 };
 
-/** Removes staging folders a killed run left behind (older than 6 h, so a parallel run is never touched). */
+const STALE_PREFIXES = [STAGING_PREFIX, "codeclass-backup-verify-", "codeclass-restore-"];
+
+/** Removes staging/verify/restore temp folders a killed run left behind. Only those older than 6 h go, so a
+ * running job (its folder is created after this sweep and is minutes old) is never touched. */
 async function removeStaleStaging(log: (m: string) => void): Promise<void> {
   const tmp = os.tmpdir();
   for (const name of await fs.readdir(tmp).catch(() => [] as string[])) {
-    if (!name.startsWith(STAGING_PREFIX)) continue;
+    if (!STALE_PREFIXES.some((p) => name.startsWith(p))) continue;
     const full = path.join(tmp, name);
     const st = await fs.stat(full).catch(() => null);
     if (st && Date.now() - st.mtimeMs > STALE_STAGING_MS) {
       await fs.rm(full, { recursive: true, force: true });
-      log(`Removed a leftover staging folder from an interrupted run.`);
+      log(`Removed a leftover temp folder from an interrupted run.`);
     }
   }
 }
