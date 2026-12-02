@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { partOfDay } from "@/lib/ui/greeting";
+import { partOfDay, weekOfLabel } from "@/lib/ui/greeting";
 
 describe("partOfDay", () => {
   it("uses the local hour in the given zone", () => {
@@ -15,7 +15,6 @@ describe("partOfDay", () => {
   });
 });
 
-import { weekOfLabel } from "@/lib/ui/greeting";
 describe("weekOfLabel", () => {
   it("is the Monday of the week, in the zone", () => {
     expect(weekOfLabel(new Date("2026-12-02T10:00:00Z"), "Europe/London")).toBe("30 November");

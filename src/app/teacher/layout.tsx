@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { NotTeacherError, requireTeacher } from "@/lib/accounts/guard";
 import { AppHeader, HeaderFrame } from "@/components/AppHeader";
+import { pageWrap } from "@/lib/ui/styles";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 const links = [
@@ -25,7 +26,7 @@ export default async function TeacherLayout({ children }: { children: React.Reac
       <Suspense fallback={<HeaderFrame variant="teacher" links={links} />}>
         <AppHeader variant="teacher" links={links} />
       </Suspense>
-      <div className="mx-auto w-full max-w-4xl flex-1 p-4 sm:p-6">{children}</div>
+      <div className={`${pageWrap} flex-1`}>{children}</div>
     </>
   );
 }

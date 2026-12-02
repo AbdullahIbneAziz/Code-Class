@@ -20,6 +20,7 @@ const inGroup = (...groups: string[]) => GROUP === "all" || groups.includes(GROU
 
 let teacher: TestUser;
 let student: TestUser;
+let student2: TestUser;
 let homeworkId: string;
 let testId: string;
 
@@ -34,6 +35,22 @@ test.beforeAll(async () => {
   await adminAssign(hw, student.id);
   await adminSeedSubmission(hw, student.id);
   homeworkId = hw;
+  // Past-due homework (and one upcoming) so the dashboard's status grid and legend render.
+  student2 = await makeTestUser("student", { displayName: "t_Alex" });
+  const h = 3_600_000;
+  const due = { visible_from: new Date(Date.now() - 30 * h).toISOString(), opens_at: new Date(Date.now() - 29 * h).toISOString() };
+  const pastA = await adminSeedAssignment({ ...due, due_at: new Date(Date.now() - 20 * h).toISOString(), title: "t_screens_past_a" });
+  const pastB = await adminSeedAssignment({ ...due, due_at: new Date(Date.now() - 4 * h).toISOString(), title: "t_screens_past_b" });
+  const upcoming = await adminSeedAssignment({ title: "t_screens_upcoming" });
+  for (const [id, title] of [[pastA, "t_screens_past_a"], [pastB, "t_screens_past_b"], [upcoming, "t_screens_upcoming"]] as const) {
+    trackAssignmentTitle(title);
+    trackFolder("submissions", id);
+    trackFolder("solutions", id);
+    for (const u of [student, student2]) await adminAssign(id, u.id);
+  }
+  await adminSeedSubmission(pastA, student.id, { submittedAt: new Date(Date.now() - 22 * h).toISOString(), mark: 8, markedAt: new Date(Date.now() - 10 * h).toISOString() }); // on time, marked
+  await adminSeedSubmission(pastA, student2.id, { submittedAt: new Date(Date.now() - 18 * h).toISOString() }); // late
+  await adminSeedSubmission(pastB, student.id, { submittedAt: new Date(Date.now() - 6 * h).toISOString() }); // on time, to mark
   const day = 86_400_000;
   const t = await adminSeedAssignment({
     kind: "test",

@@ -255,7 +255,7 @@ async function expectTitleFits(page: Page, url: string, title: string, exact = t
   expect(els.length, `${url} should show the seeded long title`).toBeGreaterThan(0);
   for (const el of els) {
     // Inside a scrolling region (the status grid) the text may sit past the edge; the region itself must fit.
-    const region = el.locator("xpath=ancestor::*[@role='region'][1]");
+    const region = el.locator("xpath=ancestor::*[@role='region' and @aria-label='Homework status grid'][1]");
     if ((await region.count()) > 0) await expectInViewport(page, region);
     else await expectTextFits(page, el);
   }
