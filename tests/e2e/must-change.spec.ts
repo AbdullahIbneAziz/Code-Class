@@ -102,7 +102,7 @@ test("after teacher reset, next login forces new password again", async ({ page,
   await loginVia(page, teacher.username, teacher.password);
   await expectPath(page, "/teacher");
   await page.goto("/teacher/students");
-  const row = page.getByRole("row", { name: new RegExp(student.username) });
+  const row = page.getByRole("article", { name: new RegExp(student.username) });
   await expect(row).toBeVisible();
   const temp = `Temp-${student.password.slice(-8)}`;
   await row.getByLabel(`Reset password for ${student.username}`).fill(temp);

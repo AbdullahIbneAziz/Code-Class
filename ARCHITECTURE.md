@@ -315,6 +315,8 @@ Each *(student, item)* pair has **separate facts** (§9.2), and the counts come 
 
 The two main screens were approved from wireframes on 21 Oct 2026.
 
+**Phase 7 update:** every screen below now follows the Phase 7 visual design (one shared look: tokens, fonts, status tags, cards; layout and content unchanged). The sketches in this section show structure, not styling. See [the redesign spec](docs/superpowers/specs/2026-12-02-redesign-design.md).
+
 ### 6.1 Student / parent home
 
 ```
@@ -936,6 +938,7 @@ All answered by the teacher on **24 October 2026**:
 | 9 | **Language:** English only | ✅ |
 | 10 | **Backup tool:** PostgreSQL client tools, no Docker (§14.1) | ✅ |
 | 11 | **Legal paperwork:** outside this project, the teacher's responsibility (§13) | ✅ |
+| 12 | **Phase 7 visual language:** one design inspired by the teacher's canvas (Bricolage Grotesque, Figtree and JetBrains Mono bundled at build time; ink/sun palette; 2 px outlines and hard shadows; coral-hatch / dashed / green / yellow status tags so colour is never the only signal); light and dark both meet WCAG AA; dark follows the device, no toggle; no new features (spec: `docs/superpowers/specs/2026-12-02-redesign-design.md`) | ✅ |
 
 **🔵 MY CALL items (change any you disagree with):**
 - teacher resets student passwords; no email reset for students (§2.1)

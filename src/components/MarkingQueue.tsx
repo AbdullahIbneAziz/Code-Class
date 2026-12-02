@@ -1,5 +1,6 @@
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { itemKind } from "@/components/ItemStatus";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { MarkForm } from "@/components/MarkForm";
 import { UkTime } from "@/components/UkTime";
@@ -39,7 +40,7 @@ export function MarkingQueue({ items }: { items: StudentItem[] }) {
                 {i.title}, {i.studentName}
                 {i.isLate ? " (late)" : ""}
               </p>
-              <StatusTag kind={i.isLate ? "late" : "ok"}>
+              <StatusTag kind={itemKind(i)}>
                 {i.isLate ? "Late" : "On time"}
               </StatusTag>
             </div>

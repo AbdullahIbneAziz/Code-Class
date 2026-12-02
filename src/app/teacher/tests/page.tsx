@@ -8,12 +8,10 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { listHomeworkForTeacher } from "@/lib/homework/queries";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { testPhase } from "@/lib/tests/phase";
+import { PHASE_KIND, PHASE_LABEL, testPhase } from "@/lib/tests/phase";
 import { formatUkDay } from "@/lib/time/uk";
 import { breakText, muted } from "@/lib/ui/styles";
 
-const PHASE = { upcoming: "Upcoming", running: "Running", finished: "Finished" } as const;
-const PHASE_KIND = { upcoming: "open", running: "mark", finished: "neutral" } as const;
 
 export default async function TeacherTestsPage() {
   const client = await createServerSupabase();
@@ -47,7 +45,7 @@ export default async function TeacherTestsPage() {
                 </Link>
                 <p className="mt-2 flex flex-wrap items-center gap-2">
                   <StatusTag kind="late">TEST · {formatUkDay(new Date(t.opensAt))}</StatusTag>
-                  <StatusTag kind={PHASE_KIND[phase]}>{PHASE[phase]}</StatusTag>
+                  <StatusTag kind={PHASE_KIND[phase]}>{PHASE_LABEL[phase]}</StatusTag>
                   <span className="font-mono text-sm font-bold">
                     {t.submittedCount}/{t.studentCount} submitted
                   </span>

@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { getHomeworkForTeacher, listActiveStudents } from "@/lib/homework/queries";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { testPhase } from "@/lib/tests/phase";
+import { PHASE_KIND, PHASE_LABEL, testPhase } from "@/lib/tests/phase";
 import { toUkInputParts } from "@/lib/time/uk";
 import { DeleteHomework } from "../../homework/DeleteHomework";
 import { HomeworkFiles } from "../../homework/HomeworkFiles";
@@ -18,8 +18,6 @@ import { HomeworkStudents } from "../../homework/HomeworkStudents";
 import { TestForm } from "../TestForm";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const PHASE = { upcoming: "Upcoming", running: "Running", finished: "Finished" } as const;
-const PHASE_KIND = { upcoming: "open", running: "mark", finished: "neutral" } as const;
 
 export default async function EditTestPage({
   params,
@@ -53,7 +51,7 @@ export default async function EditTestPage({
           <>
             Starts <UkTime at={t.opensAt} teacher /> · Ends <UkTime at={t.dueAt} teacher />
             <span className="ml-2 align-middle">
-              <StatusTag kind={PHASE_KIND[phase]}>{PHASE[phase]}</StatusTag>
+              <StatusTag kind={PHASE_KIND[phase]}>{PHASE_LABEL[phase]}</StatusTag>
             </span>
           </>
         }

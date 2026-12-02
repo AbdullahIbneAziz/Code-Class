@@ -141,7 +141,7 @@ test("after the teacher marks, an open page's upload is refused with the marked 
   expect(error).toBeNull();
   await page.getByLabel(LABEL).setInputFiles({ name: "t_new.ipynb", mimeType: "application/json", buffer: Buffer.from("{}") });
   await page.getByRole("button", { name: "Upload" }).click();
-  await expect(page.locator("p[role=alert]")).toContainText("This has already been marked, so it can't be replaced.", {
+  await expect(page.getByRole("region", { name: "Your work" }).getByRole("alert")).toContainText("This has already been marked, so it can't be replaced.", {
     timeout: 30_000,
   });
   await expect(page.getByText("Marked. Your file is locked.")).toBeVisible({ timeout: 20_000 });

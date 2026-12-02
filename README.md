@@ -50,6 +50,14 @@ Dark mode follows your device's setting: if your phone or computer is set to dar
 
 Developer note: `npm run test:e2e` now also runs a `mobile` project (Pixel 5 emulation, 360 px wide) for `tests/e2e/mobile.spec.ts`.
 
+## How it looks
+
+Phase 7 (built, not yet live) gives the whole site one look, inspired by your design canvas. Headings use Bricolage Grotesque, text uses Figtree, and times, usernames and file names use JetBrains Mono. The fonts are bundled with the site, so nothing is fetched from Google when a page opens. Colours are an ink-blue and sunny-yellow palette; a late item is shown with a coral hatch plus the word "Late", an item not yet done with a dashed outline plus words, and a marked one in green plus words, so colour is never the only clue.
+
+Dark mode follows the device, as before. There is still no switch.
+
+To regenerate the screenshots of every page (they go to the test project, never the live one), run `npm run screens -- all`. You can also run `npm run screens -- kit`, `student` or `teacher` for one group. The design is described in `docs/superpowers/specs/2026-12-02-redesign-design.md`.
+
 ## Settings you need
 
 Settings live in a file called `.env.local` in the project folder. It is never committed to git. Copy `.env.example` to `.env.local` and fill in the values from supabase.com (Project Settings → API).
