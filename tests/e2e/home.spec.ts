@@ -105,3 +105,21 @@ test('a student with nothing to do sees "✓ You\'re all caught up."', async ({ 
   await expect(page.getByRole("heading", { name: "Pending", level: 2 })).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hi Test student. All done for now.");
 });
+
+test("after handing in, Back to home no longer lists the homework as to do (Q4)", async ({ page }) => {
+  const a = await seed({ due_at: new Date(Date.now() + 2 * 24 * HOUR).toISOString() }, student);
+  await login(page, student);
+  // Activity keeps hidden copies of visited pages in the DOM: count only what is shown.
+  const card = page.locator("main li", { hasText: a.title }).filter({ visible: true });
+  await expect(card).toHaveCount(1);
+  await card.getByRole("link", { name: "Upload" }).click();
+  await expectPath(page, `/homework/${a.id}`);
+  await expect(page.getByRole("heading", { name: "Your work" }).filter({ visible: true })).toBeVisible();
+  await page.locator('input[type="file"]').filter({ visible: true }).setInputFiles({ name: "t_back.py", mimeType: "text/x-python", buffer: Buffer.from("1") });
+  await page.getByRole("button", { name: "Upload" }).filter({ visible: true }).click();
+  await expect(page.locator("main p", { hasText: /^Submitted · On time$/ }).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
+  await page.goBack();
+  await expectPath(page, "/");
+  await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toBeVisible();
+  await expect(page.locator("main li", { hasText: a.title }).filter({ visible: true })).toHaveCount(0, { timeout: 1_000 });
+});

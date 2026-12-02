@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { useHydrated } from "@/lib/ui/useHydrated";
+import { handedInAction } from "@/actions/submissions";
 import { DownloadButton } from "@/components/DownloadButton";
 import { UkTime } from "@/components/UkTime";
 import { uploadAndFinalize } from "@/lib/files/submit";
@@ -67,7 +68,11 @@ export function SubmitPanel({
         return;
       }
       if (inputRef.current) inputRef.current.value = "";
-      router.refresh();
+      try {
+        await handedInAction(); // refreshes this page and every other cached student page (home, lists)
+      } catch {
+        router.refresh(); // at least this page
+      }
     });
   }
 

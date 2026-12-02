@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { countdownView } from "@/lib/tests/countdown";
+import { countdownView, startsInText } from "@/lib/tests/countdown";
 import { testPhase } from "@/lib/tests/phase";
 import { formatUkClock, testWindowLabel } from "@/lib/time/uk";
 
@@ -63,5 +63,20 @@ describe("countdownView", () => {
   it("ended", () => {
     expect(countdownView(0, end)).toEqual({ text: "0:00", warning: null, ended: true });
     expect(countdownView(-5, end)).toEqual({ text: "0:00", warning: null, ended: true });
+  });
+});
+
+describe("startsInText", () => {
+  const DAY = 86_400_000;
+  it("within the last day it is the clock", () => {
+    expect(startsInText(DAY)).toBe("24:00:00");
+    expect(startsInText(DAY - 1000)).toBe("23:59:59");
+    expect(startsInText(90_000)).toBe("1:30");
+  });
+  it("over a day it is whole days, rounded down", () => {
+    expect(startsInText(DAY + 1)).toBe("1 day");
+    expect(startsInText(2 * DAY - 1)).toBe("1 day");
+    expect(startsInText(2 * DAY)).toBe("2 days");
+    expect(startsInText(7 * DAY - 1000)).toBe("6 days");
   });
 });

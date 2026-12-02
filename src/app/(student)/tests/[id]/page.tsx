@@ -24,8 +24,13 @@ export default async function StudentTestDetail({ params }: { params: Promise<{ 
   const item = await getMyItem(client, id, "test");
   if (!item) notFound(); // hidden, unassigned, a homework or unknown: nothing is rendered
   await connection(); // the clock is read below
+  const phase = testPhase(item.effectiveOpensAt, item.effectiveDueAt, new Date().getTime());
+  // The question list is whatever RLS returns; it is not even requested before this student's own start.
+  const files = phase === "upcoming" ? [] : await listQuestionFiles(client, id);
+  const solution = phase === "upcoming" ? null : ((await listMySolutions(client, [id])).get(id) ?? null);
+  // Read after the queries, so the countdown is not generous by their time. If the phase has moved on
+  // meanwhile, the clock sees it is past its boundary and refreshes the page at once.
   const serverNow = new Date().getTime();
-  const phase = testPhase(item.effectiveOpensAt, item.effectiveDueAt, serverNow);
   // No countdown for an excused student: its "Upload now" warnings don't apply to them.
   const clock =
     phase === "finished" || item.isExcused ? null : (
@@ -34,11 +39,9 @@ export default async function StudentTestDetail({ params }: { params: Promise<{ 
         opensAt={item.effectiveOpensAt}
         dueAt={item.effectiveDueAt}
         serverNow={serverNow}
+        phase={phase}
       />
     );
-  // The question list is whatever RLS returns; it is not even requested before this student's own start.
-  const files = phase === "upcoming" ? [] : await listQuestionFiles(client, id);
-  const solution = phase === "upcoming" ? null : ((await listMySolutions(client, [id])).get(id) ?? null);
   // SubmitPanel is a client component: its props are serialised into the page, so the instructions
   // never go to it (they are rendered on the server below, and only once this student's test has started).
   const { instructions, ...panelItem } = item;

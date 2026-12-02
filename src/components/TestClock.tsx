@@ -2,48 +2,101 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { countdownView } from "@/lib/tests/countdown";
+import { countdownView, startsInText } from "@/lib/tests/countdown";
 import { formatUkClock } from "@/lib/time/uk";
 import { Card } from "@/components/ui/Card";
 import { Notice } from "@/components/ui/Notice";
 
+/** Browser time at which each `serverNow` value first reached this tab (one entry per server payload). */
+const receivedAt = new Map<number, number>();
+
 /**
- * Countdown for a student's test. Time comes from the server's `serverNow`: on mount the browser stores
- * offset = serverNow - Date.now() and ticks with Date.now() + offset, so a wrong computer clock changes nothing.
+ * When this payload first arrived here, by the browser clock. Recorded on first sight, not when an
+ * effect runs: Next keeps visited pages alive in <Activity> and restores them on Back/Forward with
+ * the OLD payload, so "now" on restore must not be taken as the moment `serverNow` was read.
+ */
+function arrivedAt(serverNow: number): number {
+  let t = receivedAt.get(serverNow);
+  if (t === undefined) {
+    t = Date.now();
+    receivedAt.set(serverNow, t);
+    if (receivedAt.size > 50) receivedAt.delete(receivedAt.keys().next().value!);
+  }
+  return t;
+}
+
+/** A payload older than this is refreshed when the page is shown again. */
+const STALE_MS = 5000;
+/** While waiting or running, refresh this often so a teacher's change to the times is picked up. */
+const POLL_MS = 60_000;
+
+/**
+ * Countdown for a student's test. Time comes from the server's `serverNow`: the browser keeps
+ * offset = serverNow - (when that payload arrived) and ticks with Date.now() + offset, so a wrong
+ * computer clock changes nothing. `phase` is the server's phase for this payload ("upcoming" or
+ * "running"); 1 s after its boundary the page is refreshed so the server re-decides what to show.
  * The first render uses `serverNow` only (matches the server HTML); ticking starts in an effect.
  */
-export function TestClock({ opensAt, dueAt, serverNow }: { opensAt: string; dueAt: string; serverNow: number }) {
+export function TestClock({
+  opensAt,
+  dueAt,
+  serverNow,
+  phase,
+}: {
+  opensAt: string;
+  dueAt: string;
+  serverNow: number;
+  phase: "upcoming" | "running";
+}) {
   const router = useRouter();
   const [now, setNow] = useState(serverNow);
   const opens = new Date(opensAt).getTime();
   const due = new Date(dueAt).getTime();
+  // Note the arrival during render: a payload can land while Activity hides the page (no effects then).
+  if (typeof window !== "undefined") arrivedAt(serverNow);
 
   useEffect(() => {
-    const offset = serverNow - Date.now();
-    const wasUpcoming = serverNow < opens;
-    let refreshed = false;
-    const id = setInterval(() => {
+    // Runs on mount and again each time Activity shows a restored page.
+    const arrived = arrivedAt(serverNow);
+    const offset = serverNow - arrived;
+    const boundary = phase === "upcoming" ? opens : due;
+    let crossed = false;
+    const refresh = () => router.refresh(); // the new payload brings a new serverNow, which re-runs this effect
+    const tick = () => {
       const n = Date.now() + offset;
       setNow(n);
       // One refresh per transition, 1 s after it: the server then recomputes the phase.
-      const boundary = wasUpcoming ? opens : due;
-      if (!refreshed && n >= boundary + 1000) {
-        refreshed = true;
-        clearInterval(id);
-        router.refresh();
+      if (!crossed && n >= boundary + 1000) {
+        crossed = true;
+        refresh();
       }
-    }, 1000);
-    return () => clearInterval(id);
-  }, [serverNow, opens, due, router]);
+    };
+    const refreshIfStale = () => {
+      if (document.visibilityState === "visible" && Date.now() - arrived > STALE_MS) refresh();
+    };
+    tick(); // right away: a restored page must not show its old time until the next second
+    if (!crossed) refreshIfStale(); // a restored (Back/Forward) page: let the server re-decide questions and uploads
+    const id = setInterval(tick, 1000);
+    const poll = setInterval(refresh, POLL_MS);
+    const onShow = () => refreshIfStale();
+    document.addEventListener("visibilitychange", onShow);
+    window.addEventListener("pageshow", onShow);
+    return () => {
+      clearInterval(id);
+      clearInterval(poll);
+      document.removeEventListener("visibilitychange", onShow);
+      window.removeEventListener("pageshow", onShow);
+    };
+  }, [serverNow, phase, opens, due, router]);
 
   const endClock = formatUkClock(new Date(due));
   const big = "font-mono text-4xl font-bold leading-none tabular-nums sm:text-6xl";
+  // role="timer" is not a live region: screen readers are not told every second. The warnings below are alerts.
   if (now < opens) {
-    const { text } = countdownView(opens - now, endClock);
     return (
       <Card tone="raised" className="mt-6">
-        <p aria-live="polite" data-testid="test-clock" className={big}>
-          Starts in {text}
+        <p role="timer" data-testid="test-clock" className={big}>
+          Starts in {startsInText(opens - now)}
         </p>
       </Card>
     );
@@ -51,7 +104,7 @@ export function TestClock({ opensAt, dueAt, serverNow }: { opensAt: string; dueA
   const { text, warning, ended } = countdownView(due - now, endClock);
   return (
     <Card tone="raised" className="mt-6">
-      <p aria-live="polite" data-testid="test-clock" className={ended ? "font-display text-2xl font-extrabold" : big}>
+      <p role="timer" data-testid="test-clock" className={ended ? "font-display text-2xl font-extrabold" : big}>
         {ended ? "The test has ended." : `Time left: ${text}`}
       </p>
       {warning && (

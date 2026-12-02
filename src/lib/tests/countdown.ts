@@ -20,3 +20,14 @@ export function countdownView(msLeft: number, endClock: string): { text: string;
     : null;
   return { text, warning, ended: false };
 }
+
+const DAY = 86_400_000;
+
+/** The "Starts in …" text: whole days (rounded down) while more than a day away, then the clock. */
+export function startsInText(msLeft: number): string {
+  if (msLeft > DAY) {
+    const days = Math.floor(msLeft / DAY);
+    return days === 1 ? "1 day" : `${days} days`;
+  }
+  return countdownView(msLeft, "").text;
+}

@@ -151,3 +151,51 @@ test("countdown follows the server clock when the computer clock is 30 minutes f
   await expect(clock(page)).toHaveText(/^Time left: (19|20):\d\d$/);
   await expect(page.getByLabel(LABEL)).toBeVisible();
 });
+
+/** Seconds shown by "Time left: m:ss" or "Time left: h:mm:ss". */
+async function secondsLeft(page: Page): Promise<number> {
+  const text = (await clock(page).filter({ visible: true }).textContent()) ?? "";
+  const m = text.match(/^Time left: (?:(\d+):)?(\d+):(\d\d)$/);
+  if (!m) throw new Error(`unexpected clock text: ${text}`);
+  return Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+}
+
+const lecturesLink = (page: Page) => page.getByRole("link", { name: "Lectures" }).filter({ visible: true }).first();
+
+test("Back after 10 s away shows 10 s less, not the time from when the page was first loaded (Q3)", async ({ page }) => {
+  test.setTimeout(120_000);
+  const t = await seed({ opens: -60 * MIN, due: 20 * MIN });
+  await open(page, t.id);
+  await expect(clock(page)).toHaveText(/^Time left: /);
+  await page.waitForTimeout(1500); // ticking
+  const before = await secondsLeft(page);
+  await lecturesLink(page).click();
+  await expectPath(page, "/lectures");
+  await page.waitForTimeout(10_000);
+  await page.goBack();
+  await expectPath(page, `/tests/${t.id}`);
+  await expect(clock(page).filter({ visible: true })).toHaveText(/^Time left: /);
+  const after = await secondsLeft(page); // right on restore, before the next tick
+  await page.waitForTimeout(2500);
+  const later = await secondsLeft(page); // and once it is ticking again
+  const drop = { after: before - after, later: before - later };
+  expect(drop.after >= 9 && drop.after <= 17, JSON.stringify(drop)).toBe(true);
+  expect(drop.later >= 11 && drop.later <= 20, JSON.stringify(drop)).toBe(true);
+});
+
+test("Back to a waiting test after its start shows the questions (Q3)", async ({ page }) => {
+  test.setTimeout(120_000);
+  await login(page); // before seeding: a slow login must not eat the short window
+  const t = await seed({ opens: 8 * SEC, due: 60 * MIN });
+  const opensAt = Date.now() + 8 * SEC;
+  await page.goto(`/tests/${t.id}`);
+  await expect(clock(page)).toHaveText(/^Starts in 0:\d\d$/);
+  await lecturesLink(page).click();
+  await expectPath(page, "/lectures");
+  // Away about 10 s and until past the start: the restored page still holds the "upcoming" payload.
+  await page.waitForTimeout(Math.max(10_000, opensAt + 2 * SEC - Date.now()));
+  await page.goBack();
+  await expectPath(page, `/tests/${t.id}`);
+  await expect(clock(page).filter({ visible: true })).toHaveText(/^Time left: (59|60):\d\d$/, { timeout: 2_000 });
+  await expect(page.getByText("t_paper.pdf").filter({ visible: true })).toBeVisible({ timeout: 5_000 });
+});
