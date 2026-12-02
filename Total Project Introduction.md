@@ -1,8 +1,8 @@
 # CodeClass: Total Project Introduction
 
 > One document that explains the whole project: what it is, why it exists, what's built, what's next, how it works, and where everything lives.
-> **Last updated:** 2 December 2026 (Phase 5C built)
-> **Current stage:** Phases 0–4 and 5A built, reviewed and live (5A went live 1 Dec 2026). Phase 5B (export, 12-month deletion, file clean-up) went live on 2 Dec 2026. Phase 5C (dark mode, phone layout) is the current phase, built and tested; deploy is pending your go-ahead. Phase 6 is next.
+> **Last updated:** 2 December 2026 (Phase 5C live)
+> **Current stage:** Phases 0–4 and 5A built, reviewed and live (5A went live 1 Dec 2026). Phase 5B (export, 12-month deletion, file clean-up) went live on 2 Dec 2026. Phase 5C (dark mode, phone layout) went live on 2 Dec 2026. Phase 6 (go-live checks) is next.
 
 ---
 
@@ -98,7 +98,7 @@ The full rules are in [ARCHITECTURE.md](ARCHITECTURE.md) §4.
 | 4 | Class tests | ✅ Done and live (1 Dec 2026) |
 | 5A | Per-student exceptions | ✅ Done and live (1 Dec 2026) |
 | 5B | Export, 12-month deletion, file clean-up | ✅ Done and live (2 Dec 2026) |
-| 5C | Dark mode, phone layout | 🔨 Current (built, deploy pending your go-ahead) |
+| 5C | Dark mode, phone layout | ✅ Done and live (2 Dec 2026) |
 | 6 | Go-live checks (backups, real accounts) | ⏳ |
 
 **Real student accounts are only created in Phase 6.** Until then, only test accounts (usernames starting with `t_`) are used.
