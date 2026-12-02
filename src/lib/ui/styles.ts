@@ -1,58 +1,68 @@
 /**
  * Shared look-and-feel class strings (plain constants, no runtime).
- * Light mode keeps the original appearance; every colour has its dark pair
- * (dark mode follows the device) and actions are at least 40 px tall.
+ * Colours come from the design tokens in src/app/globals.css (light and dark
+ * pairs live there, so nothing here needs a `dark:` variant). Actions are at
+ * least 44 px tall; borders are 2 px outlines, shadows are hard offsets.
  */
 
-const outline = "rounded border border-black/20 px-3 hover:bg-black/5 dark:border-white/25 dark:hover:bg-white/10";
-const touch = "inline-flex min-h-10 items-center justify-center";
+const touch = "inline-flex min-h-11 items-center justify-center";
+/** "Pressed key" feel: the hard shadow shrinks as the button is pushed down. */
+const key = "shadow-key active:translate-y-1 active:shadow-none";
+const outline = `rounded-[14px] border-2 border-outline bg-surface px-4 font-display font-bold text-ink hover:bg-sun-soft ${key}`;
 
 /** Outlined action button, without a text size (for sites that inherit the surrounding size). */
 export const buttonBase = `${touch} ${outline}`;
 /** Outlined action button. */
 export const buttonClass = `${buttonBase} text-sm`;
-/** Filled button on the page colours (login, password). */
-export const buttonPrimary =
-  "inline-flex min-h-10 items-center justify-center rounded bg-foreground px-4 py-2 font-medium text-background disabled:opacity-60";
-/** Filled button, inverted black/white (submit panel). */
-export const buttonInverted =
-  "inline-flex min-h-10 items-center justify-center rounded bg-black px-4 py-2 text-sm text-white disabled:opacity-60 dark:bg-white dark:text-black";
-/** Tab pill: the active one is inverted, the others outlined. */
-export const tabClass = "inline-flex min-h-10 items-center rounded px-3 text-sm";
-export const tabActive = "bg-black text-white dark:bg-white dark:text-black";
-export const tabIdle = "border border-black/20 dark:border-white/25";
+/** Filled brand-blue button (login, password). */
+export const buttonPrimary = `${touch} rounded-[14px] border-2 border-outline bg-brand px-5 py-2 font-display font-bold text-white hover:bg-brand-strong disabled:opacity-60 ${key}`;
+/** Filled ink button (submit panel). */
+export const buttonInverted = `${touch} rounded-[14px] border-2 border-outline bg-sun px-5 py-2 font-display text-sm font-bold text-on-fill hover:brightness-95 disabled:opacity-60 ${key}`;
+/** Tab pill: the active one is filled, the others outlined. */
+export const tabClass = "inline-flex min-h-11 items-center rounded-[14px] border-2 border-outline px-4 font-display text-sm font-bold";
+export const tabActive = "bg-sun text-on-fill shadow-hard-sm";
+export const tabIdle = "bg-surface text-ink hover:bg-sun-soft";
 
 /** Compact text input (forms in the teacher area). */
-export const inputClass = "rounded border border-black/20 px-2 py-1 dark:border-white/25 dark:bg-transparent";
+export const inputClass = "min-h-11 rounded-xl border-2 border-outline bg-surface px-3 py-1 text-ink";
 /** Full-width text input (login, account). */
-export const inputFieldClass = "mt-1 w-full rounded border border-black/20 bg-transparent px-3 py-2 dark:border-white/25";
+export const inputFieldClass = "mt-1 min-h-11 w-full rounded-xl border-2 border-outline bg-surface px-3 py-2 text-ink";
 /** Roomy input that keeps its natural width (date and time fields). */
-export const inputRoomyClass = "mt-1 rounded border border-black/20 bg-transparent px-3 py-2 dark:border-white/25";
+export const inputRoomyClass = "mt-1 min-h-11 rounded-xl border-2 border-outline bg-surface px-3 py-2 text-ink";
 
 /** Bordered card (p-4) and the tighter variant (p-3). */
-export const cardClass = "rounded border border-black/15 p-4 dark:border-white/20";
-export const cardCompactClass = "rounded border border-black/15 p-3 dark:border-white/20";
-export const cardHover = "hover:bg-black/5 dark:hover:bg-white/10";
+export const cardClass = "rounded-[22px] border-2 border-outline bg-surface p-4 shadow-hard";
+export const cardCompactClass = "rounded-[14px] border-2 border-outline bg-surface p-3 shadow-hard-sm";
+export const cardHover = "hover:bg-sun-soft";
 
-/** Error text; pair of text-red-700 / text-red-400 reads on both backgrounds. */
-export const alertError = "text-red-700 dark:text-red-400";
+/** Error text. */
+export const alertError = "text-danger-text";
 /** Success text. */
-export const statusOk = "text-green-700 dark:text-green-400";
+export const statusOk = "text-ok-text";
 /** Warning box (countdown). */
-export const alertWarn = "border-amber-500 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100";
+export const alertWarn = "border-outline bg-sun-soft text-ink";
 /** Secondary text. */
-export const muted = "text-black/70 dark:text-white/70";
+export const muted = "text-muted";
 /** Smaller, fainter note (suffixes like "UK time"). */
-export const mutedFaint = "text-black/60 dark:text-white/60";
-/** Small neutral chip. */
-export const badge = "rounded bg-black/10 px-2 py-0.5 text-xs dark:bg-white/15";
+export const mutedFaint = "text-faint";
+/** Small neutral chip: mono, uppercase, outlined. */
+export const badge = "rounded-lg border-2 border-outline bg-info px-2 py-0.5 font-mono text-xs font-bold uppercase text-ink";
 /** Lets file names, usernames and display names with no spaces break instead of pushing the page sideways. */
 export const breakText = "[overflow-wrap:anywhere]";
-/** Underlined text-link action with a 40 px tap height. */
-export const linkButton = "inline-flex min-h-10 items-center underline";
+/** Underlined text-link action with a 44 px tap height. */
+export const linkButton = "inline-flex min-h-11 items-center font-semibold text-link underline underline-offset-2";
 
 /** Tinted panels: temp-password box (ok) and delete / due-for-deletion notices (danger). */
-export const noticeOk = "rounded border border-green-600/40 bg-green-600/10 p-3";
-export const noticeDanger = "rounded border border-red-600/40 p-3";
+export const noticeOk = "rounded-[14px] border-2 border-outline bg-ok-soft p-3 text-ink";
+export const noticeDanger = "rounded-[14px] border-2 border-danger bg-danger-soft p-3 text-ink";
 /** Small red chip. */
-export const chipDanger = `rounded bg-red-600/15 px-2 py-0.5 text-xs ${alertError}`;
+export const chipDanger = `rounded-lg border-2 border-danger bg-danger-soft px-2 py-0.5 font-mono text-xs font-bold uppercase ${alertError}`;
+
+/** Page container: centred, 16 px gutters, 40 px top on desktop. */
+export const pageWrap = "mx-auto w-full max-w-6xl px-4 py-6 sm:pt-10";
+/** Big page title: Bricolage, tight tracking. */
+export const titleDisplay = "font-display text-[40px] font-extrabold leading-[1.05] tracking-[-0.03em] text-ink sm:text-5xl lg:text-[56px]";
+/** Section heading inside a page. */
+export const sectionTitle = "font-display text-2xl font-extrabold tracking-[-0.02em] text-ink";
+/** Usernames, times, dates, file names, scores. */
+export const monoText = "font-mono text-sm";

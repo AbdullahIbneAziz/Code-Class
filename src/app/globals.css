@@ -1,27 +1,132 @@
 @import "tailwindcss";
 
+/* Design tokens. Mirrored in src/lib/ui/tokens.ts (a unit test keeps them equal and checks contrast). */
 :root {
   color-scheme: light dark;
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --cc-ink: #0E1A3A;
+  --cc-on-fill: #0E1A3A;
+  --cc-page: #F3F5FB;
+  --cc-dot: #D3DAEB;
+  --cc-surface: #FFFFFF;
+  --cc-brand: #2B50E8;
+  --cc-brand-strong: #1B36B0;
+  --cc-link: #2B50E8;
+  --cc-sun: #FFD23F;
+  --cc-sun-soft: #FFF3C4;
+  --cc-lilac: #B9A7FF;
+  --cc-mint: #5EE2A0;
+  --cc-ok: #2FBF71;
+  --cc-ok-soft: #DDF7E8;
+  --cc-ok-text: #0F7A43;
+  --cc-late: #FF6B4A;
+  --cc-late-soft: #FFE0D6;
+  --cc-late-hatch: rgba(255,107,74,.45);
+  --cc-danger: #B0172F;
+  --cc-danger-soft: #FCE3E8;
+  --cc-danger-text: #8F1026;
+  --cc-info: #E4EAFF;
+  --cc-muted: #4A5574;
+  --cc-secondary: #2E3A5C;
+  --cc-faint: #64708D;
+  --cc-line: #E3E7F0;
+  --cc-empty: #7C87A5;
+  --cc-outline: #0E1A3A;
+  --cc-shadow: #0E1A3A;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --cc-ink: #E3E9FF;
+    --cc-on-fill: #0E1A3A;
+    --cc-page: #0B1430;
+    --cc-dot: #1C2A52;
+    --cc-surface: #131F42;
+    --cc-brand: #2B50E8;
+    --cc-brand-strong: #1B36B0;
+    --cc-link: #6F8CFF;
+    --cc-sun: #FFD23F;
+    --cc-sun-soft: #4A3D0F;
+    --cc-lilac: #B9A7FF;
+    --cc-mint: #5EE2A0;
+    --cc-ok: #2FBF71;
+    --cc-ok-soft: #11382A;
+    --cc-ok-text: #7DE3AC;
+    --cc-late: #FF6B4A;
+    --cc-late-soft: #4A2520;
+    --cc-late-hatch: rgba(255,107,74,.28);
+    --cc-danger: #E0566B;
+    --cc-danger-soft: #4A1826;
+    --cc-danger-text: #FF9DAD;
+    --cc-info: #1D2D66;
+    --cc-muted: #A9B4D6;
+    --cc-secondary: #C5CEEA;
+    --cc-faint: #95A1C6;
+    --cc-line: #22305C;
+    --cc-empty: #7283B0;
+    --cc-outline: #C9D3F0;
+    --cc-shadow: #000000;
   }
 }
 
+@theme inline {
+  --color-ink: var(--cc-ink);
+  --color-on-fill: var(--cc-on-fill);
+  --color-page: var(--cc-page);
+  --color-dot: var(--cc-dot);
+  --color-surface: var(--cc-surface);
+  --color-brand: var(--cc-brand);
+  --color-brand-strong: var(--cc-brand-strong);
+  --color-link: var(--cc-link);
+  --color-sun: var(--cc-sun);
+  --color-sun-soft: var(--cc-sun-soft);
+  --color-lilac: var(--cc-lilac);
+  --color-mint: var(--cc-mint);
+  --color-ok: var(--cc-ok);
+  --color-ok-soft: var(--cc-ok-soft);
+  --color-ok-text: var(--cc-ok-text);
+  --color-late: var(--cc-late);
+  --color-late-soft: var(--cc-late-soft);
+  --color-late-hatch: var(--cc-late-hatch);
+  --color-danger: var(--cc-danger);
+  --color-danger-soft: var(--cc-danger-soft);
+  --color-danger-text: var(--cc-danger-text);
+  --color-info: var(--cc-info);
+  --color-muted: var(--cc-muted);
+  --color-secondary: var(--cc-secondary);
+  --color-faint: var(--cc-faint);
+  --color-line: var(--cc-line);
+  --color-empty: var(--cc-empty);
+  --color-outline: var(--cc-outline);
+  --color-shadow: var(--cc-shadow);
+
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --shadow-hard-sm: 3px 3px 0 var(--cc-shadow);
+  --shadow-hard: 5px 5px 0 var(--cc-shadow);
+  --shadow-hard-lg: 8px 8px 0 var(--cc-shadow);
+  --shadow-key: 0 4px 0 var(--cc-shadow);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--cc-page);
+  background-image: radial-gradient(var(--cc-dot) 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+  color: var(--cc-ink);
+  font-family: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  font-size: 16px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--cc-link);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
 }

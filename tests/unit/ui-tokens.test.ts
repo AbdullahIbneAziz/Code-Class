@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { contrastPairs, contrastRatio, darkTokens, lightTokens, type TokenName } from "@/lib/ui/tokens";
 
 const ROOT = path.resolve(__dirname, "../..");
 
@@ -98,8 +99,51 @@ describe("UI tokens", () => {
     for (const k of ["buttonClass", "buttonPrimary", "inputClass", "cardClass", "alertError", "statusOk", "alertWarn", "muted", "badge", "linkButton"]) {
       expect(typeof (t as Record<string, unknown>)[k]).toBe("string");
     }
-    expect(t.alertError).toContain("text-red-700");
-    expect(t.alertError).toContain("dark:text-red-400");
-    expect(t.buttonClass).toContain("min-h-10");
+    expect(t.alertError).toContain("text-danger-text");
+    expect(t.buttonClass).toContain("min-h-11");
   });
+});
+
+describe("contrastRatio", () => {
+  it("black on white is 21", () => {
+    expect(contrastRatio("#000000", "#FFFFFF")).toBeCloseTo(21, 1);
+  });
+  it("ink on page passes AA", () => {
+    expect(contrastRatio("#0E1A3A", "#F3F5FB")).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("token table", () => {
+  it("light values match the spec", () => {
+    expect(lightTokens).toMatchObject({
+      ink: "#0E1A3A", page: "#F3F5FB", brand: "#2B50E8", sun: "#FFD23F",
+      ok: "#2FBF71", late: "#FF6B4A", danger: "#B0172F", muted: "#4A5574",
+    });
+  });
+  for (const [mode, tokens] of [["light", lightTokens], ["dark", darkTokens]] as const) {
+    for (const { fg, bg, min } of contrastPairs) {
+      it(`${mode}: ${fg} on ${bg} >= ${min}`, () => {
+        expect(contrastRatio(tokens[fg], tokens[bg])).toBeGreaterThanOrEqual(min);
+      });
+    }
+    it(`${mode}: white on brand and on danger buttons >= 4.5`, () => {
+      expect(contrastRatio("#FFFFFF", tokens.brand)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio("#FFFFFF", tokens["brand-strong"])).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+});
+
+describe("globals.css mirrors tokens.ts", () => {
+  const css = fs.readFileSync(path.join(ROOT, "src/app/globals.css"), "utf8");
+  const dark = css.slice(css.indexOf("prefers-color-scheme: dark"));
+  const light = css.slice(0, css.indexOf("prefers-color-scheme: dark"));
+  const read = (block: string, name: string) =>
+    new RegExp(`--cc-${name}:\s*([^;]+);`).exec(block)?.[1].trim().replace(/\s+/g, "");
+  for (const [mode, block, tokens] of [["light", light, lightTokens], ["dark", dark, darkTokens]] as const) {
+    it(`declares every token for ${mode}`, () => {
+      for (const name of Object.keys(tokens) as TokenName[]) {
+        expect(read(block, name), `${mode} --cc-${name}`).toBe(tokens[name].replace(/\s+/g, ""));
+      }
+    });
+  }
 });
