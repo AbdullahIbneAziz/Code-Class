@@ -137,3 +137,55 @@ test("homework status lists the seeded homework with each student's status and t
   const { data } = await adminClient().from("assignments").select("solution_unlocked_for_all").eq("id", s.id).single();
   expect(data?.solution_unlocked_for_all).toBe(true);
 });
+
+test.describe("Last backup", () => {
+  test.describe.configure({ mode: "serial" });
+  const DAY = 24 * HOUR;
+  const t0 = Date.now();
+  let previous: unknown = null;
+  let had = false;
+
+  test.beforeAll(async () => {
+    const { data } = await adminClient().from("app_meta").select("value").eq("key", "last_backup_at").maybeSingle();
+    had = data !== null;
+    previous = data?.value ?? null;
+  });
+  test.afterAll(async () => {
+    const db = adminClient();
+    if (had) await db.from("app_meta").upsert({ key: "last_backup_at", value: previous });
+    else await db.from("app_meta").delete().eq("key", "last_backup_at");
+  });
+
+  const setBackup = async (value: string | null) => {
+    const db = adminClient();
+    const r =
+      value === null
+        ? await db.from("app_meta").delete().eq("key", "last_backup_at")
+        : await db.from("app_meta").upsert({ key: "last_backup_at", value });
+    expect(r.error).toBeNull();
+  };
+
+  test("never: red and overdue", async ({ page }) => {
+    await setBackup(null);
+    await openDashboard(page);
+    const el = page.getByTestId("last-backup");
+    await expect(el).toHaveText("Last backup: never — overdue");
+    await expect(el).toHaveAttribute("data-level", "red");
+  });
+
+  test("9 days ago: amber and overdue", async ({ page }) => {
+    await setBackup(new Date(t0 - 9 * DAY).toISOString());
+    await openDashboard(page);
+    const el = page.getByTestId("last-backup");
+    await expect(el).toHaveText("Last backup: 9 days ago — overdue");
+    await expect(el).toHaveAttribute("data-level", "amber");
+  });
+
+  test("1 day ago: fine, not overdue", async ({ page }) => {
+    await setBackup(new Date(t0 - DAY).toISOString());
+    await openDashboard(page);
+    const el = page.getByTestId("last-backup");
+    await expect(el).toHaveText("Last backup: 1 day ago");
+    await expect(el).toHaveAttribute("data-level", "ok");
+  });
+});

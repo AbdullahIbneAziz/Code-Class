@@ -130,7 +130,7 @@ export function testWindowLabel(opens: Date, due: Date): string {
   return mo === cd.split(" ")[1] ? `${dayOf(wo)}, ${to}–${cd}` : `${dayOf(wo)}, ${co}–${cd}`;
 }
 
-function ukDayNumber(d: Date): number {
+export function ukDayNumber(d: Date): number {
   const w = wall(d, UK_TZ);
   return Math.round(Date.UTC(w.year, monthNum(d, UK_TZ) - 1, w.day) / 86_400_000);
 }

@@ -13,8 +13,18 @@ import { listMarkingQueue } from "@/lib/marking/queries";
 import { formatPct } from "@/lib/progress/format";
 import { listStudentsAtAGlance } from "@/lib/progress/queries";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { lastBackupView } from "@/lib/maintenance/last-backup";
 import { lastSeenLabel } from "@/lib/time/uk";
-import { breakText, buttonBase as button, cardClass, linkButton, noticeDanger } from "@/lib/ui/styles";
+import {
+  alertError,
+  alertWarn,
+  breakText,
+  buttonBase as button,
+  cardClass,
+  linkButton,
+  muted,
+  noticeDanger,
+} from "@/lib/ui/styles";
 
 const cell = "px-2 py-1 text-left";
 
@@ -22,12 +32,13 @@ export default async function TeacherHome() {
   const client = await createServerSupabase();
   await connection();
   const now = new Date();
-  const [queue, glance, homework, deactivated, lastCleanup, isTeacher] = await Promise.all([
+  const [queue, glance, homework, deactivated, lastCleanup, lastBackup, isTeacher] = await Promise.all([
     listMarkingQueue(client),
     listStudentsAtAGlance(client),
     listHomeworkStatus(client, 5, now),
     client.from("profiles").select("deactivated_at").eq("role", "student").eq("is_active", false),
     client.from("app_meta").select("value").eq("key", "last_cleanup_at").maybeSingle(),
+    client.from("app_meta").select("value").eq("key", "last_backup_at").maybeSingle(),
     requireTeacher(client).then(
       () => true,
       () => false,
@@ -38,6 +49,13 @@ export default async function TeacherHome() {
   if (isTeacher) after(() => maybeCleanUp());
   const lastCleanupAt = (lastCleanup.data?.value as string | null | undefined) ?? null;
   const lastCleanupValid = lastCleanupAt !== null && !Number.isNaN(new Date(lastCleanupAt).getTime());
+  const backup = lastBackupView((lastBackup.data?.value as string | null | undefined) ?? null, now.getTime());
+  const backupClass =
+    backup.level === "red"
+      ? `${noticeDanger} p-2 ${alertError}`
+      : backup.level === "amber"
+        ? `rounded border p-2 ${alertWarn}`
+        : muted;
   const dueCount = (deactivated.data ?? []).filter((r) =>
     isDueForDeletion(r.deactivated_at as string | null, now.getTime()),
   ).length;
@@ -70,6 +88,10 @@ export default async function TeacherHome() {
           {`${dueCount} ${dueCount === 1 ? "student" : "students"} due for deletion. See Students.`}
         </p>
       )}
+
+      <p className={`mt-3 text-sm ${backupClass}`} data-testid="last-backup" data-level={backup.level}>
+        {backup.text}
+      </p>
 
       <section className="mt-3">
         <p className="text-sm" data-testid="last-cleanup">
