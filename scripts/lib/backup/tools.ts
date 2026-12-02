@@ -25,3 +25,6 @@ export const resolvePgDump = (env?: NodeJS.ProcessEnv) =>
 
 export const resolveSevenZip = (env?: NodeJS.ProcessEnv) =>
   resolveTool({ name: "7z", envVar: "SEVENZIP_PATH", fallbacks: [path.join("C:\\Program Files", "7-Zip", "7z.exe")] }, env);
+
+export const resolvePsql = (env?: NodeJS.ProcessEnv) =>
+  resolveTool({ name: "psql", envVar: "PSQL_PATH", fallbacks: [path.join("C:\Program Files", "PostgreSQL", "17", "bin", "psql.exe")] }, env);
