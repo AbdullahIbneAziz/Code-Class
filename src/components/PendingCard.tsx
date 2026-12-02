@@ -25,7 +25,7 @@ export function PendingCard({ item, file, now }: { item: StudentItem; file?: Fil
       </span>
       <span className="mt-3 flex flex-wrap items-center gap-2">
         {file && <DownloadButton bucket={BUCKET.question} objectPath={file.objectPath} downloadName={file.originalName} />}
-        <LinkButton href={`/homework/${item.assignmentId}#your-work`}>Open</LinkButton>
+        <LinkButton href={`/homework/${item.assignmentId}#your-work`}>Upload</LinkButton>
       </span>
     </Card>
   );

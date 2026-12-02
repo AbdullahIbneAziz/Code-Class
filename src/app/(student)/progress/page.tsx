@@ -34,7 +34,7 @@ export default async function ProgressPage() {
         Missed work counts as 0%. Excused work and work not yet marked don&apos;t count in the averages.
       </p>
       <Card className="mt-6 overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <table className="w-full min-w-[40rem] text-left text-sm">
           <thead>
             <tr className="border-b-2 border-outline font-mono text-xs uppercase tracking-wider">
               <th className="py-2 pr-3">Item</th>
@@ -47,7 +47,7 @@ export default async function ProgressPage() {
           <tbody>
             {items.map((i) => (
               <tr key={i.assignmentId} className="border-b border-line align-top last:border-b-0">
-                <td className={`py-3 pr-3 ${breakText}`}>
+                <td className={`min-w-48 py-3 pr-3 ${breakText}`}>
                   <Link
                     href={i.kind === "test" ? `/tests/${i.assignmentId}` : `/homework/${i.assignmentId}`}
                     className="font-display font-bold text-link underline"

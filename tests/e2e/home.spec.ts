@@ -76,8 +76,8 @@ test("home shows the banner first with the count and the list", async ({ page })
   await expect(cards.nth(0)).toContainText(pending.title);
   await expect(cards.nth(1)).toContainText(missed.title);
   await expect(cards.nth(1)).toContainText("LATE, ");
-  for (const i of [0, 1]) await expect(cards.nth(i).getByRole("link", { name: "Open" })).toBeVisible();
-  await expect(cards.nth(0).getByRole("link", { name: "Open" })).toHaveAttribute("href", `/homework/${pending.id}#your-work`);
+  for (const i of [0, 1]) await expect(cards.nth(i).getByRole("link", { name: "Upload" })).toBeVisible();
+  await expect(cards.nth(0).getByRole("link", { name: "Upload" })).toHaveAttribute("href", `/homework/${pending.id}#your-work`);
   await expect(cards.nth(0).getByRole("button", { name: "Download" })).toBeVisible();
   await expect(cards.nth(1).getByRole("button", { name: "Download" })).toHaveCount(0);
 });

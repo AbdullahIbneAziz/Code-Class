@@ -49,7 +49,7 @@ export default async function StudentHome() {
       ) : (
         <PageHeader title={`Hi ${name}.`} highlight="All done for now." />
       )}
-      <p role="status" className="rounded-[14px] border-2 border-outline bg-surface p-3 font-medium shadow-hard-sm">
+      <p role="status" className="sr-only">
         {banner.text}
       </p>
       {banner.count > 0 && (
