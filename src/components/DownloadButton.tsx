@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { signedDownloadUrl } from "@/lib/files/download";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
-import { alertError, buttonClass } from "@/lib/ui/styles";
+import { Button } from "@/components/ui/Button";
+import { alertError, breakText } from "@/lib/ui/styles";
 
 export function DownloadButton({
   bucket,
@@ -21,11 +22,11 @@ export function DownloadButton({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
-    <span className="inline-flex items-center gap-2">
-      <button
-        type="button"
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <Button
+        variant="secondary"
+        size="sm"
         disabled={busy}
-        className={buttonClass}
         onClick={async () => {
           setBusy(true);
           setError(null);
@@ -39,9 +40,9 @@ export function DownloadButton({
         }}
       >
         {label}
-      </button>
+      </Button>
       {error && (
-        <span role="alert" className={`text-sm ${alertError}`}>
+        <span role="alert" className={`text-sm ${alertError} ${breakText}`}>
           {error}
         </span>
       )}

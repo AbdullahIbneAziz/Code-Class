@@ -43,8 +43,13 @@ async function seedMix(u: TestUser) {
   return { a, b, c };
 }
 
+/** Each tile is a label plus a big value; "2 Submitted" means a tile labelled Submitted showing 2. */
 async function expectTiles(scope: ReturnType<Page["locator"]>, t: string[]) {
-  for (const x of t) await expect(scope.getByText(x, { exact: true })).toBeVisible();
+  const group = scope.getByRole("group", { name: "Progress summary" });
+  for (const x of t) {
+    const [value, ...label] = x.split(" ");
+    await expect(group.getByText(label.join(" "), { exact: true }).locator("xpath=..")).toHaveText(`${label.join(" ")}${value}`);
+  }
 }
 
 test("home shows My progress tiles from the view", async ({ page }) => {

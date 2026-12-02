@@ -9,18 +9,18 @@ test.afterAll(async () => {
   await cleanupTestUsers();
 });
 
-test("student logs in with username and lands on home showing Welcome", async ({ page }) => {
+test("student logs in with username and lands on home showing the greeting", async ({ page }) => {
   const u = await makeTestUser("student");
   await loginVia(page, u.username, u.password);
   await expectPath(page, "/");
-  await expect(page.getByRole("heading", { name: "Welcome, Test student" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Hi Test student/ })).toBeVisible();
 });
 
 test("username with capitals and spaces works", async ({ page }) => {
   const u = await makeTestUser("student");
   await loginVia(page, ` ${u.username.toUpperCase()} `, u.password);
   await expectPath(page, "/");
-  await expect(page.getByRole("heading", { name: "Welcome, Test student" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Hi Test student/ })).toBeVisible();
 });
 
 test("wrong password shows the generic message", async ({ page }) => {

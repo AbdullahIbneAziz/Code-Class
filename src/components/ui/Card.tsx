@@ -15,14 +15,16 @@ export function Card({
   as: Tag = "div",
   className,
   children,
+  "aria-label": ariaLabel,
 }: {
   tone?: Tone;
   as?: "section" | "article" | "div" | "li";
   className?: string;
   children?: ReactNode;
+  "aria-label"?: string;
 }) {
   return (
-    <Tag className={`rounded-[22px] border-2 border-outline p-4 text-ink sm:p-5 ${tones[tone]}${className ? ` ${className}` : ""}`}>
+    <Tag aria-label={ariaLabel} className={`rounded-[22px] border-2 border-outline p-4 text-ink sm:p-5 ${tones[tone]}${className ? ` ${className}` : ""}`}>
       {children}
     </Tag>
   );

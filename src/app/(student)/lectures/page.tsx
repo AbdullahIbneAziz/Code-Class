@@ -1,33 +1,48 @@
 import { DownloadButton } from "@/components/DownloadButton";
 import { UkTime } from "@/components/UkTime";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { BUCKET } from "@/lib/files/rules";
 import { listLectures } from "@/lib/lectures/queries";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { cardClass, muted, breakText } from "@/lib/ui/styles";
+import { breakText, monoText, muted, pageWrap, sectionTitle } from "@/lib/ui/styles";
+
+function sizeLabel(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1048576).toFixed(1)} MB`;
+}
 
 export default async function StudentLecturesPage() {
   const lectures = await listLectures(await createServerSupabase());
   return (
-    <main className="mx-auto w-full max-w-2xl p-4 sm:p-6">
-      <h1 className="text-2xl font-semibold">Lectures</h1>
-      {lectures.length === 0 && <p className={`mt-4 ${muted}`}>No lectures yet.</p>}
-      <div className="mt-4 flex flex-col gap-4">
+    <main className={`${pageWrap} max-w-3xl`}>
+      <PageHeader title="Lectures" />
+      {lectures.length === 0 && <EmptyState title="No lectures yet. Your teacher will add them here." />}
+      <div className="flex flex-col gap-5">
         {lectures.map((l) => (
-          <article key={l.id} aria-label={l.title} className={cardClass}>
-            <h2 className={`text-lg font-semibold ${breakText}`}>{l.title}</h2>
+          <Card key={l.id} as="article" tone="raised" aria-label={l.title}>
+            <h2 className={`${sectionTitle} ${breakText}`}>{l.title}</h2>
             {l.description && <p className={`mt-1 whitespace-pre-wrap ${breakText}`}>{l.description}</p>}
-            <p className="mt-1 text-sm">
+            <p className={`mt-1 ${monoText} ${muted}`}>
               <UkTime at={l.createdAt} />
             </p>
-            <ul className="mt-3">
+            <ul className="mt-3 flex flex-col gap-2">
               {l.files.map((f) => (
-                <li key={f.id} className="py-1">
-                  <span className={`mr-3 ${breakText}`}>{f.originalName}</span>
+                <li
+                  key={f.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border-2 border-outline bg-page p-3"
+                >
+                  <span className="min-w-0">
+                    <span className={`block ${monoText} ${breakText}`}>{f.originalName}</span>
+                    <span className={`block ${monoText} ${muted}`}>{sizeLabel(f.sizeBytes)}</span>
+                  </span>
                   <DownloadButton bucket={BUCKET.lecture} objectPath={f.objectPath} downloadName={f.originalName} />
                 </li>
               ))}
             </ul>
-          </article>
+          </Card>
         ))}
       </div>
     </main>

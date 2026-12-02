@@ -6,7 +6,20 @@ import { statusLabel } from "@/lib/homework/status";
 import { markText } from "@/lib/marking/format";
 import { getMyProgress, listMyHistory } from "@/lib/progress/queries";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { muted } from "@/lib/ui/styles";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { StatusTag, type StatusKind } from "@/components/ui/StatusTag";
+import { Card } from "@/components/ui/Card";
+import { breakText, muted, pageWrap } from "@/lib/ui/styles";
+
+const kindOf: Record<ReturnType<typeof statusLabel>, StatusKind> = {
+  Scheduled: "neutral",
+  Upcoming: "open",
+  Pending: "open",
+  Missed: "late",
+  "Submitted · On time": "ok",
+  "Submitted · Late": "late",
+  Excused: "excused",
+};
 
 export default async function ProgressPage() {
   const supabase = await createServerSupabase();
@@ -14,16 +27,16 @@ export default async function ProgressPage() {
   const [progress, items] = await Promise.all([getMyProgress(supabase, auth.user?.id ?? ""), listMyHistory(supabase)]);
   await connection(); // request time, as the other student pages do
   return (
-    <main className="mx-auto w-full max-w-3xl p-4 sm:p-6">
-      <h1 className="text-2xl font-semibold">My progress</h1>
+    <main className={`${pageWrap} max-w-4xl`}>
+      <PageHeader title="My progress" />
       <ProgressTiles progress={progress} />
-      <p className={`mt-3 text-sm ${muted}`}>
+      <p className={`mt-4 text-sm ${muted}`}>
         Missed work counts as 0%. Excused work and work not yet marked don&apos;t count in the averages.
       </p>
-      <div className="mt-6 overflow-x-auto">
+      <Card className="mt-6 overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-black/15 dark:border-white/20">
+            <tr className="border-b-2 border-outline font-mono text-xs uppercase tracking-wider">
               <th className="py-2 pr-3">Item</th>
               <th className="py-2 pr-3">Type</th>
               <th className="py-2 pr-3">Due</th>
@@ -33,26 +46,30 @@ export default async function ProgressPage() {
           </thead>
           <tbody>
             {items.map((i) => (
-              <tr key={i.assignmentId} className="border-b border-black/10 dark:border-white/10">
-                <td className="py-2 pr-3">
+              <tr key={i.assignmentId} className="border-b border-line align-top last:border-b-0">
+                <td className={`py-3 pr-3 ${breakText}`}>
                   <Link
                     href={i.kind === "test" ? `/tests/${i.assignmentId}` : `/homework/${i.assignmentId}`}
-                    className="underline"
+                    className="font-display font-bold text-link underline"
                   >
                     {i.title}
                   </Link>
                 </td>
-                <td className="py-2 pr-3">{i.kind === "test" ? "Test" : "Homework"}</td>
-                <td className="py-2 pr-3">
+                <td className="py-3 pr-3">{i.kind === "test" ? "Test" : "Homework"}</td>
+                <td className="py-3 pr-3">
                   <UkTime at={i.effectiveDueAt} />
                 </td>
-                <td className="py-2 pr-3">{statusLabel(i)}</td>
-                <td className="py-2">{i.isMarked && i.mark !== null ? markText(i.mark, i.maxMarks) : "—"}</td>
+                <td className="py-3 pr-3">
+                  <StatusTag kind={kindOf[statusLabel(i)]}>{statusLabel(i)}</StatusTag>
+                </td>
+                <td className={`py-3 font-mono text-lg font-bold`}>
+                  {i.isMarked && i.mark !== null ? markText(i.mark, i.maxMarks) : "—"}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
-      </div>
+      </Card>
     </main>
   );
 }

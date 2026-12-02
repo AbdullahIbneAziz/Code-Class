@@ -65,8 +65,9 @@ test("home shows the banner first with the count and the list", async ({ page })
   await login(page, student);
   const banner = page.getByRole("status");
   await expect(banner).toHaveText("⚠ You have 2 pending homeworks");
-  // banner is the first element of main after the welcome line
-  await expect(page.locator("main > *").nth(0)).toContainText("Welcome,");
+  // banner is the first element of main after the greeting
+  await expect(page.locator("main > *").nth(0)).toContainText("Hi Test student");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hi Test student, you have 2 to do");
   await expect(page.locator("main > *").nth(1)).toHaveAttribute("role", "status");
   await expect(page.getByRole("heading", { name: "Pending", level: 2 })).toBeVisible();
   await expect(page.getByText(sub.title)).toHaveCount(0);
@@ -75,8 +76,8 @@ test("home shows the banner first with the count and the list", async ({ page })
   await expect(cards.nth(0)).toContainText(pending.title);
   await expect(cards.nth(1)).toContainText(missed.title);
   await expect(cards.nth(1)).toContainText("LATE, ");
-  for (const i of [0, 1]) await expect(cards.nth(i).getByRole("link", { name: "Upload" })).toBeVisible();
-  await expect(cards.nth(0).getByRole("link", { name: "Upload" })).toHaveAttribute("href", `/homework/${pending.id}#your-work`);
+  for (const i of [0, 1]) await expect(cards.nth(i).getByRole("link", { name: "Open" })).toBeVisible();
+  await expect(cards.nth(0).getByRole("link", { name: "Open" })).toHaveAttribute("href", `/homework/${pending.id}#your-work`);
   await expect(cards.nth(0).getByRole("button", { name: "Download" })).toBeVisible();
   await expect(cards.nth(1).getByRole("button", { name: "Download" })).toHaveCount(0);
 });
@@ -102,4 +103,5 @@ test('a student with nothing to do sees "✓ You\'re all caught up."', async ({ 
   await login(page, lonely);
   await expect(page.getByRole("status")).toHaveText("✓ You're all caught up.");
   await expect(page.getByRole("heading", { name: "Pending", level: 2 })).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hi Test student. All done for now.");
 });

@@ -177,6 +177,29 @@ test("a 100-character file name wraps on the homework and lectures pages", async
   await expectNoHorizontalOverflow(page, page.getByText(LONG_NAME).first());
 });
 
+test("a 40-character display name and an 80-character lecture file name do not widen / or /lectures", async ({ page }) => {
+  const student = await makeTestUser("student", { displayName: "N".repeat(40) });
+  const admin = adminClient();
+  const lecTitle = `t_mob_lec_${randomBytes(3).toString("hex")}`;
+  trackLectureTitle(lecTitle);
+  const lec = await admin.from("lectures").insert({ title: lecTitle }).select("id").single();
+  if (lec.error) throw new Error(lec.error.message);
+  trackLecture(lec.data.id);
+  trackFolder("lectures", lec.data.id);
+  const name80 = `t_${"b".repeat(73)}.pdf`; // 80 characters, no break opportunities
+  const lPath = `${lec.data.id}/${randomUUID()}.pdf`;
+  trackObject("lectures", lPath);
+  const up = await admin.storage.from("lectures").upload(lPath, new Blob(["%PDF-1.4 t"]), { contentType: "application/octet-stream" });
+  if (up.error) throw new Error(up.error.message);
+  const lf = await admin.from("lecture_files").insert({ lecture_id: lec.data.id, original_name: name80, object_path: lPath, size_bytes: 10 });
+  if (lf.error) throw new Error(lf.error.message);
+  await loginVia(page, student.username, student.password);
+  await expectNoHorizontalOverflow(page, page.getByRole("heading", { level: 1, name: /^Hi N{40}/ }));
+  await page.goto("/lectures");
+  await expectNoHorizontalOverflow(page, page.getByText(name80).first());
+  await expectTextFits(page, page.getByText(name80).first());
+});
+
 test("the Delete panel fits and Delete works on a phone", async ({ page }) => {
   const s = await makeTestUser("student", { isActive: false, displayName: "t_Phone Kid" });
   await asTeacher(page);
@@ -300,7 +323,7 @@ test("every student page fits a phone", async ({ page }) => {
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
   const heading = (name: string | RegExp, exact = false) => page.getByRole("heading", { level: 1, name, exact });
   const pages: [string, Locator][] = [
-    ["/", heading(/^Welcome/)],
+    ["/", heading(/^Hi /)],
     ["/homework?tab=submitted", heading("Homework", true)],
     [`/homework/${hw}`, heading(/^t_mobhw_/)],
     [`/homework/${marked}`, heading(/^t_mobdone_/)],
