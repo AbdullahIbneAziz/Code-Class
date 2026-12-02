@@ -6,11 +6,14 @@ export function PageHeader({
   title,
   highlight,
   actions,
+  sub,
 }: {
   eyebrow?: ReactNode;
   title: ReactNode;
   highlight?: ReactNode;
   actions?: ReactNode;
+  /** Muted line under the title. */
+  sub?: ReactNode;
 }) {
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -25,6 +28,7 @@ export function PageHeader({
             </>
           ) : null}
         </h1>
+        {sub ? <p className="mt-1 text-muted">{sub}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap gap-3">{actions}</div> : null}
     </header>

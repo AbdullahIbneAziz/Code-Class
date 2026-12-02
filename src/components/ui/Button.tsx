@@ -14,7 +14,7 @@ const variants: Record<Variant, string> = {
 };
 const sizes: Record<Size, string> = { md: "px-5 py-2 text-base", sm: "px-4 text-sm" };
 
-function classes(variant: Variant, size: Size, extra?: string) {
+export function buttonClasses(variant: Variant, size: Size, extra?: string) {
   return `${base} ${variants[variant]} ${sizes[size]}${extra ? ` ${extra}` : ""}`;
 }
 
@@ -25,7 +25,7 @@ export function Button({
   className,
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size }) {
-  return <button type={type} className={classes(variant, size, className)} {...rest} />;
+  return <button type={type} className={buttonClasses(variant, size, className)} {...rest} />;
 }
 
 export function LinkButton({
@@ -40,7 +40,7 @@ export function LinkButton({
   "href" | "className"
 >) {
   return (
-    <Link href={href} className={classes(variant, size, className)} {...rest}>
+    <Link href={href} className={buttonClasses(variant, size, className)} {...rest}>
       {children}
     </Link>
   );

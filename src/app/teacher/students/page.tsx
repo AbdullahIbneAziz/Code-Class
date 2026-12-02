@@ -28,8 +28,7 @@ export default async function StudentsPage() {
 
   return (
     <main>
-      <PageHeader title="Students" />
-      <p className={`-mt-3 mb-6 ${muted}`}>Only you make accounts. Each family shares one login.</p>
+      <PageHeader title="Students" sub="Only you make accounts. Each family shares one login." />
       <AddStudentForm />
       <DeletedNotice />
       <div className="mt-8 flex flex-col gap-4">
@@ -42,11 +41,11 @@ export default async function StudentsPage() {
               <Card key={s.id} as="article" aria-label={`${s.display_name ?? ""} ${s.username ?? ""}`}>
                 <div className="flex flex-wrap items-center gap-3">
                   <Avatar id={s.id} name={s.display_name ?? s.username ?? "?"} />
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-[10rem] flex-1">
                     <p className={`font-display text-lg font-bold ${breakText}`}>{s.display_name}</p>
                     <p className={`font-mono text-sm ${muted} ${breakText}`}>{s.username}</p>
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex basis-full flex-wrap gap-2 sm:basis-auto">
                     {!s.is_active ? (
                       <StatusTag kind="neutral">DEACTIVATED</StatusTag>
                     ) : s.must_change_password ? (

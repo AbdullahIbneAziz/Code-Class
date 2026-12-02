@@ -25,6 +25,11 @@ describe("UI kit", () => {
   it("PageHeader without highlight is just the title", () => {
     expect(text(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html(<PageHeader title="Lectures" />))![1])).toBe("Lectures");
   });
+  it("PageHeader sub renders a muted line under the h1, and nothing without it", () => {
+    const out = html(<PageHeader title="Students" sub="Only you make accounts." />);
+    expect(out).toContain("</h1><p class=\"mt-1 text-muted\">Only you make accounts.</p>");
+    expect(html(<PageHeader title="Students" />)).not.toContain("text-muted");
+  });
   it("StatusTag late has the text and the hatch; open is dashed", () => {
     const late = html(<StatusTag kind="late">Late</StatusTag>);
     expect(late).toContain("Late");
