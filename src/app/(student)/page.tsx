@@ -16,6 +16,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { itemKind } from "@/components/ItemStatus";
 import { breakText, linkButton, pageWrap, sectionTitle } from "@/lib/ui/styles";
+import { RefreshWhenReturning } from "@/components/RefreshWhenReturning";
 
 export default async function StudentHome() {
   const supabase = await createServerSupabase();
@@ -42,6 +43,7 @@ export default async function StudentHome() {
   const name = p?.display_name ?? "";
   return (
     <main className={pageWrap}>
+      <RefreshWhenReturning />
       {banner.count > 0 ? (
         <PageHeader
           title={`Hi ${name},`}

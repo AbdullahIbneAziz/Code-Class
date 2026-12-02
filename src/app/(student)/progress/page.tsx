@@ -11,6 +11,7 @@ import { StatusTag } from "@/components/ui/StatusTag";
 import { Card } from "@/components/ui/Card";
 import { itemKind } from "@/components/ItemStatus";
 import { breakText, muted, pageWrap } from "@/lib/ui/styles";
+import { RefreshWhenReturning } from "@/components/RefreshWhenReturning";
 
 export default async function ProgressPage() {
   const supabase = await createServerSupabase();
@@ -19,6 +20,7 @@ export default async function ProgressPage() {
   await connection(); // request time, as the other student pages do
   return (
     <main className={pageWrap}>
+      <RefreshWhenReturning />
       <PageHeader title="My progress" />
       <ProgressTiles progress={progress} />
       <p className={`mt-4 text-sm ${muted}`}>

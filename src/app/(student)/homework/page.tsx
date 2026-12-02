@@ -9,6 +9,7 @@ import { homeworkTab } from "@/lib/homework/status";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { dueLabel } from "@/lib/time/uk";
 import { breakText, monoText, pageWrap, tabActive, tabClass, tabIdle } from "@/lib/ui/styles";
+import { RefreshWhenReturning } from "@/components/RefreshWhenReturning";
 
 const empty = {
   pending: { title: "No homework right now.", note: "Nothing waiting. Enjoy it." },
@@ -30,6 +31,7 @@ export default async function StudentHomeworkPage({ searchParams }: { searchPara
   ];
   return (
     <main className={pageWrap}>
+      <RefreshWhenReturning />
       <PageHeader title="Homework" />
       <nav aria-label="Homework tabs" className="flex flex-wrap gap-2">
         {tabs.map((t) => (

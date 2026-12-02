@@ -10,6 +10,7 @@ import { testPhase } from "@/lib/tests/phase";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { testWindowLabel } from "@/lib/time/uk";
 import { breakText, monoText, pageWrap, sectionTitle } from "@/lib/ui/styles";
+import { RefreshWhenReturning } from "@/components/RefreshWhenReturning";
 
 export default async function StudentTestsPage() {
   const items = await listMyItems(await createServerSupabase(), "test");
@@ -29,6 +30,7 @@ export default async function StudentTestsPage() {
   ].filter((s) => s.items.length > 0);
   return (
     <main className={pageWrap}>
+      <RefreshWhenReturning />
       <PageHeader title="Class tests" />
       {sections.length === 0 && (
         <EmptyState title="No class tests coming up.">When your teacher sets one, it will be here.</EmptyState>

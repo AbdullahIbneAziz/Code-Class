@@ -123,3 +123,22 @@ test("after handing in, Back to home no longer lists the homework as to do (Q4)"
   await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toBeVisible();
   await expect(page.locator("main li", { hasText: a.title }).filter({ visible: true })).toHaveCount(0, { timeout: 1_000 });
 });
+
+test("after handing in, Back to a home page kept from an earlier visit no longer lists it (Q4)", async ({ page }) => {
+  const a = await seed({ due_at: new Date(Date.now() + 2 * 24 * HOUR).toISOString() }, student);
+  await login(page, student);
+  // Visit the homework and home again first, so the home page is one Next keeps alive (Activity).
+  await page.getByText(a.title).filter({ visible: true }).first().click().catch(() => {});
+  await page.goto(`/homework/${a.id}`);
+  await page.goto("/");
+  await expect(page.getByText(a.title).filter({ visible: true })).toHaveCount(1);
+  await page.getByRole("link", { name: /Upload/ }).filter({ visible: true }).first().click();
+  await expect.poll(() => new URL(page.url()).pathname, { timeout: 20_000 }).toBe(`/homework/${a.id}`);
+  await page.getByLabel("Choose your notebook (.ipynb or .py)").filter({ visible: true }).setInputFiles({ name: "t_back2.py", mimeType: "text/x-python", buffer: Buffer.from("1") });
+  await page.getByRole("button", { name: "Upload" }).filter({ visible: true }).click();
+  await expect(page.locator("main p", { hasText: /^Submitted · On time$/ }).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
+  await page.goBack();
+  await expectPath(page, "/");
+  await expect(page.getByRole("heading", { level: 1 }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText(a.title).filter({ visible: true })).toHaveCount(0, { timeout: 5_000 });
+});
