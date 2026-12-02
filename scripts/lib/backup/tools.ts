@@ -20,11 +20,20 @@ export function resolveTool(o: { name: string; envVar: string; fallbacks: string
   throw new Error(`${o.name} was not found (looked in ${o.envVar}, PATH and ${o.fallbacks.join(", ") || "nowhere else"}).`);
 }
 
+const PROGRAM_FILES = "C:\\Program Files";
+
+/** The usual install locations, tried after the env override and PATH. */
+export const TOOL_FALLBACKS = {
+  pg_dump: path.win32.join(PROGRAM_FILES, "PostgreSQL", "17", "bin", "pg_dump.exe"),
+  psql: path.win32.join(PROGRAM_FILES, "PostgreSQL", "17", "bin", "psql.exe"),
+  sevenZip: path.win32.join(PROGRAM_FILES, "7-Zip", "7z.exe"),
+} as const;
+
 export const resolvePgDump = (env?: NodeJS.ProcessEnv) =>
-  resolveTool({ name: "pg_dump", envVar: "PG_DUMP_PATH", fallbacks: [path.join("C:\\Program Files", "PostgreSQL", "17", "bin", "pg_dump.exe")] }, env);
+  resolveTool({ name: "pg_dump", envVar: "PG_DUMP_PATH", fallbacks: [TOOL_FALLBACKS.pg_dump] }, env);
 
 export const resolveSevenZip = (env?: NodeJS.ProcessEnv) =>
-  resolveTool({ name: "7z", envVar: "SEVENZIP_PATH", fallbacks: [path.join("C:\\Program Files", "7-Zip", "7z.exe")] }, env);
+  resolveTool({ name: "7z", envVar: "SEVENZIP_PATH", fallbacks: [TOOL_FALLBACKS.sevenZip] }, env);
 
 export const resolvePsql = (env?: NodeJS.ProcessEnv) =>
-  resolveTool({ name: "psql", envVar: "PSQL_PATH", fallbacks: [path.join("C:\Program Files", "PostgreSQL", "17", "bin", "psql.exe")] }, env);
+  resolveTool({ name: "psql", envVar: "PSQL_PATH", fallbacks: [TOOL_FALLBACKS.psql] }, env);

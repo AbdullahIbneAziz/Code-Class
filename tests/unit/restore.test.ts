@@ -6,6 +6,7 @@ import {
   checkRestoreTarget,
   confirmed,
   countMismatches,
+  dbProjectRef,
   parseRestoreArgs,
   parseRowCounts,
   repoMigrationVersions,
@@ -14,7 +15,13 @@ import {
   TEST_PROJECT_REF,
   type RestoreArgs,
 } from "../../scripts/lib/backup/restore-plan";
-import { runRestore } from "../../scripts/lib/backup/restore";
+import path from "node:path";
+import { checkRestoreTools, PartialRestoreError, RECOVERY_HINT, resetTestProject, runRestore } from "../../scripts/lib/backup/restore";
+import { resolvePgDump, resolvePsql, resolveSevenZip, TOOL_FALLBACKS } from "../../scripts/lib/backup/tools";
+
+const fakeTools = () => ({ psql: "psql.exe", sevenZip: "7z.exe", supabaseCli: "supabase.js" });
+const envOf = (o: Record<string, string>) => o as NodeJS.ProcessEnv;
+const MISSING = path.join(__dirname, "t_no_such_tool.exe");
 
 const OTHER_REF = "abcdefghijklmnopqrst";
 const envFor = (urlRef: string, dbRef = urlRef) => ({
@@ -57,6 +64,20 @@ describe("restore refuses the live project ref (Review Focus 3)", () => {
     expect(verify).not.toHaveBeenCalled();
     expect(reset).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it("matches the DATABASE_URL project exactly, not as a substring", () => {
+    const pooler = (user: string, pw: string) => `postgresql://${user}:${pw}@aws-1-eu-central-1.pooler.supabase.com:5432/postgres`;
+    expect(dbProjectRef(TEST_ENV.DATABASE_URL)).toBe(TEST_PROJECT_REF);
+    expect(dbProjectRef(`postgresql://postgres:pw@db.${TEST_PROJECT_REF}.supabase.co:5432/postgres`)).toBe(TEST_PROJECT_REF);
+    // The test ref only inside the password: the URL connects to another project.
+    const sneaky = pooler(`postgres.${OTHER_REF}`, `x${TEST_PROJECT_REF}`);
+    expect(dbProjectRef(sneaky)).toBe(OTHER_REF);
+    expect(checkRestoreTarget({ ...TEST_ENV, DATABASE_URL: sneaky }).ok).toBe(false);
+    // The test ref in the password with a plain user, or on a non-Supabase host.
+    expect(checkRestoreTarget({ ...TEST_ENV, DATABASE_URL: pooler("postgres", TEST_PROJECT_REF) }).ok).toBe(false);
+    expect(checkRestoreTarget({ ...TEST_ENV, DATABASE_URL: `postgresql://postgres.${TEST_PROJECT_REF}:pw@db.example.com:5432/postgres` }).ok).toBe(false);
+    expect(checkRestoreTarget({ ...TEST_ENV, DATABASE_URL: "not a url" }).ok).toBe(false);
   });
 
   it("refuses any project that is not codeclass-test, and a mixed URL/DATABASE_URL", () => {
@@ -102,7 +123,7 @@ describe("restore refuses a zip that fails verification", () => {
     const reset = vi.fn();
     const push = vi.fn();
     const verify = vi.fn(async () => ({ ok: false as const, reason: "The zip would not open with the password." }));
-    await expect(runRestore({ env: TEST_ENV, zipPath: "x.zip", password: "t_zip_pw", steps: { verify, reset, push } })).rejects.toThrow(
+    await expect(runRestore({ env: TEST_ENV, zipPath: "x.zip", password: "t_zip_pw", steps: { preflight: fakeTools, verify, reset, push } })).rejects.toThrow(
       /failed verification, nothing was changed: The zip would not open/,
     );
     expect(verify).toHaveBeenCalledOnce();
@@ -171,5 +192,65 @@ describe("load plan", () => {
     expect(actual).toEqual({ "auth.users": 2, "public.profiles": 1 });
     const expected = { "auth.users": 2, "public.profiles": 2, "supabase_migrations.schema_migrations": 23 };
     expect(countMismatches(expected, actual)).toEqual(["public.profiles: restored 1, backup 2"]);
+  });
+});
+
+describe("tools are found before anything is wiped", () => {
+  it("each install-folder fallback is the expected absolute Windows path", () => {
+    // Spelled out segment by segment (joined with one backslash) so no escape sequence can hide a bug.
+    const win = (...parts: string[]) => parts.join(String.fromCharCode(92));
+    expect(TOOL_FALLBACKS).toEqual({
+      pg_dump: win("C:", "Program Files", "PostgreSQL", "17", "bin", "pg_dump.exe"),
+      psql: win("C:", "Program Files", "PostgreSQL", "17", "bin", "psql.exe"),
+      sevenZip: win("C:", "Program Files", "7-Zip", "7z.exe"),
+    });
+    for (const p of Object.values(TOOL_FALLBACKS)) expect(path.win32.isAbsolute(p) && p.startsWith("C:" + String.fromCharCode(92))).toBe(true);
+  });
+
+  it("with an empty PATH each resolver uses (or names) its fallback", () => {
+    const cases: [(e: NodeJS.ProcessEnv) => string, string][] = [
+      [resolvePgDump, TOOL_FALLBACKS.pg_dump],
+      [resolvePsql, TOOL_FALLBACKS.psql],
+      [resolveSevenZip, TOOL_FALLBACKS.sevenZip],
+    ];
+    for (const [resolve, expected] of cases) {
+      let got: string;
+      try {
+        got = resolve(envOf({ PATH: "" }));
+      } catch (e) {
+        got = (e as Error).message; // not installed here: the message must name the right fallback
+      }
+      expect(got).toContain(expected);
+    }
+  });
+
+  it("a missing psql refuses the restore before verify, reset or push", async () => {
+    expect(() => checkRestoreTools(envOf({ PATH: "", PSQL_PATH: MISSING }))).toThrow(/PSQL_PATH/);
+    const verify = vi.fn();
+    const reset = vi.fn();
+    const push = vi.fn();
+    const preflight = () => checkRestoreTools(envOf({ PATH: "", PSQL_PATH: MISSING }));
+    await expect(runRestore({ env: TEST_ENV, zipPath: "x.zip", password: "t_zip_pw", steps: { preflight, verify, reset, push } })).rejects.toThrow(
+      /Refusing, nothing was changed: PSQL_PATH/,
+    );
+    expect(verify).not.toHaveBeenCalled();
+    expect(reset).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("a missing tool refuses the reset before any bucket is emptied", async () => {
+    const emptyBuckets = vi.fn();
+    for (const toolEnv of [envOf({ PATH: "", PSQL_PATH: MISSING }), envOf({ PATH: "", SEVENZIP_PATH: MISSING })]) {
+      const err = await resetTestProject(TEST_ENV, () => undefined, { toolEnv, emptyBuckets }).catch((e: Error) => e);
+      expect(err).toBeInstanceOf(Error);
+      expect(err).not.toBeInstanceOf(PartialRestoreError); // nothing was changed
+    }
+    expect(emptyBuckets).not.toHaveBeenCalled();
+  });
+
+  it("the recovery hint names the reset-only command and db:push:test", () => {
+    expect(RECOVERY_HINT).toContain("npm run restore -- --reset-only --target codeclass-test");
+    expect(RECOVERY_HINT).toContain("npm run db:push:test");
+    expect(new PartialRestoreError("x").projectChanged).toBe(true);
   });
 });

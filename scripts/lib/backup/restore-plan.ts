@@ -2,6 +2,7 @@
 // the load plan built from data.sql, the migration-history comparison and the SQL the restore runs.
 // Nothing here touches a database, a file or the network, so every gate is unit-tested.
 import { LIVE_PROJECT_REF } from "../../../tests/env";
+import { parseDbUrl } from "./dump";
 import { projectRefFromUrl } from "./manifest";
 
 /** The only name `--target` accepts. */
@@ -70,9 +71,31 @@ export function checkRestoreTarget(e: Env): Result<RestoreTargetEnv> {
   } catch (err) {
     return { ok: false, error: (err as Error).message };
   }
-  if (!db.includes(projectRef)) return { ok: false, error: "Refusing: DATABASE_URL and NEXT_PUBLIC_SUPABASE_URL point at different projects." };
+  if (dbProjectRef(db) !== projectRef) return { ok: false, error: "Refusing: DATABASE_URL and NEXT_PUBLIC_SUPABASE_URL point at different projects." };
   if (projectRef !== TEST_PROJECT_REF) return { ok: false, error: "Refusing: the restore target is not the codeclass-test project." };
   return { ok: true, value: { supabaseUrl: url, serviceRoleKey: key, databaseUrl: db, projectRef } };
+}
+
+/**
+ * The project ref a Supabase DATABASE_URL connects to, parsed exactly: the pooler user `postgres.<ref>`
+ * (host *.pooler.supabase.com) or the direct host `db.<ref>.supabase.co`. Null for anything else, so a
+ * ref that merely appears somewhere in the URL (e.g. inside the password) never counts.
+ */
+export function dbProjectRef(databaseUrl: string): string | null {
+  let c;
+  try {
+    c = parseDbUrl(databaseUrl);
+  } catch {
+    return null;
+  }
+  const host = c.host.toLowerCase();
+  const direct = /^db\.([a-z0-9]{20})\.supabase\.co$/.exec(host);
+  if (direct) return c.user === "postgres" ? direct[1] : null;
+  if (/^[a-z0-9-]+\.pooler\.supabase\.com$/.test(host)) {
+    const m = /^postgres\.([a-z0-9]{20})$/.exec(c.user);
+    return m ? m[1] : null;
+  }
+  return null;
 }
 
 /** All gates that do not need the zip: target name, project, and the confirmation. */

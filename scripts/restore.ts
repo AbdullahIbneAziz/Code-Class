@@ -10,7 +10,7 @@ import { parse } from "dotenv";
 import { existsSync, readFileSync } from "node:fs";
 import readline from "node:readline/promises";
 import { CONFIRM_WORD, parseRestoreArgs, restoreGate } from "./lib/backup/restore-plan";
-import { resetTestProject, runRestore } from "./lib/backup/restore";
+import { PartialRestoreError, RECOVERY_HINT, resetTestProject, runRestore } from "./lib/backup/restore";
 
 const ENV_FILE = ".env.test.local";
 
@@ -73,5 +73,6 @@ async function main() {
 
 main().catch((e) => {
   console.error(`Restore FAILED: ${e instanceof Error ? e.message : "unknown error"}`);
+  if (e instanceof PartialRestoreError) console.error(RECOVERY_HINT);
   process.exit(1);
 });

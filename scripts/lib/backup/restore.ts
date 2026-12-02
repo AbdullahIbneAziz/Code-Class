@@ -6,6 +6,8 @@
 // Nothing destructive happens before every gate has passed. Plaintext (the extracted zip) only lives in
 // a temp folder removed in `finally`. The connection goes to psql through PG* env vars, never argv.
 import { execFile, spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
@@ -34,6 +36,7 @@ import { verifyBackup, type VerifyResult } from "./verify";
 export const RESTORE_PREFIX = "codeclass-restore-";
 const REPO_ROOT = path.resolve(__dirname, "..", "..", "..");
 const MIGRATIONS_DIR = path.join(REPO_ROOT, "supabase", "migrations");
+const SUPABASE_CLI = path.join(REPO_ROOT, "node_modules", "supabase", "dist", "supabase.js");
 const CONCURRENCY = 4;
 const OCTET = "application/octet-stream";
 
@@ -57,9 +60,54 @@ function adminFor(env: RestoreTargetEnv): SupabaseClient {
   return createClient(env.supabaseUrl, env.serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
+/** Set on an error thrown after codeclass-test was changed (the project is then partly reset). */
+export class PartialRestoreError extends Error {
+  readonly projectChanged = true;
+}
+
+export const RECOVERY_HINT =
+  "codeclass-test is now partly reset; run `npm run restore -- --reset-only --target codeclass-test` then `npm run db:push:test`.";
+
+export type RestoreTools = { psql: string; sevenZip: string; supabaseCli: string };
+
+/** The Supabase CLI's platform binary package (as node_modules/supabase/dist/supabase.js looks it up). */
+function supabaseBinaryFound(): boolean {
+  const plat = process.platform === "win32" ? "windows" : process.platform;
+  const req = createRequire(SUPABASE_CLI);
+  for (const suffix of [`${plat}-${os.arch()}`, `${plat}-${os.arch()}-musl`]) {
+    try {
+      req.resolve(`@supabase/cli-${suffix}/package.json`);
+      return true;
+    } catch {
+      // try the next one
+    }
+  }
+  return false;
+}
+
+/**
+ * Finds every external tool the restore needs (psql, 7-Zip, the Supabase CLI) BEFORE anything is wiped,
+ * so a missing tool can never stop the restore half-way. `toolEnv` overrides the env used to resolve
+ * psql / 7z (tests).
+ */
+export function checkRestoreTools(toolEnv: NodeJS.ProcessEnv = process.env): RestoreTools {
+  const psql = resolvePsql(toolEnv);
+  const sevenZip = resolveSevenZip(toolEnv);
+  if (!existsSync(SUPABASE_CLI) || !supabaseBinaryFound()) {
+    throw new Error("The Supabase CLI was not found in node_modules (run npm install).");
+  }
+  return { psql, sevenZip, supabaseCli: SUPABASE_CLI };
+}
+
 /** Runs psql with the SQL on stdin (`-f -`), one transaction, stopping at the first error. */
-export async function runPsql(o: { databaseUrl: string; sql: string; extraArgs?: string[]; mask: (s: string) => string }): Promise<string> {
-  const bin = resolvePsql();
+export async function runPsql(o: {
+  databaseUrl: string;
+  sql: string;
+  extraArgs?: string[];
+  mask: (s: string) => string;
+  bin?: string;
+}): Promise<string> {
+  const bin = o.bin ?? resolvePsql();
   const conn = parseDbUrl(o.databaseUrl);
   const args = ["-X", "-q", "-v", "ON_ERROR_STOP=1", "--single-transaction", ...(o.extraArgs ?? []), "-f", "-"];
   return new Promise((resolve, reject) => {
@@ -119,7 +167,7 @@ async function emptyBuckets(admin: SupabaseClient, log: Log): Promise<void> {
 /** Replays every migration with the Supabase CLI (the same call as scripts/db-push-test.ts), no shell. */
 export async function pushMigrations(env: RestoreTargetEnv, log: Log): Promise<void> {
   const mask = maskerFor(env);
-  const cli = path.join(REPO_ROOT, "node_modules", "supabase", "dist", "supabase.js");
+  const cli = SUPABASE_CLI;
   try {
     const r = await execFileP(process.execPath, [cli, "db", "push", "--db-url", env.databaseUrl, "--yes"], {
       cwd: REPO_ROOT,
@@ -137,18 +185,24 @@ export async function pushMigrations(env: RestoreTargetEnv, log: Log): Promise<v
 }
 
 /** Empties codeclass-test (storage objects, app schema, auth users, migration history). Gate re-checked here. */
-export async function resetTestProject(envIn: Env | RestoreTargetEnv, log: Log = () => undefined): Promise<void> {
+export async function resetTestProject(
+  envIn: Env | RestoreTargetEnv,
+  log: Log = () => undefined,
+  deps: { toolEnv?: NodeJS.ProcessEnv; emptyBuckets?: (admin: SupabaseClient, log: Log) => Promise<void> } = {},
+): Promise<void> {
   const env = asTarget(envIn);
   const mask = maskerFor(env);
   const say = (m: string) => log(mask(m));
+  // Every tool is found before the first object is removed.
+  const tools = checkRestoreTools(deps.toolEnv);
   try {
     say("Emptying the storage buckets...");
-    await emptyBuckets(adminFor(env), say);
+    await (deps.emptyBuckets ?? emptyBuckets)(adminFor(env), say);
     say("Dropping the app schema, auth users and migration history...");
-    await runPsql({ databaseUrl: env.databaseUrl, sql: RESET_SQL, mask });
+    await runPsql({ databaseUrl: env.databaseUrl, sql: RESET_SQL, mask, bin: tools.psql });
     say("codeclass-test is empty.");
   } catch (e) {
-    throw new Error(mask((e as Error).message));
+    throw new PartialRestoreError(mask((e as Error).message));
   }
 }
 
@@ -193,12 +247,15 @@ export type RestoreSummary = {
 };
 
 export type RestoreSteps = {
+  /** Finds psql, 7-Zip and the Supabase CLI; throws when one is missing. Runs before anything else. */
+  preflight: () => RestoreTools;
   verify: (zipPath: string, password: string) => Promise<VerifyResult>;
   reset: (env: RestoreTargetEnv, log: Log) => Promise<void>;
   push: (env: RestoreTargetEnv, log: Log) => Promise<void>;
 };
 
 const defaultSteps: RestoreSteps = {
+  preflight: () => checkRestoreTools(),
   verify: (z, p) => verifyBackup(z, p),
   reset: (env, log) => resetTestProject(env, log),
   push: (env, log) => pushMigrations(env, log),
@@ -222,16 +279,24 @@ export async function runRestore(o: {
   const log = (m: string) => o.log?.(mask(m));
   if (!o.password) throw new Error("The zip password is required.");
 
+  let tools: RestoreTools;
+  try {
+    tools = steps.preflight();
+  } catch (e) {
+    throw new Error(mask(`Refusing, nothing was changed: ${(e as Error).message}`));
+  }
+
   const v = await steps.verify(o.zipPath, o.password);
   if (!v.ok) throw new Error(mask(`Refusing: the backup failed verification, nothing was changed: ${v.reason}`));
   log(v.summary);
 
   let temp = "";
+  let changed = false;
   try {
     temp = await fs.mkdtemp(path.join(os.tmpdir(), RESTORE_PREFIX));
     const dir = path.join(temp, "content");
     try {
-      await execFileP(resolveSevenZip(), ["x", `-p${o.password}`, "-y", "-bso0", "-bsp0", `-o${dir}`, o.zipPath], {
+      await execFileP(tools.sevenZip, ["x", `-p${o.password}`, "-y", "-bso0", "-bsp0", `-o${dir}`, o.zipPath], {
         env: childEnv(process.env),
         windowsHide: true,
         maxBuffer: 16 * 1024 * 1024,
@@ -248,12 +313,13 @@ export async function runRestore(o: {
     for (const f of manifest.files) await fs.access(localPathFor(dir, f.bucket, f.path));
 
     log(`Restoring the backup of ${manifest.projectRef} taken ${manifest.createdAt} into codeclass-test.`);
+    changed = true;
     await steps.reset(env, log);
     log("Replaying all migrations...");
     await steps.push(env, log);
 
     log("Loading data.sql...");
-    await runPsql({ databaseUrl: env.databaseUrl, sql: plan.sql, mask });
+    await runPsql({ databaseUrl: env.databaseUrl, sql: plan.sql, mask, bin: tools.psql });
 
     log(`Uploading ${manifest.files.length} file(s)...`);
     const admin = adminFor(env);
@@ -265,7 +331,7 @@ export async function runRestore(o: {
 
     log("Checking row counts and files against the manifest...");
     const tables = Object.keys(manifest.rowCounts).filter((t) => t !== MIGRATIONS_TABLE_NAME);
-    const actual = parseRowCounts(await runPsql({ databaseUrl: env.databaseUrl, sql: rowCountQuery(tables), extraArgs: ["-A", "-t"], mask }));
+    const actual = parseRowCounts(await runPsql({ databaseUrl: env.databaseUrl, sql: rowCountQuery(tables), extraArgs: ["-A", "-t"], mask, bin: tools.psql }));
     const mismatches = countMismatches(manifest.rowCounts, actual);
     if (mismatches.length) throw new Error(`Row counts differ after the restore: ${mismatches.slice(0, 5).join("; ")}.`);
 
@@ -293,7 +359,8 @@ export async function runRestore(o: {
     log(`Restore verified: ${summary.tables} tables, ${summary.rows} rows (${summary.authUsers} auth users), ${summary.files} files (${summary.bytes} bytes), every SHA-256 matches.`);
     return summary;
   } catch (e) {
-    throw new Error(mask((e as Error).message));
+    const msg = mask((e as Error).message);
+    throw changed ? new PartialRestoreError(msg) : new Error(msg);
   } finally {
     if (temp) {
       await fs.rm(temp, { recursive: true, force: true, maxRetries: 3 }).catch((e: Error) => {
