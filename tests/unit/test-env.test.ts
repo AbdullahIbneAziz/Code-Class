@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assertTestTarget, LIVE_PROJECT_REF, resolveEnvFile } from "../env";
+import { assertTestTarget, isLiveSuiteFile, LIVE_PROJECT_REF, resolveEnvFile, resolveLiveSuiteEnv } from "../env";
 
 const MSG = "Tests must run against the test database (.env.test.local), never the live project.";
 const ok = {
@@ -45,5 +45,45 @@ describe("resolveEnvFile", () => {
       live: true,
     });
     expect(resolveEnvFile({ ALLOW_LIVE_DB: "1" })).toEqual({ file: ".env.test.local", live: false });
+  });
+});
+
+describe("vitest never loads .env.local outside tests/live", () => {
+  it("refuses a Vitest run with an http BASE_URL even when ALLOW_LIVE_DB=1", () => {
+    expect(() => resolveEnvFile({ VITEST: "true", BASE_URL: "https://x.example", ALLOW_LIVE_DB: "1" })).toThrow(
+      /Vitest never loads \.env\.local/,
+    );
+  });
+  it("still lets Playwright (no VITEST) run live with ALLOW_LIVE_DB=1", () => {
+    expect(resolveEnvFile({ BASE_URL: "https://x.example", ALLOW_LIVE_DB: "1" }).live).toBe(true);
+  });
+  it("a Vitest run with the harmless BASE_URL=/ uses the test file", () => {
+    expect(resolveEnvFile({ VITEST: "true", BASE_URL: "/", ALLOW_LIVE_DB: "1" })).toEqual({
+      file: ".env.test.local",
+      live: false,
+    });
+  });
+});
+
+describe("resolveLiveSuiteEnv", () => {
+  const file = "I:\\Programming Platform\\tests\\live\\access.live.test.ts";
+  const on = { ALLOW_LIVE_DB: "1", CODECLASS_LIVE_SUITE: "1" };
+  it("recognises only files directly under tests/live", () => {
+    expect(isLiveSuiteFile(file)).toBe(true);
+    expect(isLiveSuiteFile("/repo/tests/live/x.live.test.ts")).toBe(true);
+    expect(isLiveSuiteFile("/repo/tests/api/storage.test.ts")).toBe(false);
+    expect(isLiveSuiteFile("/repo/tests/live-ish/x.ts")).toBe(false);
+  });
+  it("refuses without ALLOW_LIVE_DB=1, without the npm-script marker, or from another folder", () => {
+    expect(() => resolveLiveSuiteEnv({ CODECLASS_LIVE_SUITE: "1" }, file)).toThrow(/ALLOW_LIVE_DB=1/);
+    expect(() => resolveLiveSuiteEnv({ ALLOW_LIVE_DB: "1" }, file)).toThrow(/npm run test:live/);
+    expect(() => resolveLiveSuiteEnv(on, "/repo/tests/api/storage.test.ts")).toThrow(/tests\/live/);
+  });
+  it("loads .env.local when allowed, or the test env with LIVE_SUITE_TARGET=test", () => {
+    expect(resolveLiveSuiteEnv(on, file)).toEqual({ file: ".env.local", live: true });
+    expect(resolveLiveSuiteEnv({ ...on, LIVE_SUITE_TARGET: "test" }, file)).toEqual({
+      file: ".env.test.local",
+      live: false,
+    });
   });
 });

@@ -13,6 +13,7 @@
     "test:cleanup": "vitest run tests/cleanup",
     "test:backup": "vitest run tests/backup/backup.int.test.ts",
     "test:restore": "vitest run tests/backup/restore.int.test.ts",
+    "test:live": "tsx scripts/test-live.ts",
     "test:e2e": "playwright test",
     "db:push": "tsx scripts/db-push.ts",
     "db:push:test": "tsx scripts/db-push-test.ts",
