@@ -65,6 +65,18 @@ async function makeZip(spec: Spec = {}, password = PASSWORD): Promise<string> {
   return zip;
 }
 
+// These tests build real AES zips with 7-Zip. The teacher's Windows PC always has it, so a missing 7-Zip there still
+// fails loudly; a Linux build machine (Netlify runs `npm test` before building) has no 7-Zip, so they are skipped there.
+const hasSevenZip = (() => {
+  try {
+    resolveSevenZip();
+    return true;
+  } catch {
+    return false;
+  }
+})();
+const needsSevenZip = process.platform !== "win32" && !hasSevenZip;
+
 beforeAll(async () => {
   scratch = await fs.mkdtemp(path.join(os.tmpdir(), "codeclass verify test "));
 });
@@ -78,7 +90,7 @@ const fails = async (zip: string, pw = PASSWORD) => {
   return r.ok ? "" : r.reason;
 };
 
-describe("verifyBackup", () => {
+describe.skipIf(needsSevenZip)("verifyBackup", () => {
   it("passes a good backup", async () => {
     const r = await verifyBackup(await makeZip(), PASSWORD);
     expect(r).toEqual({ ok: true, summary: "Verified: 3 tables, 1 files." });
@@ -146,7 +158,7 @@ describe("verifyBackup", () => {
   });
 });
 
-describe("finishBackup", () => {
+describe.skipIf(needsSevenZip)("finishBackup", () => {
   const names = (n: number) => Array.from({ length: n }, (_, i) => `codeclass-backup-2026-01-${String(i + 1).padStart(2, "0")}.zip`);
 
   async function outDirWith(old: string[]): Promise<string> {
