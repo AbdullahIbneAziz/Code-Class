@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { actAs, assign, closePool, seedAssignment, seedUser, withTx } from "./helpers";
 
@@ -245,5 +246,67 @@ describe("grants and RLS", () => {
       expect((await c.query("select 1 from public.assignment_students where assignment_id = $1", [a])).rows).toHaveLength(0);
       await actAs(c, t);
       expect((await c.query("select 1 from public.assignment_students where assignment_id = $1", [a])).rows).toHaveLength(1);
+    }));
+});
+
+describe("must change password (QA Q17)", () => {
+  it("a must-change student reads only their own profile until the flag is cleared", () =>
+    withTx(async (c) => {
+      const s = await seedUser(c, { role: "student", username: "t_mc_student", mustChangePassword: true });
+      const a = await seedAssignment(c, { title: "t_mc_hw" });
+      await assign(c, a, s);
+      await seedSubmission(c, a, s);
+      await c.query("insert into public.lectures (title) values ('t_mc_lec')");
+      const path = `${a}/${s}/${randomUUID()}.py`;
+      await c.query("insert into storage.objects (bucket_id, name, owner_id) values ('submissions', $1, $2)", [path, s]);
+
+      const seen = async () => {
+        await actAs(c, s);
+        const n = async (sql: string, p: unknown[] = []) => (await c.query(sql, p)).rows.length;
+        const r = {
+          profile: await n("select 1 from public.profiles where id = $1", [s]),
+          assignments: await n("select 1 from public.assignments where id = $1", [a]),
+          assigned: await n("select 1 from public.assignment_students where assignment_id = $1", [a]),
+          submissions: await n("select 1 from public.submissions where assignment_id = $1", [a]),
+          lectures: await n("select 1 from public.lectures where title = 't_mc_lec'"),
+          items: await n("select 1 from public.student_items where assignment_id = $1", [a]),
+          storage: await n("select 1 from storage.objects where bucket_id = 'submissions' and name = $1", [path]),
+          active: (await c.query("select public.is_active_student() as v")).rows[0].v as boolean,
+        };
+        await c.query("reset role");
+        return r;
+      };
+
+      // Before the change: the proxy and header can still read the own profile row, nothing else.
+      expect(await seen()).toEqual({
+        profile: 1, assignments: 0, assigned: 0, submissions: 0, lectures: 0, items: 0, storage: 0, active: false,
+      });
+      await actAs(c, s);
+      const mc = (await c.query("select must_change_password from public.profiles where id = $1", [s])).rows[0];
+      expect(mc.must_change_password).toBe(true);
+      await c.query("savepoint sp");
+      const fin = await c.query("select public.finalize_submission($1, $2, 'x.py')", [a, path]).then(
+        () => undefined,
+        (e: { code?: string; message?: string }) => e,
+      );
+      await c.query("rollback to savepoint sp");
+      expect(fin?.code).toBe("P0001");
+      expect(fin?.message).toBe("Your account is not active.");
+      expect(
+        await pgCode(
+          c.query("insert into storage.objects (bucket_id, name, owner_id) values ('submissions', $1, $2)", [
+            `${a}/${s}/${randomUUID()}.py`,
+            s,
+          ]),
+        ),
+      ).toBe("42501");
+      await c.query("rollback to savepoint sp");
+      await c.query("reset role");
+
+      // After the change (the app clears the flag with the service role): access returns.
+      await c.query("update public.profiles set must_change_password = false where id = $1", [s]);
+      expect(await seen()).toEqual({
+        profile: 1, assignments: 1, assigned: 1, submissions: 1, lectures: 1, items: 1, storage: 1, active: true,
+      });
     }));
 });

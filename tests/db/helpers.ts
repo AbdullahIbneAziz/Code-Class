@@ -55,7 +55,7 @@ export async function actAs(c: pg.PoolClient, userId: string | null): Promise<vo
 
 export async function seedUser(
   c: pg.PoolClient,
-  opts: { role: "teacher" | "student"; username: string; isActive?: boolean; exact?: boolean },
+  opts: { role: "teacher" | "student"; username: string; isActive?: boolean; exact?: boolean; mustChangePassword?: boolean },
 ): Promise<string> {
   const id = randomUUID();
   // Unique suffix so parallel uncommitted transactions never block on the same username/email key.
@@ -65,9 +65,9 @@ export async function seedUser(
     [id, `${username}@test.invalid`],
   );
   await c.query(
-    `insert into public.profiles (id, role, username, display_name, is_active)
-     values ($1, $2, $3, $4, $5)`,
-    [id, opts.role, username, `Test ${username}`, opts.isActive ?? true],
+    `insert into public.profiles (id, role, username, display_name, is_active, must_change_password)
+     values ($1, $2, $3, $4, $5, $6)`,
+    [id, opts.role, username, `Test ${username}`, opts.isActive ?? true, opts.mustChangePassword ?? false],
   );
   return id;
 }
