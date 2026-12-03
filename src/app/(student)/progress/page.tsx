@@ -22,27 +22,28 @@ export default async function ProgressPage() {
   const [progress, items] = await Promise.all([getMyProgress(supabase, auth.user?.id ?? ""), listMyHistory(supabase)]);
   await connection(); // request time, as the other student pages do
   return (
-    <main className={pageWrap}>
+    <main id="content" className={pageWrap}>
       <RefreshWhenReturning />
       <PageHeader title="My progress" />
       <ProgressTiles progress={progress} />
       <p className={`mt-4 text-sm ${muted}`}>
-        Missed work counts as 0%. Excused work and work not yet marked don&apos;t count in the averages.
+        Work not handed in counts as 0%. Excused work and work not yet marked don&apos;t count in the averages.
       </p>
       {items.length === 0 ? (
         <div className="mt-6">
           <EmptyState title="Nothing here yet">Your homework and tests will show up here once your teacher sets them.</EmptyState>
         </div>
       ) : (
-      <Card className="mt-6 overflow-x-auto">
+      <Card className="mt-6">
+        <div role="region" aria-label="Your homework and tests" tabIndex={0} className="overflow-x-auto">
         <table className="w-full min-w-[40rem] text-left text-sm">
           <thead>
             <tr className="border-b-2 border-outline font-mono text-xs uppercase tracking-wider">
-              <th className="py-2 pr-3">Item</th>
-              <th className="py-2 pr-3">Type</th>
-              <th className="py-2 pr-3">Due</th>
-              <th className="py-2 pr-3">Status</th>
-              <th className="py-2">Mark</th>
+              <th scope="col" className="py-2 pr-3">Item</th>
+              <th scope="col" className="py-2 pr-3">Type</th>
+              <th scope="col" className="py-2 pr-3">Due</th>
+              <th scope="col" className="py-2 pr-3">Status</th>
+              <th scope="col" className="py-2">Mark</th>
             </tr>
           </thead>
           <tbody>
@@ -70,6 +71,7 @@ export default async function ProgressPage() {
             ))}
           </tbody>
         </table>
+        </div>
       </Card>
       )}
     </main>

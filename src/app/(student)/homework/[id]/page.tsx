@@ -43,7 +43,7 @@ export default async function StudentHomeworkDetail({ params }: { params: Promis
     deadlinePassed,
   });
   return (
-    <main className={pageWrap}>
+    <main id="content" className={pageWrap}>
       <div className="mx-auto max-w-2xl">
         <PageHeader eyebrow="Homework" title={item.title} />
         <div className={`-mt-3 flex flex-col items-start gap-2 ${monoText}`}>

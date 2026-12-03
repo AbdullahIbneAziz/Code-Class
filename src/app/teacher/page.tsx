@@ -71,7 +71,7 @@ export default async function TeacherHome() {
   const teacherName = (me.data?.display_name as string | null | undefined) || "teacher";
 
   return (
-    <main>
+    <main id="content">
       <PageHeader
         eyebrow={`Week of ${weekOfLabel(now, "Europe/London")}`}
         title={`${partOfDay(now, "Asia/Dhaka")}, ${teacherName}.`}
@@ -93,7 +93,7 @@ export default async function TeacherHome() {
         <StatTile label="To mark" value={queue.length} tone="sun" href="/teacher/marking" />
         <StatTile label="Handed in" value={sum("submitted")} />
         <StatTile label="Late" value={sum("late")} />
-        <StatTile label="Missed" value={sum("missed")} />
+        <StatTile label="Not handed in" value={sum("missed")} />
       </div>
 
       <div className="mt-6 flex flex-col gap-3">
@@ -163,11 +163,16 @@ export default async function TeacherHome() {
             Students
           </Link>
         </div>
-        <div className="mt-3 overflow-x-auto rounded-[14px] border-2 border-outline bg-surface">
+        <div
+          role="region"
+          aria-label="Students at a glance table"
+          tabIndex={0}
+          className="mt-3 overflow-x-auto rounded-[14px] border-2 border-outline bg-surface"
+        >
           <table className="w-full min-w-[40rem] text-sm">
             <thead>
               <tr className="bg-info font-mono text-xs uppercase">
-                {["Student", "Submitted", "Late", "Missed", "HW avg", "Test avg", "Last login"].map((h) => (
+                {["Student", "Submitted", "Late", "Not handed in", "HW avg", "Test avg", "Last login"].map((h) => (
                   <th key={h} scope="col" className={cell}>
                     {h}
                   </th>

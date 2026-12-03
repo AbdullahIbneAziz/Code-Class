@@ -54,7 +54,7 @@ export default async function EditTestPage({
   ];
 
   return (
-    <main>
+    <main id="content">
       <PageHeader
         title="Edit class test"
         sub={

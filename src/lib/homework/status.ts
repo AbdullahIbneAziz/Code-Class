@@ -1,10 +1,11 @@
 import { markText } from "@/lib/marking/format";
+import { dueLabel } from "@/lib/time/uk";
 import type { StudentItem } from "./types";
 
 /** Derived from the DB's action_state / is_late only, never from the app clock. */
 export function statusLabel(
   item: Omit<StudentItem, "instructions">,
-): "Scheduled" | "Upcoming" | "Pending" | "Missed" | "Submitted · On time" | "Submitted · Late" | "Excused" {
+): "Scheduled" | "Upcoming" | "Pending" | "Overdue" | "Missed" | "Submitted · On time" | "Submitted · Late" | "Excused" {
   switch (item.actionState) {
     case "hidden":
       return "Scheduled";
@@ -15,7 +16,8 @@ export function statusLabel(
     case "done":
       return item.isLate ? "Submitted · Late" : "Submitted · On time";
     case "missed":
-      return "Missed";
+      // Homework can still be handed in (it counts as late); a test cannot.
+      return item.kind === "test" ? "Missed" : "Overdue";
     default:
       return "Pending";
   }
@@ -33,11 +35,22 @@ export function itemLabel(item: StudentItem): string {
 }
 
 /** Which tab a homework item belongs to; not-yet-open items (hidden/upcoming) belong to none. */
-export function homeworkTab(item: StudentItem): "pending" | "submitted" | "marked" | null {
+export function homeworkTab(item: StudentItem): "pending" | "submitted" | "marked" | "excused" | null {
   if (item.actionState === "hidden" || item.actionState === "upcoming") return null;
   if (item.isMarked) return "marked";
-  if (item.actionState === "done" || item.actionState === "excused") return "submitted";
+  if (item.actionState === "done") return "submitted";
+  // Excused with nothing handed in is not "Submitted": it gets its own (muted) tab, shown only when there is one.
+  if (item.actionState === "excused") return item.hasSubmission ? "submitted" : "excused";
   return "pending";
+}
+
+/** The due line on a card: an overdue homework says it can still be handed in. */
+export function dueLine(item: Pick<StudentItem, "actionState" | "kind" | "effectiveDueAt">, now: Date): string {
+  const due = dueLabel(new Date(item.effectiveDueAt), now);
+  if (item.actionState === "missed" && item.kind !== "test") {
+    return `Overdue, ${due}. You can still hand it in; it will count as late.`;
+  }
+  return due;
 }
 
 /** The sentence shown in place of the solution download; null when the solution is available. */

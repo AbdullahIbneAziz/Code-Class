@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { homeworkTab, itemLabel, solutionNotice, statusLabel } from "@/lib/homework/status";
+import { dueLine, homeworkTab, itemLabel, solutionNotice, statusLabel } from "@/lib/homework/status";
 import type { StudentItem } from "@/lib/homework/types";
 
 const base: StudentItem = {
@@ -33,7 +33,8 @@ const base: StudentItem = {
 
 describe("statusLabel", () => {
   it("pending", () => expect(statusLabel(base)).toBe("Pending"));
-  it("missed", () => expect(statusLabel({ ...base, actionState: "missed" })).toBe("Missed"));
+  it("missed homework is Overdue", () => expect(statusLabel({ ...base, actionState: "missed" })).toBe("Overdue"));
+  it("missed test stays Missed", () => expect(statusLabel({ ...base, kind: "test", actionState: "missed" })).toBe("Missed"));
   it("done on time", () => expect(statusLabel({ ...base, actionState: "done", hasSubmission: true })).toBe("Submitted · On time"));
   it("done late", () =>
     expect(statusLabel({ ...base, actionState: "done", hasSubmission: true, isLate: true })).toBe("Submitted · Late"));
@@ -58,7 +59,10 @@ describe("homeworkTab", () => {
   it("done", () => expect(homeworkTab({ ...base, actionState: "done", hasSubmission: true })).toBe("submitted"));
   it("done + marked", () =>
     expect(homeworkTab({ ...base, actionState: "done", hasSubmission: true, isMarked: true })).toBe("marked"));
-  it("excused", () => expect(homeworkTab({ ...base, actionState: "excused", isExcused: true })).toBe("submitted"));
+  it("excused with nothing handed in is under Excused, not Submitted", () =>
+    expect(homeworkTab({ ...base, actionState: "excused", isExcused: true })).toBe("excused"));
+  it("excused with a hand-in stays under Submitted", () =>
+    expect(homeworkTab({ ...base, actionState: "excused", isExcused: true, hasSubmission: true })).toBe("submitted"));
   it("excused + marked", () =>
     expect(homeworkTab({ ...base, actionState: "excused", isExcused: true, isMarked: true })).toBe("marked"));
   it("hidden and upcoming", () => {
@@ -100,3 +104,12 @@ describe("solutionNotice (test)", () => {
   it("nothing shared yet", () => expect(solutionNotice(i)).toBe("No solution has been shared yet."));
 });
 
+
+describe("dueLine", () => {
+  const now = new Date("2027-01-14T12:00:00Z");
+  it("overdue homework says it can still be handed in", () =>
+    expect(dueLine({ ...base, actionState: "missed" }, now)).toBe(
+      "Overdue, was due Tue 12 Jan. You can still hand it in; it will count as late.",
+    ));
+  it("other items just show the due time", () => expect(dueLine({ ...base, kind: "test", actionState: "missed" }, now)).toBe("was due Tue 12 Jan"));
+});

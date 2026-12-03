@@ -59,7 +59,7 @@ describe("pendingBanner", () => {
 
   it("uses the exact text for 0, 1 and N", () => {
     expect(pendingBanner([]).text).toBe("✓ You're all caught up.");
-    expect(pendingBanner([item("a", {})]).text).toBe("⚠ You have 1 pending homework");
-    expect(pendingBanner([item("a", {}), item("b", { actionState: "missed" })]).text).toBe("⚠ You have 2 pending homeworks");
+    expect(pendingBanner([item("a", {})]).text).toBe("You have 1 pending homework");
+    expect(pendingBanner([item("a", {}), item("b", { actionState: "missed" })]).text).toBe("You have 2 pending homeworks");
   });
 });

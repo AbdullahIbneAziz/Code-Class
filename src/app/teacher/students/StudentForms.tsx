@@ -359,8 +359,8 @@ export function RowActions({
         <input
           name="username"
           required
-          aria-label={`Rename ${username}`}
-          placeholder="New name"
+          aria-label={`Rename ${username} (change login)`}
+          placeholder="New username"
           className={`${input} min-w-0 sm:grow-0`}
           autoComplete="off"
           value={newName}
@@ -371,6 +371,11 @@ export function RowActions({
         </Button>
       </form>
       <Err state={rename} />
+      {rename?.ok && rename.message ? (
+        <p role="status" className={`mt-1 text-sm font-bold ${statusOk}`}>
+          {rename.message}
+        </p>
+      ) : null}
       <div className="flex flex-wrap gap-2">
         <form action={toggleAction} className="flex flex-wrap gap-2">
           <input type="hidden" name="studentId" value={id} />

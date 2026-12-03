@@ -9,7 +9,7 @@ const legend = [
   { kind: "mark", text: "To mark" },
   { kind: "open", text: "Not handed in yet" },
   { kind: "excused", text: "Excused" },
-  { kind: "danger", text: "Missed" },
+  { kind: "danger", text: "Overdue" },
 ] as const;
 
 /** One row per student, one column per homework; every cell says its status in words as well as colour. */

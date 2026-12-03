@@ -13,7 +13,7 @@ export function ErrorPanel({ error, retry, home }: { error: unknown; retry: () =
     console.error("Page error", digest ?? "(no digest)");
   }, [error]);
   return (
-    <main className={pageWrap}>
+    <main id="content" className={pageWrap}>
       <PageHeader title="That didn't work" />
       <Card tone="highlight" as="section">
         <p role="alert">

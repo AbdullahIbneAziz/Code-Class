@@ -136,7 +136,7 @@ test("extending a late student's deadline makes their submission on time", async
   await expect(li).toContainText("Exception: deadline", { timeout: 20_000 });
   await expect(li).toContainText(`${a.name}: Submitted · On time`, { timeout: 20_000 });
   expect(new Date((await dbRow(hw.id, a.user.id)).due_at_override!).toISOString()).toBe(personal.toISOString());
-  await expect(row(page, b.name)).toContainText(`${b.name}: Missed`);
+  await expect(row(page, b.name)).toContainText(`${b.name}: Overdue`);
   await expect(row(page, b.name)).not.toContainText("Exception: deadline");
   expect((await dbRow(hw.id, b.user.id)).due_at_override).toBeNull();
 });
@@ -170,13 +170,13 @@ test("excusing removes the homework from the student's pending list", async ({ p
   await studentCtx.close();
 });
 
-test("clearing an exception after the class deadline shows the student as Missed again", async ({ page }) => {
+test("clearing an exception after the class deadline shows the student as Overdue again", async ({ page }) => {
   test.setTimeout(120_000);
   const a = await student();
   const hw = await seed({ due_at: new Date(Date.now() - HOUR).toISOString() }, [a]);
   await seedMarkedHomework(a.user);
   await openHomework(page, hw.id);
-  await expect(row(page, a.name)).toContainText(`${a.name}: Missed`);
+  await expect(row(page, a.name)).toContainText(`${a.name}: Overdue`);
   // Missed counts as 0%: (80 + 0) / 2.
   expect(await progress(a.user.id)).toEqual({ pending: 0, missed: 1, hwAvg: 40 });
   const personal = minuteInstant(24 * HOUR);
@@ -188,7 +188,7 @@ test("clearing an exception after the class deadline shows the student as Missed
   expect(await progress(a.user.id)).toEqual({ pending: 1, missed: 0, hwAvg: 80 });
   await li.getByRole("button", { name: "Clear exception" }).click();
   await expect(li.getByText("Exception cleared.")).toBeVisible({ timeout: 20_000 });
-  await expect(li).toContainText(`${a.name}: Missed`, { timeout: 20_000 });
+  await expect(li).toContainText(`${a.name}: Overdue`, { timeout: 20_000 });
   await expect(li).not.toContainText("Exception: deadline");
   const d = await dbRow(hw.id, a.user.id);
   expect(d.due_at_override).toBeNull();

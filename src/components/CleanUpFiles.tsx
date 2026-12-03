@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useHydrated } from "@/lib/ui/useHydrated";
-import { alertError, buttonClass as btn } from "@/lib/ui/styles";
+import { Button } from "@/components/ui/Button";
+import { alertError } from "@/lib/ui/styles";
 
 
 export function CleanUpFiles({
@@ -27,9 +28,9 @@ export function CleanUpFiles({
 
   return (
     <div className="mt-2">
-      <button type="button" disabled={!hydrated || pending} className={btn} onClick={onClick}>
+      <Button variant="secondary" size="sm" disabled={!hydrated || pending} onClick={onClick}>
         Clean up files
-      </button>
+      </Button>
       {result && (
         <p role={result.ok ? "status" : "alert"} className={`mt-1 text-sm${result.ok ? "" : ` ${alertError}`}`}>
           {result.message}

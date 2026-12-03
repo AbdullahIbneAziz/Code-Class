@@ -31,7 +31,7 @@ export default async function StudentTestsPage() {
     },
   ].filter((s) => s.items.length > 0);
   return (
-    <main className={pageWrap}>
+    <main id="content" className={pageWrap}>
       <RefreshWhenReturning />
       <PageHeader title="Class tests" />
       {sections.length === 0 && (

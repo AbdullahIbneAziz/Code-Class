@@ -64,7 +64,7 @@ test("home shows the banner first with the count and the list", async ({ page })
 
   await login(page, student);
   const banner = page.getByRole("status");
-  await expect(banner).toHaveText("⚠ You have 2 pending homeworks");
+  await expect(banner).toHaveText("You have 2 pending homeworks");
   // banner is the first element of main after the greeting
   await expect(page.locator("main > *").nth(0)).toContainText("Hi Test student");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hi Test student, you have 2 to do");
@@ -75,7 +75,7 @@ test("home shows the banner first with the count and the list", async ({ page })
   await expect(cards).toHaveCount(2);
   await expect(cards.nth(0)).toContainText(pending.title);
   await expect(cards.nth(1)).toContainText(missed.title);
-  await expect(cards.nth(1)).toContainText("LATE, ");
+  await expect(cards.nth(1)).toContainText("Overdue, was due");
   for (const i of [0, 1]) await expect(cards.nth(i).getByRole("link", { name: "Upload" })).toBeVisible();
   await expect(cards.nth(0).getByRole("link", { name: "Upload" })).toHaveAttribute("href", `/homework/${pending.id}#your-work`);
   await expect(cards.nth(0).getByRole("button", { name: "Download" })).toBeVisible();
@@ -95,7 +95,7 @@ test("submitting removes it from the banner", async ({ page }) => {
   await expect(page.getByText(a.title)).toHaveCount(0);
   const n = before - 1;
   await expect(page.getByRole("status")).toHaveText(
-    n === 0 ? "✓ You're all caught up." : n === 1 ? "⚠ You have 1 pending homework" : `⚠ You have ${n} pending homeworks`,
+    n === 0 ? "✓ You're all caught up." : n === 1 ? "You have 1 pending homework" : `You have ${n} pending homeworks`,
   );
 });
 

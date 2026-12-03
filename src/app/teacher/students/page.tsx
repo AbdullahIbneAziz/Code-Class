@@ -29,7 +29,7 @@ export default async function StudentsPage() {
     .order("username");
 
   return (
-    <main>
+    <main id="content">
       <PageHeader title="Students" sub="Only you make accounts. Each family shares one login." />
       <AddStudentForm />
       <DeletedNotice />

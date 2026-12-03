@@ -57,7 +57,7 @@ test("Marked tab lists marked homework with its mark; Submitted no longer does",
   await expect(page.getByRole("link", { name: new RegExp(hw.title) })).toHaveCount(0);
 });
 
-test("excused homework appears under Submitted as Excused and its page has no upload form", async ({ page }) => {
+test("excused homework appears under its own Excused tab, not Submitted and its page has no upload form", async ({ page }) => {
   const hw = await seed();
   const { error } = await adminClient()
     .from("assignment_students")
@@ -67,6 +67,8 @@ test("excused homework appears under Submitted as Excused and its page has no up
   expect(error).toBeNull();
   await login(page);
   await page.goto("/homework?tab=submitted");
+  await expect(page.getByRole("link", { name: new RegExp(hw.title) })).toHaveCount(0);
+  await page.getByRole("link", { name: "Excused", exact: true }).click();
   await expect(page.getByRole("link", { name: new RegExp(hw.title) })).toContainText("Excused");
   await page.getByRole("link", { name: new RegExp(hw.title) }).click();
   await expect(page.getByText("You've been excused from this homework. It doesn't count.")).toBeVisible();

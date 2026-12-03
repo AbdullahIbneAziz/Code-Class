@@ -112,13 +112,13 @@ test("homework assigned only to the other student is 404 and its question file c
   expect(ok.error).toBeNull();
 });
 
-test('missed homework is under Pending as "LATE, was due …"', async ({ page }) => {
+test('overdue homework is under Pending as "Overdue, was due …"', async ({ page }) => {
   const hw = await seed({ due_at: new Date(Date.now() - HOUR).toISOString() }, [studentA]);
   await asStudent(page, studentA);
   await page.goto("/homework");
   const card = page.getByRole("link", { name: new RegExp(hw.title) });
-  await expect(card).toContainText(/LATE, was due/);
-  await expect(card).toContainText("Missed");
+  await expect(card).toContainText(/Overdue, was due/);
+  await expect(card).toContainText("You can still hand it in; it will count as late.");
   await page.goto("/homework?tab=submitted");
   await expect(page.getByText(hw.title)).toHaveCount(0);
 });

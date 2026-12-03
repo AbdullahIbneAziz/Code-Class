@@ -8,7 +8,7 @@ export const metadata = { title: "New homework" };
 export default async function NewHomeworkPage() {
   const students = await listActiveStudents(await createServerSupabase());
   return (
-    <main>
+    <main id="content">
       <PageHeader title="New homework" />
       <HomeworkForm mode="create" students={students} />
     </main>

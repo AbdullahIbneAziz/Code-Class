@@ -115,7 +115,7 @@ test("a scheduled test (show from in the future) appears nowhere for the student
   await expect(page.getByRole("heading", { name: "Class tests", exact: true })).toHaveCount(0);
 });
 
-test('nav has Class Tests; the /progress row for a test links to /tests/{id}, and its Recently marked "View solution" to /tests/{id}#solution', async ({ page }) => {
+test('nav has Class tests; the /progress row for a test links to /tests/{id}, and its Recently marked "View solution" to /tests/{id}#solution', async ({ page }) => {
   test.setTimeout(90_000);
   const u = await makeTestUser("student");
   const t = await seedTest(u, { visible: -10, opens: -6, due: -5 });
@@ -123,7 +123,7 @@ test('nav has Class Tests; the /progress row for a test links to /tests/{id}, an
   await adminSeedSolution(t.id, "t_solution.ipynb");
   await login(page, u);
   const nav = page.getByRole("navigation", { name: "Main" });
-  await expect(nav.getByRole("link", { name: "Class Tests" })).toHaveAttribute("href", "/tests");
+  await expect(nav.getByRole("link", { name: "Class tests" })).toHaveAttribute("href", "/tests");
   const recent = page.locator("section", { has: page.getByRole("heading", { name: "Recently marked" }) });
   await expect(recent).toContainText(`${t.title}, 7/10`);
   await expect(recent.getByRole("link", { name: "View solution" })).toHaveAttribute("href", `/tests/${t.id}#solution`);

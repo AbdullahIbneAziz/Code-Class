@@ -114,7 +114,7 @@ test("a new student with no items shows zeros and dashes", async ({ page }) => {
   const cells = row.getByRole("cell");
   const texts = await cells.allTextContents();
   expect(texts).toEqual(["0", "0", "0", "—", "—", "Never"]);
-  for (const h of ["Student", "Submitted", "Late", "Missed", "HW avg", "Test avg", "Last login"]) {
+  for (const h of ["Student", "Submitted", "Late", "Not handed in", "HW avg", "Test avg", "Last login"]) {
     await expect(glanceSection(page).getByRole("columnheader", { name: h, exact: true })).toBeVisible();
   }
 });
@@ -129,7 +129,7 @@ test("homework status lists the seeded homework with each student's status and t
   const item = section.getByRole("listitem").filter({ has: page.getByRole("link", { name: s.title }) });
   await expect(item).toBeVisible();
   await expect(item.getByRole("link", { name: s.title })).toHaveAttribute("href", `/teacher/homework/${s.id}`);
-  await expect(section.getByRole("cell", { name: `${s.name}, ${s.title}: Missed` })).toContainText("MISSED");
+  await expect(section.getByRole("cell", { name: `${s.name}, ${s.title}: Overdue` })).toContainText("OVERDUE");
   await expect(item).toContainText("Solution: uploaded");
   const unlock = item.getByRole("button", { name: "Unlock solution for everyone" });
   await expect(unlock).toBeEnabled({ timeout: 20_000 });

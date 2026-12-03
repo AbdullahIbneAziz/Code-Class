@@ -57,7 +57,7 @@ test("home shows My progress tiles from the view", async ({ page }) => {
   await seedMix(u);
   await login(page, u);
   const section = page.locator("section", { has: page.getByRole("heading", { name: "My progress" }) });
-  await expectTiles(section, ["2 Submitted", "1 Late", "1 Missed", "40% HW avg", "— Test avg"]);
+  await expectTiles(section, ["2 Submitted", "1 Late", "1 Not handed in", "40% HW avg", "— Test avg"]);
   await expect(section.getByRole("link", { name: "See full history" })).toHaveAttribute("href", "/progress");
 });
 
@@ -85,9 +85,9 @@ test("/progress shows the tiles and one history row per item with status and mar
   await login(page, u);
   await page.goto("/progress");
   await expect(page.getByRole("heading", { name: "My progress" })).toBeVisible();
-  await expectTiles(page.locator("main"), ["2 Submitted", "1 Late", "1 Missed", "40% HW avg", "— Test avg"]);
+  await expectTiles(page.locator("main"), ["2 Submitted", "1 Late", "1 Not handed in", "40% HW avg", "— Test avg"]);
   await expect(
-    page.getByText("Missed work counts as 0%. Excused work and work not yet marked don't count in the averages."),
+    page.getByText("Work not handed in counts as 0%. Excused work and work not yet marked don't count in the averages."),
   ).toBeVisible();
   await expect(page.getByRole("columnheader")).toHaveText(["Item", "Type", "Due", "Status", "Mark"]);
   const rowA = page.getByRole("row", { name: new RegExp(a.title) });
@@ -96,7 +96,7 @@ test("/progress shows the tiles and one history row per item with status and mar
   await expect(rowA).toContainText("8/10");
   await expect(rowA.getByRole("link", { name: a.title })).toHaveAttribute("href", `/homework/${a.id}`);
   const rowB = page.getByRole("row", { name: new RegExp(b.title) });
-  await expect(rowB.getByRole("cell").nth(3)).toHaveText("Missed");
+  await expect(rowB.getByRole("cell").nth(3)).toHaveText("Overdue");
   await expect(rowB.getByRole("cell").nth(4)).toHaveText("—");
   await expect(page.getByRole("row")).toHaveCount(4); // header + 3
 });
@@ -105,18 +105,18 @@ test("a student with no items sees zeros and dashes on home and /progress", asyn
   const u = await makeTestUser("student");
   await login(page, u);
   const home = page.locator("section", { has: page.getByRole("heading", { name: "My progress" }) });
-  await expectTiles(home, ["0 Submitted", "0 Late", "0 Missed", "— HW avg", "— Test avg"]);
+  await expectTiles(home, ["0 Submitted", "0 Late", "0 Not handed in", "— HW avg", "— Test avg"]);
   await expect(page.getByText("Nothing marked yet.")).toBeVisible();
   await page.goto("/progress");
-  await expectTiles(page.locator("main"), ["0 Submitted", "0 Late", "0 Missed", "— HW avg", "— Test avg"]);
+  await expectTiles(page.locator("main"), ["0 Submitted", "0 Late", "0 Not handed in", "— HW avg", "— Test avg"]);
   await expect(page.getByText("Nothing here yet")).toBeVisible(); // empty state, no empty table
   await expect(page.getByRole("row")).toHaveCount(0);
 });
 
-test("nav has My Progress", async ({ page }) => {
+test("nav has My progress", async ({ page }) => {
   const u = await makeTestUser("student");
   await login(page, u);
-  const link = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "My Progress" });
+  const link = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "My progress" });
   await expect(link).toHaveAttribute("href", "/progress");
   await link.click();
   await expectPath(page, "/progress");

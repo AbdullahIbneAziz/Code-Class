@@ -83,7 +83,7 @@ export function SubmitPanel({
       </h2>
       <Card className="mt-3">
         {item.hasSubmission && item.submittedAt && item.submissionPath && item.submissionName && (
-          <Notice tone="ok">
+          <Notice tone="ok" role="status">
             <div className="text-sm">
               <p>
                 Submitted <UkTime at={item.submittedAt} />
@@ -136,7 +136,9 @@ export function SubmitPanel({
                   {busy ? "Uploading…" : "Upload"}
                 </Button>
                 {busy && progress !== null && progress < 1 && (
-                  <span className={`${monoText} font-bold`}>{Math.round(progress * 100)}%</span>
+                  <span role="status" className={`${monoText} font-bold`}>
+                    {Math.round(progress * 100)}%
+                  </span>
                 )}
               </div>
             </form>

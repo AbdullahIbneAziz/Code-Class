@@ -42,17 +42,17 @@ export default async function StudentHome() {
     .filter((t) => !t.isExcused)
     .map((t) => ({ t, phase: testPhase(t.effectiveOpensAt, t.effectiveDueAt, now.getTime()) }))
     .filter((x) => x.phase !== "finished");
-  const name = p?.display_name ?? "";
+  const name = (p?.display_name ?? "").trim();
   return (
-    <main className={pageWrap}>
+    <main id="content" className={pageWrap}>
       <RefreshWhenReturning />
       {banner.count > 0 ? (
         <PageHeader
-          title={`Hi ${name},`}
+          title={name ? `Hi ${name},` : "Hi,"}
           highlight={`you have ${banner.count === 1 ? "1 thing" : `${banner.count}`} to do`}
         />
       ) : (
-        <PageHeader title={`Hi ${name}.`} highlight="All done for now." />
+        <PageHeader title={name ? `Hi ${name}.` : "Hi!"} highlight="All done for now." />
       )}
       <p role="status" className="sr-only">
         {banner.text}

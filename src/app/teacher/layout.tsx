@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { NotTeacherError, requireTeacher } from "@/lib/accounts/guard";
 import { AppHeader, HeaderFrame } from "@/components/AppHeader";
+import { SkipLink } from "@/components/SkipLink";
 import { pageWrap } from "@/lib/ui/styles";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -23,6 +24,7 @@ export default async function TeacherLayout({ children }: { children: React.Reac
   }
   return (
     <>
+      <SkipLink />
       <Suspense fallback={<HeaderFrame variant="teacher" links={links} />}>
         <AppHeader variant="teacher" links={links} />
       </Suspense>

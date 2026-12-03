@@ -263,12 +263,12 @@ All times you type are UK time. On teacher screens the same moment in Bangladesh
 
 ## What students see
 
-- The home page starts with a banner such as "⚠ You have 2 pending homeworks" ("1 pending homework" for one).
-- Each homework shows as pending, on time, late or missed.
+- The home page starts with a banner such as "You have 2 pending homeworks" ("1 pending homework" for one).
+- Each homework shows as pending, on time, late or overdue. "Late" means handed in after the deadline. "Overdue" means the deadline has passed and nothing is handed in yet; the student can still hand it in and it will count as late. A class test that ended with nothing handed in shows as "Missed", because a test cannot be handed in late.
 - A student uploads a `.ipynb` or `.py` file (up to 5 MB). Before the deadline it counts as on time; after it, late.
 - A student can replace their file until you mark it or their deadline passes.
 - After the deadline, whatever was uploaded is final, whether it was on time or late, so it cannot be swapped for a different file later. A student who has not uploaded yet can still make a first (late) upload. If a student needs to fix a mistake, give them extra time with an exception (see *Exceptions* below).
-- If nothing is uploaded by the deadline, the homework shows as missed.
+- If nothing is uploaded by the deadline, the homework shows as overdue (and as "OVERDUE" in your status grid; the grid legend says Overdue). The Submitted and Marked tabs list newest deadline first. Excused work that was never handed in is not listed under Submitted; it appears under a separate Excused tab (shown only when there is some).
 
 ## Marking
 
@@ -297,10 +297,10 @@ Unlocking cannot be undone. Even after you unlock, each student still waits for 
 
 ## Progress numbers
 
-The teacher dashboard (**Students at a glance**), the student's home page and the student's **My Progress** page (`/progress`) all show the same numbers.
+The teacher dashboard (**Students at a glance**), the student's home page and the student's **My progress** page (`/progress`) all show the same numbers.
 
 - Late work counts in **Submitted** too.
-- Missed work counts as 0%.
+- Work not handed in (overdue homework, missed tests) counts as 0%. The tiles and the dashboard column call it **Not handed in**.
 - Excused work and work not yet marked are left out of the averages.
 - There is no automatic penalty for late work.
 - A brand-new student shows zeros and dashes.

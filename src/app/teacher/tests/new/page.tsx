@@ -8,7 +8,7 @@ export const metadata = { title: "New class test" };
 export default async function NewTestPage() {
   const students = await listActiveStudents(await createServerSupabase());
   return (
-    <main>
+    <main id="content">
       <PageHeader title="New class test" />
       <TestForm mode="create" students={students} />
     </main>

@@ -73,7 +73,7 @@ Avatars cycle lilac / mint / sun / light grey by student order (presentation onl
 
 ### Dark mode (my call — the canvas is light-only)
 
-Dark keeps the same personality: page `#0B1430` with a faint dot grid (`#1C2A52`), surfaces `#131F42`, text `#E3E9FF`, muted `#A9B4D6`, outlines `#C9D3F0` at 2 px, hard shadows in pure black `#000` (so the offset still reads), brand blue lifted to `#6F8CFF` for text/links (buttons keep `#2B50E8` fill with white text), yellow/green/coral fills unchanged with ink text on them. Every pairing must pass AA; the builder adjusts shades that don't. Dark mode follows the device as today (`prefers-color-scheme`); no toggle.
+Dark keeps the same personality: page `#0B1430` with a faint dot grid (`#1C2A52`), surfaces `#131F42`, text `#E3E9FF`, muted `#A9B4D6`, outlines `#C9D3F0` at 2 px, hard shadows in pure black `#000` (so the offset still reads), brand blue lifted to `#93A9FF` for text/links (buttons keep `#2B50E8` fill with white text), yellow/green/coral fills unchanged with ink text on them. Every pairing must pass AA; the builder adjusts shades that don't. Dark mode follows the device as today (`prefers-color-scheme`); no toggle.
 
 ### Type
 

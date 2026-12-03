@@ -32,7 +32,7 @@ function cellText(s: StudentItem, kind: GridKind): string {
     case "excused":
       return "EXC";
     case "danger":
-      return "MISSED";
+      return s.kind === "test" ? "MISSED" : "OVERDUE";
     default:
       return "·";
   }

@@ -19,7 +19,7 @@ export const metadata = { title: "Lectures" };
 export default async function StudentLecturesPage() {
   const lectures = await listLectures(await createServerSupabase());
   return (
-    <main className={pageWrap}>
+    <main id="content" className={pageWrap}>
       <PageHeader title="Lectures" />
       {lectures.length === 0 && <EmptyState title="No lectures yet. Your teacher will add them here." />}
       <div className="flex flex-col gap-5">

@@ -7,7 +7,7 @@ export const metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (
-    <main className={pageWrap}>
+    <main id="content" className={pageWrap}>
       <PageHeader title="We couldn't find that page" />
       <Card tone="highlight" as="section">
         <p>The page may have moved, or the link may be wrong. Let&apos;s get you back on track.</p>

@@ -50,7 +50,7 @@ describe("toGrid", () => {
     ]);
     const c = g.rows.map((r) => r.cells[0]);
     expect(c.map((x) => x.kind)).toEqual(["ok", "late", "late", "mark", "open", "excused", "danger"]);
-    expect(c.map((x) => x.text)).toEqual(["7/10", "LATE", "LATE 5/10", "MARK", "·", "EXC", "MISSED"]);
+    expect(c.map((x) => x.text)).toEqual(["7/10", "LATE", "LATE 5/10", "MARK", "·", "EXC", "OVERDUE"]);
     expect(c[0].label).toContain("Marked 7/10");
   });
   it("flags inactive students and fills gaps", () => {

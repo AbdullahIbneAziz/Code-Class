@@ -21,7 +21,7 @@ export default async function TeacherTestsPage() {
   const items = await listHomeworkForTeacher(client, "test");
   const now = new Date().getTime();
   return (
-    <main>
+    <main id="content">
       <PageHeader
         title="Class tests"
         actions={items.length > 0 ? <LinkButton href="/teacher/tests/new">New class test</LinkButton> : undefined}
@@ -46,7 +46,7 @@ export default async function TeacherTestsPage() {
                   {t.title}
                 </Link>
                 <p className="mt-2 flex flex-wrap items-center gap-2">
-                  <StatusTag kind="late">TEST · {formatUkDay(new Date(t.opensAt))}</StatusTag>
+                  <StatusTag kind="info">TEST · {formatUkDay(new Date(t.opensAt))}</StatusTag>
                   <StatusTag kind={PHASE_KIND[phase]}>{PHASE_LABEL[phase]}</StatusTag>
                   <span className="font-mono text-sm font-bold">
                     {t.submittedCount}/{t.studentCount} submitted
