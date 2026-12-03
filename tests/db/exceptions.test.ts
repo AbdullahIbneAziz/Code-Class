@@ -520,6 +520,107 @@ describe("no upload or solution before show-from, whatever the personal window",
     }), 90000);
 });
 
+describe("update_assignment keeps exceptions coherent (QA Q10)", () => {
+  const UPD = "select public.update_assignment($1,$2,null,10,$3,$4,$5)";
+  const EXC = {
+    testwin: (n: string) => `This would leave ${n} with a personal end time that isn't after their start. Change or remove their exception first.`,
+    hwwin: (n: string) =>
+      `This would leave ${n} with a personal deadline that isn't after the 'show from' time. Change or remove their exception first.`,
+    hwext: (n: string) => `The new deadline isn't before ${n} personal deadline. Change or remove their exception first.`,
+  };
+  const d = (x: number | null) => (x === null ? null : new Date(x));
+
+  async function times(c: Tx, a: string) {
+    await c.query("reset role");
+    const r = (await c.query("select visible_from, opens_at, due_at from public.assignments where id = $1", [a])).rows[0];
+    return [ms(r.visible_from), ms(r.opens_at), ms(r.due_at)];
+  }
+
+  it("(a) a test moved earlier than a student's personal start is refused", () =>
+    withTx(async (c) => {
+      const now = await dbNow(c);
+      const { t, s } = await people(c);
+      const a = await seedTest(c, now, HOUR, 2 * HOUR, 3 * HOUR); // like 10:00-11:00
+      await assign(c, a, s);
+      await setEx(c, t, a, s, new Date(now + 2.5 * HOUR), null, false); // personal start 10:30
+      const before = await times(c, a);
+      await as(c, t);
+      // Moved to 09:00-10:00: the personal window would be 10:30-10:00.
+      const e = await refused(c, UPD, [a, "t_ex_test", d(now + HOUR), d(now + HOUR), d(now + 2 * HOUR)]);
+      expect(e?.code).toBe("P0001");
+      expect(e?.message).toBe(EXC.testwin("1 student"));
+      expect(await times(c, a)).toEqual(before);
+      // Equal start and end is empty too.
+      await as(c, t);
+      const e2 = await refused(c, UPD, [a, "t_ex_test", null, null, d(now + 2.5 * HOUR)]);
+      expect(e2?.message).toBe(EXC.testwin("1 student"));
+    }), 90000);
+
+  it("(b) a homework deadline moved past a student's extension is refused", () =>
+    withTx(async (c) => {
+      const now = await dbNow(c);
+      const { t, s } = await people(c);
+      const s2 = await seedUser(c, { role: "student", username: "t_ex_student2" });
+      const a = await seedHw(c, now, -DAY, DAY); // class deadline "Thursday"
+      await assign(c, a, s);
+      await assign(c, a, s2);
+      await setEx(c, t, a, s, null, new Date(now + 2 * DAY), false); // extension to "Friday"
+      await as(c, t);
+      // Class deadline to "Saturday": the extended student would have the earliest deadline.
+      let e = await refused(c, UPD, [a, "t_ex_hw", null, null, d(now + 3 * DAY)]);
+      expect(e?.code).toBe("P0001");
+      expect(e?.message).toBe(EXC.hwext("1 student's"));
+      // The same moment as the extension is refused too.
+      e = await refused(c, UPD, [a, "t_ex_hw", null, null, d(now + 2 * DAY)]);
+      expect(e?.message).toBe(EXC.hwext("1 student's"));
+      // Two extended students: the count, not the names.
+      await setEx(c, t, a, s2, null, new Date(now + 2 * DAY + HOUR), false);
+      await as(c, t);
+      e = await refused(c, UPD, [a, "t_ex_hw", null, null, d(now + 3 * DAY)]);
+      expect(e?.message).toBe(EXC.hwext("2 students'"));
+      expect((await times(c, a))[2]).toBe(now + DAY);
+    }), 90000);
+
+  it("a homework show-from moved past a personal deadline is refused", () =>
+    withTx(async (c) => {
+      const now = await dbNow(c);
+      const { t, s } = await people(c);
+      const a = await seedHw(c, now, HOUR, DAY);
+      await assign(c, a, s);
+      await setEx(c, t, a, s, null, new Date(now + 2 * HOUR), false); // an earlier personal deadline
+      await as(c, t);
+      const e = await refused(c, UPD, [a, "t_ex_hw", d(now + 3 * HOUR), null, null]);
+      expect(e?.code).toBe("P0001");
+      expect(e?.message).toBe(EXC.hwwin("1 student"));
+    }), 90000);
+
+  it("edits that leave every exception coherent still succeed", () =>
+    withTx(async (c) => {
+      const now = await dbNow(c);
+      const { t, s } = await people(c);
+      const s2 = await seedUser(c, { role: "student", username: "t_ex_student2" });
+      // Homework: a later deadline still before the extension, and a deliberately earlier personal deadline.
+      const hw = await seedHw(c, now, -DAY, DAY);
+      await assign(c, hw, s);
+      await assign(c, hw, s2);
+      await setEx(c, t, hw, s, null, new Date(now + 3 * DAY), false);
+      await setEx(c, t, hw, s2, null, new Date(now + HOUR), false);
+      await as(c, t);
+      expect(await refused(c, UPD, [hw, "t_ex_hw_renamed", null, null, d(now + 2 * DAY)])).toBeUndefined();
+      expect(await times(c, hw)).toEqual([now - DAY, now - DAY, now + 2 * DAY]);
+      // Test: a personal start that is still inside the moved window.
+      const test = await seedTest(c, now, HOUR, 2 * HOUR, 3 * HOUR);
+      await assign(c, test, s);
+      await setEx(c, t, test, s, new Date(now + 2.5 * HOUR), null, false);
+      await as(c, t);
+      expect(await refused(c, UPD, [test, "t_ex_test", d(now + HOUR), d(now + 90 * MIN), d(now + 4 * HOUR)])).toBeUndefined();
+      expect(await times(c, test)).toEqual([now + HOUR, now + 90 * MIN, now + 4 * HOUR]);
+      // A title-only edit is never blocked.
+      await as(c, t);
+      expect(await refused(c, UPD, [test, "t_ex_test2", null, null, null])).toBeUndefined();
+    }), 90000);
+});
+
 // ---------------------------------------------------------------- committed, two sessions
 
 const pidOf = async (cl: pg.PoolClient) => (await cl.query("select pg_backend_pid() as p")).rows[0].p as number;

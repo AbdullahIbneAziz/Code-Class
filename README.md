@@ -233,6 +233,7 @@ An exception changes one item for one student, without touching it for the rest 
 - **Excused:** tick **Excused (doesn't count)**. The item leaves that student's pending list and their averages and counts. If they already uploaded, the file is kept but ignored in the averages. Excused students are not in the marking queue.
 - **Save and clear:** **Save exception** saves exactly what the form shows (it replaces the previous exception). **Clear exception** removes the whole exception, including the excuse, and the student goes back to the class times.
 - **Limits:** times are UK time, as everywhere else. A test's personal start cannot be before the test's **show from** time. Whatever personal times you set, a student can never upload, or see a solution, before the item's show-from time.
+- **Class times can't overtake an exception:** if a change to the class times would leave a student with a test window that ends before it starts, a homework deadline before show-from, or an extended homework deadline that is no longer later than the class deadline, the change is refused and says how many students it affects. Change or remove their exception first.
 - **Removing a student loses their exception:** if you remove a student from an item and add them again later, their exception is gone and you must set it again. (Removing is blocked once the student has submitted. Excuse them instead.)
 - **Tell the family on WhatsApp.** The student only sees their own times, not that it is an exception, and nothing is sent to them automatically.
 
@@ -251,6 +252,8 @@ The database enforces these rules, so the pages cannot get around them.
 | Add a student | Allowed | Allowed |
 | Remove a student | Allowed | Blocked for a student who has submitted |
 | Delete the homework | Allowed | Blocked once anyone has submitted |
+
+If moving the deadline would catch up with a student's extended personal deadline, the change is refused until you change or remove that student's exception (see *Exceptions*).
 
 Replacing a question file shows this warning: students who already downloaded the old file will not see the change, so tell them in class.
 
