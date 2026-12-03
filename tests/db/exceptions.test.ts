@@ -527,6 +527,7 @@ describe("update_assignment keeps exceptions coherent (QA Q10)", () => {
     hwwin: (n: string) =>
       `This would leave ${n} with a personal deadline that isn't after the 'show from' time. Change or remove their exception first.`,
     hwext: (n: string) => `The new deadline isn't before ${n} personal deadline. Change or remove their exception first.`,
+    testext: (n: string) => `The new end time isn't before ${n} personal end time. Change or remove their exception first.`,
   };
   const d = (x: number | null) => (x === null ? null : new Date(x));
 
@@ -579,6 +580,51 @@ describe("update_assignment keeps exceptions coherent (QA Q10)", () => {
       e = await refused(c, UPD, [a, "t_ex_hw", null, null, d(now + 3 * DAY)]);
       expect(e?.message).toBe(EXC.hwext("2 students'"));
       expect((await times(c, a))[2]).toBe(now + DAY);
+    }), 90000);
+
+  it("a running test's end extended to or past a student's extra time is refused", () =>
+    withTx(async (c) => {
+      const now = await dbNow(c);
+      const { t, s } = await people(c);
+      const a = await seedTest(c, now, -2 * HOUR, -HOUR, HOUR); // running
+      await assign(c, a, s);
+      await setEx(c, t, a, s, null, new Date(now + 2 * HOUR), false); // extra time
+      await as(c, t);
+      let e = await refused(c, UPD, [a, "t_ex_test", null, null, d(now + 3 * HOUR)]);
+      expect(e?.code).toBe("P0001");
+      expect(e?.message).toBe(EXC.testext("1 student's"));
+      e = await refused(c, UPD, [a, "t_ex_test", null, null, d(now + 2 * HOUR)]);
+      expect(e?.message).toBe(EXC.testext("1 student's"));
+      expect((await times(c, a))[2]).toBe(now + HOUR);
+      // Still before the extra time: allowed.
+      await as(c, t);
+      expect(await refused(c, UPD, [a, "t_ex_test", null, null, d(now + 90 * MIN)])).toBeUndefined();
+      expect((await times(c, a))[2]).toBe(now + 90 * MIN);
+    }), 90000);
+
+  it("an excused student's stale exception doesn't block a class edit", () =>
+    withTx(async (c) => {
+      const now = await dbNow(c);
+      const { t, s } = await people(c);
+      const hw = await seedHw(c, now, HOUR, DAY);
+      await assign(c, hw, s);
+      await c.query(
+        "update public.assignment_students set due_at_override = $3, excused = true where assignment_id = $1 and student_id = $2",
+        [hw, s, new Date(now + 2 * HOUR)],
+      );
+      await as(c, t);
+      // Show-from past the personal deadline (empty window) and the deadline past it (overtaken): both allowed.
+      expect(await refused(c, UPD, [hw, "t_ex_hw", d(now + 3 * HOUR), null, d(now + 2 * DAY)])).toBeUndefined();
+      expect(await times(c, hw)).toEqual([now + 3 * HOUR, now + 3 * HOUR, now + 2 * DAY]);
+      const test = await seedTest(c, now, -2 * HOUR, -HOUR, HOUR);
+      await assign(c, test, s);
+      await c.query(
+        "update public.assignment_students set due_at_override = $3, excused = true where assignment_id = $1 and student_id = $2",
+        [test, s, new Date(now + 2 * HOUR)],
+      );
+      await as(c, t);
+      expect(await refused(c, UPD, [test, "t_ex_test", null, null, d(now + 3 * HOUR)])).toBeUndefined();
+      expect((await times(c, test))[2]).toBe(now + 3 * HOUR);
     }), 90000);
 
   it("a homework show-from moved past a personal deadline is refused", () =>
