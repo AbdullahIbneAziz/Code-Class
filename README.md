@@ -139,6 +139,7 @@ In the Windows Command Prompt (cmd), do not use any of these characters in the p
 Log in, then open **Students** (`/teacher/students`).
 
 - **Add:** enter a username (lowercase letters, numbers, underscore; starts with a letter; 3 to 20 characters, for example `student1`), a display name, and a temporary password of at least 8 characters. The temporary password is shown once on screen. Copy it and send it to the family on WhatsApp. If you reload the page it is gone. The student must choose a new password at first login.
+- **Never give a real student a username starting with `t_`:** the automated test clean-up deletes those accounts.
 - **Reset password:** type a new temporary password in the student's row and press Reset password. It is shown once and the student must change it at next login.
 - **Rename:** type the new username in the row and press Rename. The student logs in with the new name from then on.
 - **Deactivate:** press Deactivate, then Confirm deactivate. The student can no longer log in, but nothing is deleted. Press Reactivate to undo it.

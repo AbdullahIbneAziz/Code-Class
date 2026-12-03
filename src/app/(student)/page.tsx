@@ -44,7 +44,7 @@ export default async function StudentHome() {
     .filter((x) => x.phase !== "finished");
   const name = (p?.display_name ?? "").trim();
   return (
-    <main id="content" className={pageWrap}>
+    <main className={pageWrap}>
       <RefreshWhenReturning />
       {banner.count > 0 ? (
         <PageHeader

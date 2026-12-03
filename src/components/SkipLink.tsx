@@ -1,4 +1,4 @@
-/** First focusable element on a page: jumps past the header to <main id="content">. Hidden until focused. */
+/** First focusable element on a page: jumps past the header to the layout's id="content" wrapper. Hidden until focused. */
 export function SkipLink() {
   return (
     <a

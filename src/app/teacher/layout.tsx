@@ -28,7 +28,10 @@ export default async function TeacherLayout({ children }: { children: React.Reac
       <Suspense fallback={<HeaderFrame variant="teacher" links={links} />}>
         <AppHeader variant="teacher" links={links} />
       </Suspense>
-      <div className={`${pageWrap} flex-1`}>{children}</div>
+      {/* The skip link's one target: pages kept alive by Activity stay in the DOM, so it can't be on each page. */}
+      <div id="content" tabIndex={-1} className={`${pageWrap} flex-1 outline-none`}>
+        {children}
+      </div>
     </>
   );
 }

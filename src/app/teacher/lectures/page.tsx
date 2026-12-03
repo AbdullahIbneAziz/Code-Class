@@ -9,7 +9,7 @@ export const metadata = { title: "Lectures" };
 export default async function TeacherLecturesPage() {
   const lectures = await listLectures(await createServerSupabase());
   return (
-    <main id="content">
+    <main>
       <PageHeader title="Lectures" />
       <UploadLectureForm />
       <div className="mt-8 flex flex-col gap-4">

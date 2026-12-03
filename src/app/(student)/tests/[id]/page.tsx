@@ -64,7 +64,7 @@ export default async function StudentTestDetail({ params }: { params: Promise<{ 
     kind: "test",
   });
   return (
-    <main id="content" className={pageWrap}>
+    <main className={pageWrap}>
       <div className="mx-auto max-w-2xl">
         <PageHeader eyebrow="Class test" title={item.title} />
         <div className={`-mt-3 flex flex-col items-start gap-2 ${monoText}`}>

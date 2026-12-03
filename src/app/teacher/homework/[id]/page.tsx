@@ -48,7 +48,7 @@ export default async function EditHomeworkPage({
   ];
 
   return (
-    <main id="content">
+    <main>
       <PageHeader
         title="Edit homework"
         sub={

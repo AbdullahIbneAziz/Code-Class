@@ -4,16 +4,28 @@ import { useEffect } from "react";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { pageWrap } from "@/lib/ui/styles";
 
-/** Friendly error screen for an error.tsx boundary. Never shows the raw message; logs only the digest. */
-export function ErrorPanel({ error, retry, home }: { error: unknown; retry: () => void; home: string }) {
+/**
+ * Friendly error screen for an error.tsx boundary. Never shows the raw message; logs only the digest.
+ * `className` goes on <main>: the student boundary passes pageWrap; the teacher layout already wraps its pages.
+ */
+export function ErrorPanel({
+  error,
+  retry,
+  home,
+  className,
+}: {
+  error: unknown;
+  retry: () => void;
+  home: string;
+  className?: string;
+}) {
   useEffect(() => {
     const digest = error instanceof Error ? (error as Error & { digest?: string }).digest : undefined;
     console.error("Page error", digest ?? "(no digest)");
   }, [error]);
   return (
-    <main id="content" className={pageWrap}>
+    <main className={className}>
       <PageHeader title="That didn't work" />
       <Card tone="highlight" as="section">
         <p role="alert">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { countdownView, startsInText } from "@/lib/tests/countdown";
 import { formatUkClock } from "@/lib/time/uk";
 import { Card } from "@/components/ui/Card";
@@ -27,8 +27,13 @@ function arrivedAt(serverNow: number): number {
 
 /** A payload older than this is refreshed when the page is shown again. */
 const STALE_MS = 5000;
-/** While waiting or running, refresh this often so a teacher's change to the times is picked up. */
+/**
+ * Before the start, refresh this often so a teacher's change to the times is picked up. Never while the test
+ * is running: a refresh that fails makes Next load the whole page again, which would lose a chosen file.
+ */
 const POLL_MS = 60_000;
+/** pageshow and visibilitychange often fire together: a second refresh this soon after one is skipped. */
+const DEDUPE_MS = 2000;
 
 /**
  * Countdown for a student's test. Time comes from the server's `serverNow`: the browser keeps
@@ -49,6 +54,7 @@ export function TestClock({
   phase: "upcoming" | "running";
 }) {
   const router = useRouter();
+  const lastRefresh = useRef(0);
   const [now, setNow] = useState(serverNow);
   const opens = new Date(opensAt).getTime();
   const due = new Date(dueAt).getTime();
@@ -61,7 +67,11 @@ export function TestClock({
     const offset = serverNow - arrived;
     const boundary = phase === "upcoming" ? opens : due;
     let crossed = false;
-    const refresh = () => router.refresh(); // the new payload brings a new serverNow, which re-runs this effect
+    // The new payload brings a new serverNow, which re-runs this effect.
+    const refresh = () => {
+      lastRefresh.current = Date.now();
+      router.refresh();
+    };
     const tick = () => {
       const n = Date.now() + offset;
       setNow(n);
@@ -72,12 +82,13 @@ export function TestClock({
       }
     };
     const refreshIfStale = () => {
-      if (document.visibilityState === "visible" && Date.now() - arrived > STALE_MS) refresh();
+      if (document.visibilityState !== "visible" || Date.now() - arrived <= STALE_MS) return;
+      if (Date.now() - lastRefresh.current >= DEDUPE_MS) refresh();
     };
     tick(); // right away: a restored page must not show its old time until the next second
     if (!crossed) refreshIfStale(); // a restored (Back/Forward) page: let the server re-decide questions and uploads
     const id = setInterval(tick, 1000);
-    const poll = setInterval(refresh, POLL_MS);
+    const poll = phase === "upcoming" ? setInterval(refresh, POLL_MS) : undefined;
     const onShow = () => refreshIfStale();
     document.addEventListener("visibilitychange", onShow);
     window.addEventListener("pageshow", onShow);

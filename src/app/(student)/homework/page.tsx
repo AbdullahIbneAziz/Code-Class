@@ -36,7 +36,7 @@ export default async function StudentHomeworkPage({ searchParams }: { searchPara
     ...(active === "excused" || items.some((i) => homeworkTab(i) === "excused") ? [{ key: "excused", label: "Excused" }] : []),
   ];
   return (
-    <main id="content" className={pageWrap}>
+    <main className={pageWrap}>
       <RefreshWhenReturning />
       <PageHeader title="Homework" />
       <nav aria-label="Homework tabs" className="flex flex-wrap gap-2">

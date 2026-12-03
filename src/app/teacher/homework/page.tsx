@@ -15,7 +15,7 @@ export const metadata = { title: "Homework" };
 export default async function TeacherHomeworkPage() {
   const items = await listHomeworkForTeacher(await createServerSupabase());
   return (
-    <main id="content">
+    <main>
       <PageHeader
         title="Homework"
         actions={items.length > 0 ? <LinkButton href="/teacher/homework/new">New homework</LinkButton> : undefined}

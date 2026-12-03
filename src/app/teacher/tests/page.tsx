@@ -21,7 +21,7 @@ export default async function TeacherTestsPage() {
   const items = await listHomeworkForTeacher(client, "test");
   const now = new Date().getTime();
   return (
-    <main id="content">
+    <main>
       <PageHeader
         title="Class tests"
         actions={items.length > 0 ? <LinkButton href="/teacher/tests/new">New class test</LinkButton> : undefined}

@@ -22,7 +22,7 @@ export default async function ProgressPage() {
   const [progress, items] = await Promise.all([getMyProgress(supabase, auth.user?.id ?? ""), listMyHistory(supabase)]);
   await connection(); // request time, as the other student pages do
   return (
-    <main id="content" className={pageWrap}>
+    <main className={pageWrap}>
       <RefreshWhenReturning />
       <PageHeader title="My progress" />
       <ProgressTiles progress={progress} />

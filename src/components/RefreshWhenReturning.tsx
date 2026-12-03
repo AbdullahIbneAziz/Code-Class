@@ -7,6 +7,8 @@ import { useEffect, useRef } from "react";
 const MIN_AWAY_MS = 1000;
 /** A browser tab in the background for this long is refreshed when it comes back. */
 const TAB_AWAY_MS = 5000;
+/** pageshow and visibilitychange often fire together: a second refresh this soon after one is skipped. */
+const DEDUPE_MS = 2000;
 
 /**
  * Renders nothing. Next keeps visited pages alive in <Activity> and shows them again on Back/Forward
@@ -18,17 +20,23 @@ const TAB_AWAY_MS = 5000;
 export function RefreshWhenReturning() {
   const router = useRouter();
   const hiddenAt = useRef<number | null>(null);
+  const lastRefresh = useRef(0);
 
   useEffect(() => {
-    if (hiddenAt.current !== null && Date.now() - hiddenAt.current >= MIN_AWAY_MS) router.refresh();
+    const refresh = () => {
+      if (Date.now() - lastRefresh.current < DEDUPE_MS) return;
+      lastRefresh.current = Date.now();
+      router.refresh();
+    };
+    if (hiddenAt.current !== null && Date.now() - hiddenAt.current >= MIN_AWAY_MS) refresh();
     hiddenAt.current = null;
     let tabHiddenAt: number | null = null;
     const onVisibility = () => {
       if (document.visibilityState === "hidden") tabHiddenAt = Date.now();
-      else if (tabHiddenAt !== null && Date.now() - tabHiddenAt >= TAB_AWAY_MS) router.refresh();
+      else if (tabHiddenAt !== null && Date.now() - tabHiddenAt >= TAB_AWAY_MS) refresh();
     };
     const onPageShow = (e: PageTransitionEvent) => {
-      if (e.persisted) router.refresh(); // restored from the browser's own back/forward cache
+      if (e.persisted) refresh(); // restored from the browser's own back/forward cache
     };
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pageshow", onPageShow);

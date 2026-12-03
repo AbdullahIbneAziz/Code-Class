@@ -71,7 +71,7 @@ export default async function TeacherHome() {
   const teacherName = (me.data?.display_name as string | null | undefined) || "teacher";
 
   return (
-    <main id="content">
+    <main>
       <PageHeader
         eyebrow={`Week of ${weekOfLabel(now, "Europe/London")}`}
         title={`${partOfDay(now, "Asia/Dhaka")}, ${teacherName}.`}

@@ -17,7 +17,10 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
       <Suspense fallback={<HeaderFrame variant="student" links={links} />}>
         <AppHeader variant="student" links={links} />
       </Suspense>
-      {children}
+      {/* The skip link's one target: pages kept alive by Activity stay in the DOM, so it can't be on each page. */}
+      <div id="content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+        {children}
+      </div>
     </>
   );
 }
